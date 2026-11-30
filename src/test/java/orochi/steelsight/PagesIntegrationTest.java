@@ -124,6 +124,34 @@ class PagesIntegrationTest extends PageTestSupport {
                 .isEqualTo(1);
     }
 
+    /** The worker may add a photo to the appeal; the Admin sees it with the reason on the violation. */
+    @Test
+    void anAppealCanCarryAPhotoAsEvidence() throws Exception {
+        Long id = violation(worker, "NO_VEST");
+
+        mvc.perform(multipart("/violations/" + id + "/dispute")
+                        .file(new MockMultipartFile("photo", "me.jpg", "image/jpeg", AccountPagesTest.JPEG))
+                        .param("reason", "I wore my vest, here is the photo").with(as(worker)).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        Long ticket = jdbc.queryForObject("SELECT id FROM ticket WHERE violation_id = ? AND photo_path IS NOT NULL", Long.class, id);
+        mvc.perform(get("/tickets/" + ticket + "/photo").with(as(worker))).andExpect(status().isOk());
+        mvc.perform(get("/violations/" + id).with(as(worker)))
+                .andExpect(content().string(containsString("/tickets/" + ticket + "/photo")));
+    }
+
+    @Test
+    void anAppealWithoutAPhotoStillGoesThrough() throws Exception {
+        Long id = violation(worker, "NO_VEST");
+
+        mvc.perform(multipart("/violations/" + id + "/dispute")
+                        .param("reason", "I wore my vest the whole time").with(as(worker)).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket WHERE violation_id = ? AND photo_path IS NULL", Long.class, id))
+                .isEqualTo(1);
+    }
+
     @Test
     void aDisputeNeedsAReason() throws Exception {
         Long id = violation(worker, "NO_VEST");

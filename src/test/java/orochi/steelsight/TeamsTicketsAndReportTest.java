@@ -248,6 +248,16 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
         assertThat(wanda.getCellText(18)).isEqualTo("Level 0: full bonus");
         assertThat(number(wanda, 19)).isEqualByComparingTo("0");
 
+        // Under the table, the key: which scores make each level and what it takes off (BR-57, BR-58).
+        int key = site.stream().map(r -> r.getCellText(0)).toList().indexOf("How the safety level is worked out");
+        assertThat(key).as("the key comes after the people").isGreaterThan(site.indexOf(wanda));
+        assertThat(site.get(key + 1).getCellText(0)).contains("takes off 5 points");
+        assertThat(site.get(key + 3).getCellText(1)).isEqualTo("81–100");
+        assertThat(site.get(key + 4).getCellText(0)).isEqualTo("Level 1: bonus -2%");
+        assertThat(site.get(key + 4).getCellText(1)).isEqualTo("71–80");
+        assertThat(number(site.get(key + 6), 2)).isEqualByComparingTo("6");
+        assertThat(site.get(key + 6).getCellText(1)).isEqualTo("0–60");
+
         List<Row> violations = sheets.get("Violations");
         assertThat(violations.stream().skip(1).map(r -> r.getCellText(4))).as("the team's confirmed ones, not the pending one")
                 .containsExactly("TTR-W1", "TTR-W1");

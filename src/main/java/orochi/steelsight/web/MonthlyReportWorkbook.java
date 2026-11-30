@@ -6,8 +6,10 @@ import org.dhatim.fastexcel.Worksheet;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
+import orochi.steelsight.ppe.model.SafetyLevel;
 import orochi.steelsight.reporting.service.MonthlyReportService.AbsenceRow;
 import orochi.steelsight.reporting.service.MonthlyReportService.EmployeeRow;
+import orochi.steelsight.reporting.service.MonthlyReportService.LevelKey;
 import orochi.steelsight.reporting.service.MonthlyReportService.Report;
 import orochi.steelsight.reporting.service.MonthlyReportService.ViolationRow;
 import orochi.steelsight.reporting.service.MonthlyReportService.VisitRow;
@@ -107,6 +109,25 @@ public class MonthlyReportWorkbook {
                 sheet.value(r, c, row.reminders());
             }
             r++;
+        }
+        if (site) {
+            levelKey(sheet, r + 1, report.levelKey());
+        }
+    }
+
+    /** Under the Site summary table: which scores make each level and what it takes off the bonus. */
+    private void levelKey(Worksheet sheet, int r, LevelKey key) {
+        sheet.value(r, 0, text("report.key.title"));
+        sheet.style(r, 0).bold().set();
+        sheet.value(r + 1, 0, text("report.key.points", key.pointsPerViolation()));
+        header(sheet, r + 2, "report.col.level", "report.key.scores", "report.col.reduction");
+        int row = r + 3;
+        for (SafetyLevel level : SafetyLevel.values()) {
+            int[] scores = key.scores(level);
+            sheet.value(row, 0, display.label(level));
+            sheet.value(row, 1, scores[0] + "–" + scores[1]);
+            sheet.value(row, 2, level.reductionPercent());
+            row++;
         }
     }
 

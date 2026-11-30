@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import orochi.steelsight.calendar.MonthLocks;
 import orochi.steelsight.exception.BusinessRuleException;
@@ -173,14 +174,21 @@ public class ViolationController extends PageController {
     /** Appeal (BR-64): opens a PPE appeal ticket for the Admin. */
     @PostMapping("/violations/{id}/dispute")
     public String dispute(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
-                          @RequestParam(required = false) String reason, RedirectAttributes redirect) {
+                          @RequestParam(required = false) String reason,
+                          @RequestParam(required = false) MultipartFile photo, RedirectAttributes redirect) {
+        String storedPhoto = null;
         try {
-            Ticket ticket = tickets.openDispute(user.getUserId(), id, null, reason);
+            storedPhoto = photos.store(PhotoAlbum.TICKET, photo);   // optional evidence; checks type and size
+            Ticket ticket = tickets.openDispute(user.getUserId(), id, null, reason, storedPhoto);
             redirect.addFlashAttribute("success", "Your dispute was sent to the Admin.");
             return "redirect:/tickets/" + ticket.getId();
         } catch (BusinessRuleException e) {
+            photos.delete(PhotoAlbum.TICKET, storedPhoto);
             redirect.addFlashAttribute("error", e.getMessage());
             return "redirect:/violations/" + id;
+        } catch (RuntimeException e) {
+            photos.delete(PhotoAlbum.TICKET, storedPhoto);
+            throw e;
         }
     }
 

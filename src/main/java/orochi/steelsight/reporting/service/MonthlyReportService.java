@@ -83,10 +83,27 @@ public class MonthlyReportService {
     public record Export(OffsetDateTime exportedAt, YearMonth month, String scope, String by, boolean provisional) {
     }
 
+    /**
+     * How a score becomes a level (BR-57, BR-58), from safety_policy: the month starts at 100, each confirmed
+     * violation takes off pointsPerViolation, and a score at or below levelNAt is level N.
+     */
+    public record LevelKey(int pointsPerViolation, int level1At, int level2At, int level3At) {
+
+        /** The scores of one level, lowest and highest, e.g. 71 and 80 for level 1. */
+        public int[] scores(SafetyLevel level) {
+            return switch (level) {
+                case LEVEL_0 -> new int[]{level1At + 1, 100};
+                case LEVEL_1 -> new int[]{level2At + 1, level1At};
+                case LEVEL_2 -> new int[]{level3At + 1, level2At};
+                case LEVEL_3 -> new int[]{0, level3At};
+            };
+        }
+    }
+
     /** team is null for the whole site. */
     public record Report(Period period, String team, boolean provisional, OffsetDateTime generatedAt,
                          List<EmployeeRow> site, List<EmployeeRow> office, List<ViolationRow> violations,
-                         List<VisitRow> visits, List<AbsenceRow> absences) {
+                         List<VisitRow> visits, List<AbsenceRow> absences, LevelKey levelKey) {
     }
 
     public Report build(Long actorId, YearMonth month) {
@@ -141,9 +158,15 @@ public class MonthlyReportService {
                 .toList();
 
         Report report = new Report(period, team == null ? null : team.getName(), !locks.isLocked(month), OffsetDateTime.now(),
-                site, office, violations(period, team, byId.keySet()), visits(period, byId.keySet()), absences);
+                site, office, violations(period, team, byId.keySet()), visits(period, byId.keySet()), absences,
+                levelKey());
         log.info("Monthly report for {} built by user {} ({} site, {} office)", month, actorId, site.size(), office.size());
         return report;
+    }
+
+    private LevelKey levelKey() {
+        return jdbc.queryForObject("SELECT points_per_violation, level1_at, level2_at, level3_at FROM safety_policy LIMIT 1",
+                (row, n) -> new LevelKey(row.getInt(1), row.getInt(2), row.getInt(3), row.getInt(4)));
     }
 
     /** Logs one export: who, which month and scope, and whether it was provisional (BR-71). */

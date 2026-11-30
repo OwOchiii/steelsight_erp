@@ -199,6 +199,11 @@ public class TicketService {
      * The points stay deducted until the Admin decides.
      */
     public Ticket openDispute(Long actorId, Long violationId, String subject, String description) {
+        return openDispute(actorId, violationId, subject, description, null);
+    }
+
+    /** The appeal with an optional photo the worker sends as evidence (a stored name in the ticket album). */
+    public Ticket openDispute(Long actorId, Long violationId, String subject, String description, String photoPath) {
         access.require(actorId, Permissions.TICKET_CREATE);
         Violation violation = violations.require(violationId);
         if (!violation.belongsTo(actorId)) {
@@ -212,6 +217,7 @@ public class TicketService {
                 : subject;
         Ticket ticket = newTicket(actorId, category, title, description);
         ticket.setViolation(violation);
+        ticket.setPhotoPath(photoPath);
         return saveNew(ticket);
     }
 
