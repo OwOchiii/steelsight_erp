@@ -190,7 +190,10 @@ public class TicketController extends PageController {
                 redirect.addFlashAttribute("error", e.getMessage());
                 return "redirect:/tickets/" + id;
             }
-            return "redirect:/attendance/new?ticket=" + id;
+            // The worker's visit at that time is corrected; only with no visit at all is a new one added (MSG32).
+            return checkIns.visitToCorrect(user.getUserId(), id)
+                    .map(visit -> "redirect:/attendance/" + visit.getId() + "/edit?ticket=" + id)
+                    .orElse("redirect:/attendance/new?ticket=" + id);
         }
         return attempt(redirect, "/tickets/" + id, "The ticket was resolved.",
                 () -> tickets.decide(user.getUserId(), id, outcome, note));
