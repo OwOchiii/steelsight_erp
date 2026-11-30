@@ -36,6 +36,7 @@ public class ShiftController extends PageController {
     private final orochi.steelsight.attendance.service.PendingOvertimeService overtime;
     private final UserService users;
     private final SiteTime siteTime;
+    private final orochi.steelsight.attendance.service.AttendanceCalculator attendance;
 
     @GetMapping("/shifts")
     public String week(@AuthenticationPrincipal AuthenticatedUser user,
@@ -170,7 +171,13 @@ public class ShiftController extends PageController {
     private String showEditForm(AuthenticatedUser user, Long id, Model model) {
         Shift shift = shifts.getForEdit(user.getUserId(), id);
         model.addAttribute("shift", shift);
-        model.addAttribute("started", shift.hasStarted(OffsetDateTime.now()));
+        boolean started = shift.hasStarted(OffsetDateTime.now());
+        model.addAttribute("started", started);
+        // Check-in and check-out of a shift that has started, with the same flags as the attendance pages.
+        if (started) {
+            attendance.row(shift.getUser().getId(), shift.getId(), shift.getStartAt())
+                    .ifPresent(row -> model.addAttribute("result", row.result()));
+        }
         return showForm(user, model);
     }
 }
