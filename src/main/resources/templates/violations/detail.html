@@ -68,21 +68,29 @@
             <label class="check"><input type="checkbox" name="stranger" value="true"> <span th:text="#{review.stranger}">Stranger: not an employee</span></label>
             <label for="note"><span th:text="#{field.note}">Note</span> <span class="optional" th:text="#{common.optional}">optional</span></label>
             <textarea id="note" name="note" rows="2" maxlength="500"></textarea>
-            <div class="actions"><button type="submit" class="btn" th:text="#{review.confirm}">Confirm</button></div>
+            <div class="actions">
+                <button type="submit" class="btn" th:text="#{review.confirm}">Confirm</button>
+                <button type="button" class="btn secondary" data-dialog-open="dismiss-dialog" th:text="#{review.dismiss}">Dismiss</button>
+            </div>
         </form>
-        <form class="sheet mb-4" method="post" th:action="@{/violations/{id}/dismiss(id=${violation.id})}">
-            <h2 th:text="#{review.dismissTitle}">Dismiss</h2>
-            <input type="hidden" name="version" th:value="${violation.version}">
-            <label for="reason" th:text="#{review.dismissReason}">Reason</label>
-            <select id="reason" name="reason" required>
-                <option value="" th:text="#{review.chooseReason}">Choose the reason</option>
-                <option th:each="r : ${dismissReasons}" th:value="${r}" th:text="${@display.label(r)}">Reason</option>
-            </select>
-            <label for="otherReason"><span th:text="#{review.otherReason}">For Other, the reason</span> <span class="optional" th:text="#{common.optional}">optional</span></label>
-            <textarea id="otherReason" name="otherReason" rows="2" maxlength="500"></textarea>
-            <div class="actions"><button type="submit" class="btn secondary" th:text="#{review.dismiss}"
-                                         th:attr="onclick=|return confirm('#{review.dismissConfirm}')|">Dismiss</button></div>
-        </form>
+        <!-- Dismissing asks for the reason in a dialog, opened by the Dismiss button beside Confirm -->
+        <dialog id="dismiss-dialog" class="dialog" aria-labelledby="dismiss-title">
+            <form method="post" th:action="@{/violations/{id}/dismiss(id=${violation.id})}">
+                <h2 id="dismiss-title" th:text="#{review.dismissTitle}">Dismiss</h2>
+                <input type="hidden" name="version" th:value="${violation.version}">
+                <label for="reason" th:text="#{review.dismissReason}">Reason</label>
+                <select id="reason" name="reason" required>
+                    <option value="" th:text="#{review.chooseReason}">Choose the reason</option>
+                    <option th:each="r : ${dismissReasons}" th:value="${r}" th:text="${@display.label(r)}">Reason</option>
+                </select>
+                <label for="otherReason"><span th:text="#{review.otherReason}">For Other, the reason</span> <span class="optional" th:text="#{common.optional}">optional</span></label>
+                <textarea id="otherReason" name="otherReason" rows="2" maxlength="500"></textarea>
+                <div class="actions justify-end">
+                    <button type="button" class="btn secondary" data-dialog-close th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn danger" th:text="#{review.dismiss}">Dismiss</button>
+                </div>
+            </form>
+        </dialog>
     </th:block>
 
     <!-- BR-64: the worker's appeal -->
