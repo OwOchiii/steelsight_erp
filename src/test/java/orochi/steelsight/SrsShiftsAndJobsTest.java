@@ -73,7 +73,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
     @Test
     void br21_aShiftLastsThirtyMinutesToTwelveHoursOnOneDay() {
         String msg26 = "The end must be after the start and the shift must last 30 minutes to 12 hours.";
-        assertThatThrownBy(() -> shifts.create(leader, regular(worker, openMonday, 7, 0, 7, 20)))
+        assertThatThrownBy(() -> shifts.create(admin, regular(worker, openMonday, 7, 0, 7, 20)))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(msg26);
         assertThatThrownBy(() -> shifts.create(admin, regular(worker, openMonday, 6, 0, 18, 30)))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(msg26);
@@ -88,8 +88,24 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
     void br22_overlappingShiftsAreRefusedWithTheirTimes() {
         shifts.create(leader, regular(worker, openMonday, 7, 0, 11, 30));
 
-        assertThatThrownBy(() -> shifts.create(leader, regular(worker, openMonday, 11, 0, 13, 0)))
+        assertThatThrownBy(() -> shifts.create(admin, regular(worker, openMonday, 11, 0, 13, 0)))
                 .isInstanceOf(BusinessRuleException.class).hasMessageStartingWith("This person already has a shift from");
+    }
+
+    /** A Manager plans only the morning or afternoon frame; the Admin plans any time. */
+    @Test
+    void aLeaderPlansOnlyTheMorningOrAfternoonFrame() {
+        String onlyFrames = "A manager can only plan the morning or afternoon shift.";
+        assertThatThrownBy(() -> shifts.create(leader, regular(worker, openMonday, 8, 0, 16, 0)))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(onlyFrames);
+        assertThatThrownBy(() -> shifts.create(leader, regular(worker, openMonday, 7, 0, 11, 0)))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(onlyFrames);
+
+        var morning = shifts.create(leader, regular(worker, openMonday, 7, 0, 11, 30));
+        shifts.create(leader, regular(worker, openMonday, 13, 30, 17, 30));
+        assertThatThrownBy(() -> shifts.update(leader, morning.getId(), regular(worker, openMonday, 7, 30, 11, 30), morning.getVersion()))
+                .isInstanceOf(BusinessRuleException.class).hasMessage(onlyFrames);
+        assertThat(shifts.create(admin, regular(worker, openMonday.plusDays(1), 8, 0, 16, 0)).getKind()).isEqualTo(ShiftKind.REGULAR);
     }
 
     /** BR-23, MSG29: only the Admin plans overtime, always with a reason. */

@@ -44,20 +44,29 @@
                         <option value="OVERTIME" th:if="${canOvertime}" th:text="#{enum.OVERTIME}">Overtime</option>
                     </select>
                 </div>
-                <div>
+                <div th:if="${canOvertime}">
                     <label for="frame" th:text="#{shifts.frame}">Frame</label>
                     <select id="frame">
                         <option value="" th:text="#{shifts.frameCustom}">Custom</option>
                         <option value="07:00-11:30" th:text="#{shifts.frameMorning}">Morning 07:00-11:30</option>
                         <option value="13:30-17:30" th:text="#{shifts.frameAfternoon}">Afternoon 13:30-17:30</option>
-                        <option value="18:00-22:00" th:if="${canOvertime}" th:text="#{shifts.frameEvening}">Evening 18:00-22:00 (overtime)</option>
+                        <option value="18:00-22:00" th:text="#{shifts.frameEvening}">Evening 18:00-22:00 (overtime)</option>
                     </select>
+                </div>
+                <div th:unless="${canOvertime}">
+                    <label for="managerFrame" th:text="#{shifts.frame}">Frame</label>
+                    <select id="managerFrame" name="frame" required>
+                        <option value="" th:text="#{shifts.frameChoose}" th:selected="${form.frame == null}">Choose a frame</option>
+                        <option value="MORNING" th:text="#{shifts.frameMorning}" th:selected="${form.frame?.name() == 'MORNING'}">Morning 07:00-11:30</option>
+                        <option value="AFTERNOON" th:text="#{shifts.frameAfternoon}" th:selected="${form.frame?.name() == 'AFTERNOON'}">Afternoon 13:30-17:30</option>
+                    </select>
+                    <p class="hint" th:text="#{shifts.frameManagerHint}">Managers plan the morning or afternoon shift. Other times are planned by the Admin.</p>
                 </div>
                 <div>
                     <label for="day" th:text="#{field.day}">Day</label>
                     <input id="day" type="date" th:field="*{day}" required>
                 </div>
-                <div class="grid grid-cols-2 gap-x-4">
+                <div class="grid grid-cols-2 gap-x-4" th:if="${canOvertime}">
                     <div>
                         <label for="start" th:text="#{shifts.starts}">Starts</label>
                         <input id="start" type="time" th:field="*{start}" required>
@@ -89,7 +98,7 @@
         // A frame fills in the start and end; the evening frame is always overtime (SRS BR-21).
         (function () {
             const frame = document.getElementById('frame');
-            if (!frame) return;
+            if (!frame || !document.getElementById('start')) return;
             frame.addEventListener('change', () => {
                 if (!frame.value) return;
                 const [start, end] = frame.value.split('-');

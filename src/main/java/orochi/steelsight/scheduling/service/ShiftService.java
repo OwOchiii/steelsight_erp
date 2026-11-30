@@ -34,6 +34,8 @@ import java.util.List;
  * <ul>
  *   <li>a Manager plans only REGULAR shifts of his own team, and only for weeks whose schedule hasn't
  *       been sent yet (before Saturday 18:00 of the week before); after that only the Admin changes them;</li>
+ *   <li>a Manager plans only the morning (07:00-11:30) or afternoon (13:30-17:30) frame; other times
+ *       are for the Admin;</li>
  *   <li>only the Admin creates OVERTIME shifts, always with a reason of 10 to 500 characters;</li>
  *   <li>a shift lasts 30 minutes to 12 hours and starts and ends on the same day;</li>
  *   <li>a shift that has started can't be added, edited or cancelled, except an OVERTIME shift the
@@ -83,6 +85,7 @@ public class ShiftService {
         ShiftKind kind = details.kind() == null ? ShiftKind.REGULAR : details.kind();
         boolean fromPending = details.pendingOvertimeId() != null;
         requireAllowed(actorId, kind, details.startAt(), fromPending);
+        requireFrame(actorId, details);
         Shift shift = new Shift();
         shift.setCreatedBy(users.require(actorId));
         apply(shift, details, kind);
@@ -104,6 +107,7 @@ public class ShiftService {
         ShiftKind kind = details.kind() == null ? shift.getKind() : details.kind();
         requireAllowed(actorId, shift.getKind(), shift.getStartAt(), false);
         requireAllowed(actorId, kind, details.startAt(), false);
+        requireFrame(actorId, details);
         Notices.ShiftBefore before = notices.before(shift);
         shift.setUpdatedBy(users.require(actorId));
         apply(shift, details, kind);
@@ -224,6 +228,18 @@ public class ShiftService {
         return OffsetDateTime.now().isBefore(publishedAt(day));
     }
 
+    /** The Monday of the first week a Manager may still plan: next week, or the one after from Saturday 18:00. */
+    public LocalDate firstDayOpenForManagers() {
+        LocalDate monday = siteTime.mondayOf(siteTime.today()).plusWeeks(1);
+        return isOpenForManagers(monday) ? monday : monday.plusWeeks(1);
+    }
+
+    /** The two frames a Manager may plan. */
+    public static boolean isManagerFrame(LocalTime start, LocalTime end) {
+        return (MORNING_START.equals(start) && MORNING_END.equals(end))
+                || (AFTERNOON_START.equals(start) && AFTERNOON_END.equals(end));
+    }
+
     // --- rules ---------------------------------------------------------------------------------------
 
     private void requireAllowed(Long actorId, ShiftKind kind, OffsetDateTime startAt, boolean fromPendingOvertime) {
@@ -238,6 +254,17 @@ public class ShiftService {
             throw new BusinessRuleException("This shift has already started and cannot be changed.");
         }
         locks.requireOpen(startAt);
+    }
+
+    private void requireFrame(Long actorId, ShiftDetails details) {
+        if (access.has(actorId, Permissions.SHIFT_UPDATE_ALL)) {
+            return;
+        }
+        boolean sameDay = siteTime.dateOf(details.startAt()).equals(siteTime.dateOf(details.endAt()));
+        if (!sameDay || !isManagerFrame(siteTime.toLocal(details.startAt()).toLocalTime(),
+                siteTime.toLocal(details.endAt()).toLocalTime())) {
+            throw new BusinessRuleException("A manager can only plan the morning or afternoon shift.");
+        }
     }
 
     private void requireComplete(ShiftDetails details) {

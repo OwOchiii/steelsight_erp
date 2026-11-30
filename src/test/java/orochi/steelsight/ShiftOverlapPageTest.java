@@ -51,7 +51,7 @@ class ShiftOverlapPageTest extends PageTestSupport {
         shift(worker, zoneId, "timestamptz '2027-03-08 07:00+07'", "timestamptz '2027-03-08 11:30+07'");
 
         mvc.perform(post("/shifts").param("workerId", worker.toString()).param("zoneId", zoneId.toString())
-                        .param("day", "2027-03-08").param("start", "10:00").param("end", "14:00")
+                        .param("day", "2027-03-08").param("frame", "MORNING")
                         .with(as(manager)).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("This person already has a shift from")))

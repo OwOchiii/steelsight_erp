@@ -52,7 +52,7 @@
                         <span class="chip-status" th:if="${shift.overtime}" th:text="#{enum.OVERTIME}">Overtime</span>
                         <span class="chip-status" th:unless="${shift.scheduled}" th:text="${@display.label(shift.status)}">Status</span>
                     </a>
-                    <a class="add-shift" th:if="${canPlan and row.worker.active and cell.shifts.isEmpty()}"
+                    <a class="add-shift" th:if="${canPlan and !published and row.worker.active and cell.shifts.isEmpty()}"
                        th:href="@{/shifts/new(workerId=${row.worker.id},date=${cell.date})}"
                        th:attr="aria-label=#{shifts.addFor(${row.worker.fullName}, ${@display.date(cell.date)})}">+</a>
                 </td>
