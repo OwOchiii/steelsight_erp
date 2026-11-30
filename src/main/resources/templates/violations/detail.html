@@ -44,6 +44,7 @@
         <div class="divider" th:if="${disputeTicket}">
             <h2 class="mb-1" th:text="#{violations.workerReason}">The worker's reason</h2>
             <p class="body-text mb-2" th:text="${disputeTicket.description}">Reason</p>
+            <img class="photo mb-2" th:if="${disputeTicket.photoPath}" th:src="@{/tickets/{id}/photo(id=${disputeTicket.id})}" th:attr="alt=#{violations.appealPhoto}">
             <a th:href="@{/tickets/{id}(id=${disputeTicket.id})}" th:text="#{violations.openDisputeTicket}">Open the appeal ticket</a>
         </div>
     </section>
@@ -94,11 +95,14 @@
     </th:block>
 
     <!-- BR-64: the worker's appeal -->
-    <form class="sheet mb-4" method="post" th:if="${canDispute}" th:action="@{/violations/{id}/dispute(id=${violation.id})}">
+    <form class="sheet mb-4" method="post" enctype="multipart/form-data" th:if="${canDispute}" th:action="@{/violations/{id}/dispute(id=${violation.id})}">
         <h2 th:text="#{violations.thinkWrong}">Think this is wrong?</h2>
         <p class="quiet" th:text="#{violations.thinkWrongHint}">The Admin will check your appeal with the HSE Officer of that shift and decide.</p>
         <label for="reasonText" th:text="#{violations.whyDisagree}">Why do you disagree?</label>
         <textarea id="reasonText" name="reason" rows="4" minlength="10" maxlength="2000" required></textarea>
+        <label for="appealPhoto"><span th:text="#{violations.appealPhoto}">Photo as evidence</span> <span class="optional" th:text="#{common.optional}">optional</span></label>
+        <input id="appealPhoto" name="photo" type="file" accept="image/jpeg,image/png" data-max-bytes="5242880" th:data-too-large="#{photo.tooLarge}">
+        <p class="hint" th:text="#{violations.appealPhotoHint}">For example, you wearing the item at that time. JPEG or PNG, up to 5 MB.</p>
         <div class="actions"><button type="submit" class="btn" th:text="#{violations.sendDispute}">Send appeal</button></div>
     </form>
     <p class="notice" th:if="${noAppealReason != null and violation.disputeStatus.name() == 'NONE'}" th:text="${@display.message(noAppealReason)}">Why not</p>
