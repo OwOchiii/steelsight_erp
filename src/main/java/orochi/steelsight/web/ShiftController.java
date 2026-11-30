@@ -71,9 +71,12 @@ public class ShiftController extends PageController {
                            Model model) {
         ShiftForm form = new ShiftForm();
         form.setWorkerId(workerId);
-        form.setDay(date == null ? siteTime.today().plusDays(1) : date);
+        // A Manager can't plan a week whose schedule was sent, so the form starts on the first one they can.
+        LocalDate firstDay = user.can(Permissions.SHIFT_UPDATE_ALL) ? siteTime.today().plusDays(1) : shifts.firstDayOpenForManagers();
+        form.setDay(date == null ? firstDay : date);
         form.setStart(ShiftService.MORNING_START);
         form.setEnd(ShiftService.MORNING_END);
+        form.setFrame(ShiftForm.Frame.MORNING);
         if (pendingOvertimeId != null) {
             overtime.prefill(user.getUserId(), pendingOvertimeId, form);
         }
@@ -119,6 +122,7 @@ public class ShiftController extends PageController {
         form.setDay(siteTime.dateOf(shift.getStartAt()));
         form.setStart(siteTime.toLocal(shift.getStartAt()).toLocalTime());
         form.setEnd(siteTime.toLocal(shift.getEndAt()).toLocalTime());
+        form.setFrame(ShiftForm.Frame.of(form.getStart(), form.getEnd()));
         form.setVersion(shift.getVersion());
         model.addAttribute("form", form);
         return showEditForm(user, id, model);
@@ -141,6 +145,10 @@ public class ShiftController extends PageController {
     }
 
     private ShiftService.ShiftDetails details(ShiftForm form) {
+        if (form.getFrame() != null) {
+            form.setStart(form.getFrame().start);
+            form.setEnd(form.getFrame().end);
+        }
         LocalDate day = form.getDay();
         return new ShiftService.ShiftDetails(form.getWorkerId(), form.getZoneId(),
                 day == null || form.getStart() == null ? null : siteTime.toInstant(day.atTime(form.getStart())),

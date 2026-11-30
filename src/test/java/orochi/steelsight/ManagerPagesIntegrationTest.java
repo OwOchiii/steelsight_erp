@@ -160,8 +160,8 @@ class ManagerPagesIntegrationTest extends PageTestSupport {
         mvc.perform(get("/shifts/new").param("workerId", worker.toString()).param("date", "2026-11-10").with(as(manager)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"2026-11-10\"")))
-                .andExpect(content().string(containsString("value=\"07:00\"")))     // the morning frame (BR-21)
-                .andExpect(content().string(containsString("value=\"11:30\"")));
+                .andExpect(content().string(containsString("value=\"MORNING\" selected=\"selected\"")))   // the morning frame (BR-21)
+                .andExpect(content().string(not(containsString("type=\"time\""))));
         mvc.perform(get("/shifts/new").param("date", "nonsense").with(as(manager)))
                 .andExpect(status().isNotFound());
     }
@@ -194,7 +194,12 @@ class ManagerPagesIntegrationTest extends PageTestSupport {
 
     @Test
     void newShiftOffersOnlyYourTeamAndTakesSiteLocalTime() throws Exception {
+        // The form starts on the first week the manager may still plan: next week, or the one after from Saturday 18:00.
+        java.time.LocalDateTime vietnam = java.time.LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate nextMonday = vietnam.toLocalDate().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        boolean sent = !vietnam.isBefore(nextMonday.minusDays(2).atTime(18, 0));
         mvc.perform(get("/shifts/new").with(as(manager)))
+                .andExpect(content().string(containsString("value=\"" + (sent ? nextMonday.plusWeeks(1) : nextMonday) + "\"")))
                 .andExpect(content().string(containsString("Wanda Worker (MGR-W1)")))
                 .andExpect(content().string(not(containsString("Otto Outsider"))))
                 .andExpect(content().string(containsString("Mgr Zone")));
@@ -219,10 +224,12 @@ class ManagerPagesIntegrationTest extends PageTestSupport {
     void badShiftFormsShowTheFormAgainWithTheProblem() throws Exception {
         mvc.perform(post("/shifts").params(form(worker, OPEN_DAY, "16:00", "08:00")).with(as(manager)).with(csrf()))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(containsString("The end must be after the start and the shift must last 30 minutes to 12 hours.")));
+                .andExpect(content().string(containsString("A manager can only plan the morning or afternoon shift.")));
         mvc.perform(post("/shifts").params(form(worker, OPEN_DAY, "07:00", "07:20")).with(as(manager)).with(csrf()))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(containsString("30 minutes to 12 hours")));
+                .andExpect(content().string(containsString("A manager can only plan the morning or afternoon shift.")));
+        mvc.perform(post("/shifts").params(form(worker, OPEN_DAY, "07:00", "11:30")).param("frame", "EVENING").with(as(manager)).with(csrf()))
+                .andExpect(status().isBadRequest());
         mvc.perform(post("/shifts").param("zoneId", zone.toString()).param("day", OPEN_DAY).param("start", "07:00").param("end", "11:30")
                         .with(as(manager)).with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -244,18 +251,20 @@ class ManagerPagesIntegrationTest extends PageTestSupport {
         mvc.perform(get("/shifts/" + id + "/edit").with(as(manager)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"" + day + "\"")))
-                .andExpect(content().string(containsString("value=\"08:00\"")))
+                .andExpect(content().string(containsString("Choose a frame")))
+                .andExpect(content().string(not(containsString("type=\"time\""))))
                 .andExpect(content().string(not(containsString("Mark completed"))))
                 .andExpect(content().string(containsString("Cancel shift")));
 
-        var edit = form(worker, day, "09:00", "17:00");
+        var edit = form(worker, day, "07:00", "11:30");
+        edit.add("frame", "AFTERNOON");   // the frame decides the times
         edit.add("version", "0");
         mvc.perform(post("/shifts/" + id).params(edit).with(as(manager)).with(csrf()))
                 .andExpect(status().is3xxRedirection());
-        assertThat(textColumn("SELECT start_at AT TIME ZONE 'UTC' FROM shift WHERE id = ?", id)).startsWith(day + " 02:00");
+        assertThat(textColumn("SELECT start_at AT TIME ZONE 'UTC' FROM shift WHERE id = ?", id)).startsWith(day + " 06:30");
         assertThat(textColumn("SELECT updated_by::text FROM shift WHERE id = ?", id)).isEqualTo(manager.toString());
 
-        var stale = form(worker, day, "10:00", "17:00");
+        var stale = form(worker, day, "07:00", "11:30");
         stale.add("version", "0");
         mvc.perform(post("/shifts/" + id).params(stale).with(as(manager)).with(csrf()))
                 .andExpect(status().isConflict())

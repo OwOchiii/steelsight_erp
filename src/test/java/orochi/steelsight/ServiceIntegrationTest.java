@@ -290,7 +290,7 @@ class ServiceIntegrationTest {
 
     @Test
     void managerSchedulesOnlyTheirTeamAndAdminSchedulesAnyone() {
-        Shift own = shiftService.create(manager, shift(worker, 0, 8));
+        Shift own = shiftService.create(manager, morning(worker));
 
         assertThat(own.getCreatedBy().getId()).isEqualTo(manager);
         assertThat(shiftService.create(admin, shift(otherWorker, 0, 8)).getId()).isNotNull();
@@ -302,7 +302,7 @@ class ServiceIntegrationTest {
 
     @Test
     void managerCannotMoveAShiftToAnotherTeamsWorker() {
-        Shift own = shiftService.create(manager, shift(worker, 0, 8));
+        Shift own = shiftService.create(manager, morning(worker));
 
         assertThatThrownBy(() -> shiftService.update(manager, own.getId(), shift(otherWorker, 0, 8), own.getVersion()))
                 .isInstanceOf(AccessDeniedException.class);
@@ -310,21 +310,21 @@ class ServiceIntegrationTest {
 
     @Test
     void overlappingShiftIsARuleErrorAndCancellingFreesTheTime() {
-        Shift first = shiftService.create(manager, shift(worker, 0, 8));
+        Shift first = shiftService.create(manager, morning(worker));
         shiftService.cancel(manager, first.getId());
         em.flush();
 
-        assertThat(shiftService.create(manager, shift(worker, 1, 2)).getId()).isNotNull();
-        assertThatThrownBy(() -> shiftService.create(manager, shift(worker, 1, 3)))
+        assertThat(shiftService.create(manager, morning(worker)).getId()).isNotNull();
+        assertThatThrownBy(() -> shiftService.create(manager, morning(worker)))
                 .isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
     void finishedShiftIsLockedAndStaleEditsFail() {
-        Shift first = shiftService.create(manager, shift(worker, 0, 8));
+        Shift first = shiftService.create(manager, morning(worker));
         long version = first.getVersion();
 
-        assertThatThrownBy(() -> shiftService.update(manager, first.getId(), shift(worker, 1, 9), version + 1))
+        assertThatThrownBy(() -> shiftService.update(manager, first.getId(), afternoon(worker), version + 1))
                 .isInstanceOf(StaleEditException.class);
 
         // A shift becomes COMPLETED by itself once it has ended; nobody marks it.
@@ -344,7 +344,7 @@ class ServiceIntegrationTest {
 
     @Test
     void shiftReadsFollowPermissions() {
-        Shift own = shiftService.create(manager, shift(worker, 0, 8));
+        Shift own = shiftService.create(manager, morning(worker));
         em.flush();
         OffsetDateTime from = start.minusDays(1);
         OffsetDateTime to = start.plusDays(1);
@@ -674,6 +674,16 @@ class ServiceIntegrationTest {
 
     private ShiftDetails shift(Long who, int fromHour, int toHour) {
         return new ShiftDetails(who, zone, start.plusHours(fromHour), start.plusHours(toHour));
+    }
+
+    /** 07:00-11:30, a frame a Manager may plan. */
+    private ShiftDetails morning(Long who) {
+        return new ShiftDetails(who, zone, start.plusHours(1), start.plusMinutes(5 * 60 + 30));
+    }
+
+    /** 13:30-17:30, the other frame a Manager may plan. */
+    private ShiftDetails afternoon(Long who) {
+        return new ShiftDetails(who, zone, start.plusMinutes(7 * 60 + 30), start.plusMinutes(11 * 60 + 30));
     }
 
     private Long category(String name) {
