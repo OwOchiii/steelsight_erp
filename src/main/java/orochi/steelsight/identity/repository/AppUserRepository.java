@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import orochi.steelsight.exception.NotFoundException;
@@ -13,7 +14,7 @@ import orochi.steelsight.repository.SoftDeletableRepository;
 import java.util.List;
 import java.util.Optional;
 
-public interface AppUserRepository extends SoftDeletableRepository<AppUser, Long> {
+public interface AppUserRepository extends SoftDeletableRepository<AppUser, Long>, JpaSpecificationExecutor<AppUser> {
 
     Optional<AppUser> findByEmployeeCodeAndDeletedAtIsNull(String employeeCode);
 

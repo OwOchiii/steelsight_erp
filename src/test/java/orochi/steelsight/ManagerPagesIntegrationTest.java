@@ -53,6 +53,66 @@ class ManagerPagesIntegrationTest extends PageTestSupport {
     }
 
     @Test
+    void theAdminSearchesPeopleByNameOrCodeAndFiltersByRoleAndTeam() throws Exception {
+        mvc.perform(get("/team").param("q", "mgr-w2").with(as(admin)))
+                .andExpect(content().string(containsString("Otto Outsider")))
+                .andExpect(content().string(not(containsString("Wanda Worker"))));
+        mvc.perform(get("/team").param("q", "wanda").with(as(admin)))
+                .andExpect(content().string(containsString("Wanda Worker")))
+                .andExpect(content().string(not(containsString("Otto Outsider"))));
+        mvc.perform(get("/team").param("role", "HSE_OFFICER").with(as(admin)))
+                .andExpect(content().string(containsString("Hana Hse")))
+                .andExpect(content().string(not(containsString("Wanda Worker"))));
+        Long teamB = jdbc.queryForObject("SELECT team_id FROM app_user WHERE id = ?", Long.class, outsider);
+        mvc.perform(get("/team").param("teamId", teamB.toString()).param("role", "WORKER").with(as(admin)))
+                .andExpect(content().string(containsString("Otto Outsider")))
+                .andExpect(content().string(not(containsString("Wanda Worker"))));
+        mvc.perform(get("/team").param("q", "%").with(as(admin)))
+                .andExpect(content().string(containsString("Nobody matches the search.")));
+    }
+
+    @Test
+    void aManagerSearchesOnlyTheirTeamAndOnlyByName() throws Exception {
+        mvc.perform(get("/team").with(as(manager)))
+                .andExpect(content().string(containsString("Search by name")))
+                .andExpect(content().string(not(containsString("name=\"role\""))))
+                .andExpect(content().string(not(containsString("name=\"teamId\""))));
+        mvc.perform(get("/team").param("q", "wan").with(as(manager)))
+                .andExpect(content().string(containsString("Wanda Worker")));
+        // Not by code, and never outside their team, even when the filters are typed into the address
+        mvc.perform(get("/team").param("q", "MGR-W1").with(as(manager)))
+                .andExpect(content().string(not(containsString("Wanda Worker"))));
+        mvc.perform(get("/team").param("q", "otto").with(as(manager)))
+                .andExpect(content().string(not(containsString("Otto Outsider"))));
+        Long teamB = jdbc.queryForObject("SELECT team_id FROM app_user WHERE id = ?", Long.class, outsider);
+        mvc.perform(get("/team").param("teamId", teamB.toString()).with(as(manager)))
+                .andExpect(content().string(containsString("Wanda Worker")))
+                .andExpect(content().string(not(containsString("Otto Outsider"))));
+    }
+
+    @Test
+    void aShiftShowsItsCheckInAndASystemClosedCheckOut() throws Exception {
+        Long worked = shift(worker, zone, "now() - interval '6 hours'", "now() - interval '2 hours'");
+        jdbc.update("""
+                INSERT INTO check_in (user_id, shift_id, method, recorded_by, check_in_at, check_out_at, auto_closed)
+                VALUES (?, ?, 'MANUAL', ?, now() - interval '6 hours', now() - interval '1 hour', true)""", worker, worked, hse);
+        mvc.perform(get("/shifts/" + worked + "/edit").with(as(manager)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Attendance")))
+                .andExpect(content().string(containsString("No check-out")))
+                .andExpect(content().string(containsString("Closed by the system at")));
+
+        Long missed = shift(worker, zone, "now() - interval '30 hours'", "now() - interval '26 hours'");
+        mvc.perform(get("/shifts/" + missed + "/edit").with(as(manager)))
+                .andExpect(content().string(containsString("Nobody checked in for this shift.")))
+                .andExpect(content().string(containsString("Absent")));
+
+        Long later = shift(worker, zone, "now() + interval '30 hours'", "now() + interval '34 hours'");
+        mvc.perform(get("/shifts/" + later + "/edit").with(as(manager)))
+                .andExpect(content().string(not(containsString("Nobody checked in for this shift."))));
+    }
+
+    @Test
     void menuShowsManagerWorkAndHidesHseWork() throws Exception {
         mvc.perform(get("/").with(as(manager)))
                 .andExpect(status().isOk())

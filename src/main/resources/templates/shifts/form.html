@@ -18,6 +18,39 @@
         <p class="quiet" th:if="${shift.status.name() == 'COMPLETED'}" th:text="#{shifts.completedAuto}">The system marked this shift completed when the worker checked out, or when it ended.</p>
     </section>
 
+    <section class="sheet mb-4" th:if="${result != null}">
+        <h2 class="mb-1" th:text="#{shifts.attendance}">Attendance</h2>
+        <span th:replace="~{fragments/attendance :: flags(${result})}"></span>
+        <p class="quiet" th:if="${result.visits.isEmpty()}" th:text="#{shifts.noCheckIn}">Nobody checked in for this shift.</p>
+        <div class="table-wrap mt-3" th:unless="${result.visits.isEmpty()}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{field.checkedIn}">In</th>
+                    <th scope="col" th:text="#{field.checkedOut}">Out</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${result.visits}">
+                    <td class="whitespace-nowrap" th:text="${@display.dateTime(v.in)}">07:00</td>
+                    <td>
+                        <span th:if="${v.out == null}" class="badge" th:text="#{shifts.stillOnSite}">Still on site</span>
+                        <span th:if="${v.out != null and !v.closedBySystem}" class="whitespace-nowrap" th:text="${@display.dateTime(v.out)}">11:30</span>
+                        <th:block th:if="${v.out != null and v.closedBySystem}">
+                            <span class="badge badge-late" th:text="#{shifts.noCheckOut}">No check-out</span>
+                            <span class="row-sub" th:text="#{shifts.closedBySystem(${@display.dateTime(v.out)})}">Closed by the system at 23:00</span>
+                        </th:block>
+                        <span class="badge ml-1" th:if="${v.incomplete}" th:text="#{flag.INCOMPLETE}">Incomplete attendance</span>
+                        <span class="badge ml-1" th:if="${v.edited}" th:text="#{flag.EDITED}">Edited by hand</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="quiet" th:unless="${result.visits.isEmpty()}"
+           th:text="#{shifts.paidHours(${result.shift.overtime} ? ${result.validOvertimeHours} : ${result.paidHours})}">Paid hours: 4.50</p>
+    </section>
+
     <th:block th:if="${shift == null or shift.scheduled}">
         <p class="notice" th:if="${workers.isEmpty()}" th:text="#{team.nobody}">Nobody is on your team yet. Ask an admin to add people.</p>
         <form class="sheet" method="post" th:action="${shift} ? @{/shifts/{id}(id=${shift.id})} : @{/shifts}" th:object="${form}">

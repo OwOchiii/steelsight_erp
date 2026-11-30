@@ -54,12 +54,24 @@ public class TeamController extends PageController {
 
     @GetMapping("/team")
     public String list(@AuthenticationPrincipal AuthenticatedUser user,
+                       @RequestParam(required = false) String q,
+                       @RequestParam(required = false) String role,
+                       @RequestParam(required = false) Long teamId,
                        @RequestParam(defaultValue = "0") int page, Model model) {
-        Page<AppUser> members = users.listManaged(user.getUserId(), pageOf(page));
+        boolean admin = user.can(Permissions.USER_MANAGE);
+        // Only the Admin narrows by role and team; a Manager's list is their team already.
+        UserService.PeopleFilter filter = new UserService.PeopleFilter(q, admin ? role : null, admin ? teamId : null);
+        Page<AppUser> members = users.listManaged(user.getUserId(), filter, pageOf(page));
         List<Team> managed = teams.listManaged(user.getUserId());
         model.addAttribute("members", members);
         model.addAttribute("teams", managed);
-        if (user.can(Permissions.USER_MANAGE)) {
+        model.addAttribute("q", q);
+        model.addAttribute("role", filter.roleName());
+        model.addAttribute("teamId", filter.teamId());
+        model.addAttribute("filtered", (q != null && !q.isBlank()) || filter.roleName() != null && !filter.roleName().isBlank()
+                || filter.teamId() != null);
+        if (admin) {
+            model.addAttribute("roles", users.listRoles(user.getUserId()));
             model.addAttribute("faceStatuses", users.faceStatuses(user.getUserId(),
                     members.map(AppUser::getId).toList()));
             model.addAttribute("leaderCandidates", teams.listLeaderCandidates(user.getUserId()));

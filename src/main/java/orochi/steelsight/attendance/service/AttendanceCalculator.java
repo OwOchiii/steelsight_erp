@@ -103,6 +103,13 @@ public class AttendanceCalculator {
         return rows;
     }
 
+    /** One shift of this person, worked out like every other page; empty when it's cancelled. */
+    public java.util.Optional<Row> row(long userId, long shiftId, OffsetDateTime start) {
+        return rows(List.of(userId), start, start.plusSeconds(1)).stream()
+                .filter(row -> row.result().shift().id() == shiftId)
+                .findFirst();
+    }
+
     public ShiftAttendance.Summary summary(List<Row> rows) {
         return ShiftAttendance.Summary.of(rows.stream().map(Row::result).toList());
     }

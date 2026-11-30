@@ -79,9 +79,33 @@
     </section>
 
 
+    <form class="filters" method="get" th:action="@{/team}">
+        <div class="grow">
+            <label for="people-search" th:text="${roles != null} ? #{team.search} : #{team.searchName}">Search by name or code</label>
+            <input id="people-search" type="search" name="q" maxlength="200" th:value="${q}">
+        </div>
+        <div th:if="${roles != null}">
+            <label for="people-role" th:text="#{field.role}">Role</label>
+            <select id="people-role" name="role">
+                <option value="" th:text="#{team.allRoles}">All roles</option>
+                <option th:each="r : ${roles}" th:value="${r.roleName}" th:selected="${r.roleName == role}" th:text="${@display.role(r.roleName)}">Worker</option>
+            </select>
+        </div>
+        <div th:if="${roles != null}">
+            <label for="people-team" th:text="#{nav.team}">Team</label>
+            <select id="people-team" name="teamId">
+                <option value="" th:text="#{team.allTeams}">All teams</option>
+                <option th:each="t : ${teams}" th:value="${t.id}" th:selected="${t.id == teamId}" th:text="${t.name}">Team A</option>
+            </select>
+        </div>
+        <button type="submit" class="btn secondary" th:text="#{team.searchButton}">Search</button>
+        <a class="btn secondary" th:if="${filtered}" th:href="@{/team}" th:text="#{team.clearSearch}">Clear</a>
+    </form>
+
     <section class="panel">
         <div class="panel-head"><h2 th:text="#{team.people}">People</h2></div>
-        <p class="empty" th:if="${members.totalElements == 0}" th:text="#{team.nobody}">Nobody is on your team yet. Ask an admin to add people.</p>
+        <p class="empty" th:if="${members.totalElements == 0 and filtered}" th:text="#{team.noMatch}">Nobody matches the search.</p>
+        <p class="empty" th:if="${members.totalElements == 0 and !filtered}" th:text="#{team.nobody}">Nobody is on your team yet. Ask an admin to add people.</p>
         <div class="table-wrap" th:unless="${members.isEmpty()}">
             <table class="data-table">
                 <thead>

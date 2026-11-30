@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -130,11 +131,49 @@ public class UserService {
     /** The people this user plans shifts for: their teams, or everyone with USER_MANAGE. */
     @Transactional(readOnly = true)
     public Page<AppUser> listManaged(Long actorId, Pageable page) {
-        if (access.has(actorId, Permissions.USER_MANAGE)) {
-            return users.findAllLiveByName(page);
+        return listManaged(actorId, new PeopleFilter(null, null, null), page);
+    }
+
+    /** What the People list is narrowed to. Blank or null parts don't narrow it. */
+    public record PeopleFilter(String search, String roleName, Long teamId) {
+    }
+
+    /**
+     * The People list, by name. The Admin sees everyone and searches by name or employee code, by role
+     * and by team; a Manager sees their team's people and searches them by name only.
+     */
+    @Transactional(readOnly = true)
+    public Page<AppUser> listManaged(Long actorId, PeopleFilter filter, Pageable page) {
+        boolean admin = access.has(actorId, Permissions.USER_MANAGE);
+        if (!admin) {
+            access.require(actorId, Permissions.SHIFT_UPDATE_TEAM);
         }
-        access.require(actorId, Permissions.SHIFT_UPDATE_TEAM);
-        return users.findTeamMembers(actorId, page);
+        Specification<AppUser> spec = (root, query, cb) -> cb.isNull(root.get("deletedAt"));
+        if (!admin) {
+            spec = spec.and((root, query, cb) -> cb.and(
+                    cb.equal(root.join("team").get("manager").get("id"), actorId),
+                    cb.notEqual(root.get("id"), actorId)));
+        }
+        String search = filter.search() == null ? "" : filter.search().strip();
+        if (!search.isEmpty()) {
+            String like = "%" + search.toLowerCase(java.util.Locale.ROOT)
+                    .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            spec = spec.and((root, query, cb) -> admin
+                    ? cb.or(cb.like(cb.lower(root.get("fullName")), like, '\\'),
+                            cb.like(cb.lower(root.get("employeeCode")), like, '\\'))
+                    : cb.like(cb.lower(root.get("fullName")), like, '\\'));
+        }
+        if (admin && filter.roleName() != null && !filter.roleName().isBlank()) {
+            String roleName = filter.roleName();
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("role").get("roleName"), roleName));
+        }
+        if (admin && filter.teamId() != null) {
+            Long teamId = filter.teamId();
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("team").get("id"), teamId));
+        }
+        Pageable byName = org.springframework.data.domain.PageRequest.of(page.getPageNumber(), page.getPageSize(),
+                Sort.by("fullName", "id"));
+        return users.findAll(spec, byName);
     }
 
     @Transactional(readOnly = true)
