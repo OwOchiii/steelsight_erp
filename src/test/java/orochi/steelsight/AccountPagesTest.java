@@ -94,14 +94,20 @@ class AccountPagesTest extends PageTestSupport {
     }
 
     @Test
-    void adminCreatesAnAccountWithAFacePhotoThatIsQueuedForEnrolment() throws Exception {
-        mvc.perform(multipart("/team/new").file(new MockMultipartFile("photo", "face.jpg", "image/jpeg", JPEG))
+    void theFacePhotoIsAddedAfterTheAccountIsCreated() throws Exception {
+        mvc.perform(get("/team/new").with(as(admin)))
+                .andExpect(content().string(not(containsString("name=\"photo\""))));
+        mvc.perform(post("/team/new")
                         .param("employeeCode", "ACC-FACE").param("fullName", "Fay Face").param("roleName", "WORKER")
                         .param("staffGroup", "OFFICE").param("phoneNumber", "0911000002").param("consent", "true")
                         .param("password", "start-pass-1").with(as(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection());
 
         Long created = idOf("ACC-FACE");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM face_embedding WHERE user_id = ?", Long.class, created)).isZero();
+        mvc.perform(multipart("/team/" + created + "/face").file(new MockMultipartFile("photo", "face.jpg", "image/jpeg", JPEG))
+                        .with(as(admin)).with(csrf()))
+                .andExpect(flash().attribute("success", "The face photo was saved and queued for enrolment."));
         assertThat(textColumn("SELECT status FROM face_embedding WHERE user_id = ?", created)).isEqualTo("PENDING");
         mvc.perform(get("/team/" + created + "/edit").with(as(admin)))
                 .andExpect(content().string(containsString("Waiting for enrolment")))

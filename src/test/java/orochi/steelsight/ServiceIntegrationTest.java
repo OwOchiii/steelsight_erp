@@ -215,13 +215,17 @@ class ServiceIntegrationTest {
     }
 
     @Test
-    void createQueuesTheFacePhotoAndTheStartingPasswordMustBeChanged() {
+    void aNewAccountHasNoFacePhotoUntilOneIsAddedAndMustChangeItsPassword() {
         AppUser created = userService.create(admin,
-                new NewUser(" w-8 ", "New Face", null, "0900000018", "long-enough-pw", "WORKER", null, StaffGroup.OFFICE, true), "w8.jpg");
+                new NewUser(" w-8 ", "New Face", null, "0900000018", "long-enough-pw", "WORKER", null, StaffGroup.OFFICE, true));
 
         assertThat(created.getEmployeeCode()).isEqualTo("W-8");   // stored in upper case (BR-06)
-        assertThat(created.getFaceFilePath()).isEqualTo("w8.jpg");
+        assertThat(created.getFaceFilePath()).isNull();
         assertThat(created.isMustChangePassword()).isTrue();
+        assertThat(embeddings.findFrontByUserId(created.getId())).isEmpty();
+
+        userService.changeFacePhoto(admin, created.getId(), "w8.jpg");
+        assertThat(users.findById(created.getId()).orElseThrow().getFaceFilePath()).isEqualTo("w8.jpg");
         assertThat(embeddings.findFrontByUserId(created.getId()).orElseThrow().getStatus()).isEqualTo(EmbeddingStatus.PENDING);
     }
 
