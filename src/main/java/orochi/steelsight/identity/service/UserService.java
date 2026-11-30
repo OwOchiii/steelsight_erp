@@ -75,15 +75,11 @@ public class UserService {
     public record Profile(String fullName, String email, String phoneNumber) {
     }
 
-    public AppUser create(Long actorId, NewUser details) {
-        return create(actorId, details, null);
-    }
-
     /**
-     * The admin chose the password, so the person must pick their own at their first sign-in. A face
-     * photo, when there is one, is queued for enrolment in the same transaction.
+     * The admin chose the password, so the person must pick their own at their first sign-in. The face
+     * photo is added afterwards with changeFacePhoto.
      */
-    public AppUser create(Long actorId, NewUser details, String facePhotoPath) {
+    public AppUser create(Long actorId, NewUser details) {
         access.require(actorId, Permissions.USER_MANAGE);
         String code = details.employeeCode() == null ? "" : details.employeeCode().strip().toUpperCase(java.util.Locale.ROOT);
         if (!EMPLOYEE_CODE.matcher(code).matches()) {
@@ -108,14 +104,7 @@ public class UserService {
         user.setRole(role(details.roleName()));
         user.setFaceConsentAt(OffsetDateTime.now());
         placeInGroup(user, details.staffGroup(), details.teamId());
-        AppUser saved = saveUnique(user);
-        if (facePhotoPath == null) {
-            return saved;
-        }
-        saved.setFaceFilePath(facePhotoPath);
-        users.saveAndFlush(saved);
-        embeddings.queueForEnrolment(saved.getId(), facePhotoPath);
-        return users.require(saved.getId());
+        return saveUnique(user);
     }
 
     @Transactional(readOnly = true)

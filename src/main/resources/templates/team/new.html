@@ -4,7 +4,7 @@
     <nav class="crumbs"><a th:href="@{/team}" th:text="#{team.title}">Team</a></nav>
     <div class="page-head"><h1 th:text="#{team.newAccount}">New account</h1></div>
     <div th:replace="~{fragments/layout :: messages}"></div>
-    <form class="sheet" method="post" enctype="multipart/form-data" th:action="@{/team/new}" th:object="${form}">
+    <form class="sheet" method="post" th:action="@{/team/new}" th:object="${form}">
         <div class="grid gap-x-4 sm:grid-cols-2">
             <div>
                 <label for="employeeCode" th:text="#{field.employeeCode}">Employee code</label>
@@ -66,10 +66,6 @@
         <label for="password" th:text="#{team.startingPassword}">Starting password</label>
         <input id="password" type="password" name="password" minlength="8" required autocomplete="new-password">
         <p class="hint" th:text="#{team.startingPasswordHint}">At least 8 characters. They must choose their own the first time they sign in.</p>
-
-        <label for="photo"><span th:text="#{team.facePhoto}">Face photo</span> <span class="optional" th:text="#{common.optional}">optional</span></label>
-        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png" data-max-bytes="5242880" th:data-too-large="#{photo.tooLarge}">
-        <p class="hint" th:text="#{team.facePhotoHint}">A clear photo of their face, looking at the camera. Used for check-in at the gate. JPEG, PNG or WebP, up to 5 MB.</p>
 
         <label class="check"><input type="checkbox" th:field="*{consent}" required> <span th:text="#{team.consent}">The employee has signed the consent form for face data.</span></label>
         <p class="hint" th:text="#{team.consentHint}">Face data is sensitive personal data. Without the signed form the employee may not work on the site.</p>

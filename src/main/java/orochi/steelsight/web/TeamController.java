@@ -121,28 +121,21 @@ public class TeamController extends PageController {
         return "team/new :: codeField";
     }
 
+    /** The face photo is added on the edit page afterwards, where its enrolment status is shown. */
     @PostMapping("/team/new")
     public String create(@AuthenticationPrincipal AuthenticatedUser user,
                          @ModelAttribute("form") NewAccountForm form, BindingResult binding,
-                         @RequestParam(required = false) MultipartFile photo,
                          Model model, HttpServletResponse response, RedirectAttributes redirect) {
         requireAdmin(user);
         return submit(binding, model, response, () -> {
-            String storedPhoto = photos.store(PhotoAlbum.FACE, photo);
-            try {
-                AppUser created = users.create(user.getUserId(), new UserService.NewUser(
-                        form.getEmployeeCode(), form.getFullName(), form.getEmail(), form.getPhoneNumber(),
-                        form.getPassword(), form.getRoleName(), form.getTeamId(), form.getStaffGroup(), form.isConsent()),
-                        storedPhoto);
-                if (zaloLinks.canMakeCodes()) {
-                    redirect.addFlashAttribute("zaloCode", zaloLinks.newCodeFor(created.getId()));
-                }
-                redirect.addFlashAttribute("success", "The account was created.");
-                return "redirect:/team/" + created.getId() + "/edit";
-            } catch (RuntimeException e) {
-                photos.delete(PhotoAlbum.FACE, storedPhoto);
-                throw e;
+            AppUser created = users.create(user.getUserId(), new UserService.NewUser(
+                    form.getEmployeeCode(), form.getFullName(), form.getEmail(), form.getPhoneNumber(),
+                    form.getPassword(), form.getRoleName(), form.getTeamId(), form.getStaffGroup(), form.isConsent()));
+            if (zaloLinks.canMakeCodes()) {
+                redirect.addFlashAttribute("zaloCode", zaloLinks.newCodeFor(created.getId()));
             }
+            redirect.addFlashAttribute("success", "The account was created.");
+            return "redirect:/team/" + created.getId() + "/edit";
         }, () -> {
             form.setPassword(null);
             return showNewAccount(user, model);
