@@ -1,0 +1,604 @@
+{
+    "metrics": {
+        "http_req_failed{phase:measured}": {
+            "passes": 0,
+            "fails": 7768,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{page:/notifications}": {
+            "med": 113.29999,
+            "p(90)": 284.84252819999995,
+            "p(95)": 364.6544877999998,
+            "p(99)": 500.16812868,
+            "max": 10233.274424,
+            "avg": 192.8881678834355,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_blocked": {
+            "avg": 0.6358782739447867,
+            "med": 0.000275,
+            "p(90)": 0.0004,
+            "p(95)": 0.0005,
+            "p(99)": 0.0013018000000000664,
+            "max": 1038.871542
+        },
+        "http_req_duration{page:/attendance}": {
+            "med": 138.4248595,
+            "p(90)": 209.36705340000003,
+            "p(95)": 273.67690164999993,
+            "p(99)": 351.81773792999985,
+            "max": 371.352947,
+            "avg": 154.11765878571427,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/settings}": {
+            "p(95)": 416.0177910499998,
+            "p(99)": 475.01100221,
+            "max": 489.759305,
+            "avg": 184.01397389999997,
+            "med": 150.980615,
+            "p(90)": 342.27627709999996,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/shifts}": {
+            "max": 851.849631,
+            "avg": 256.9833208730158,
+            "med": 201.527958,
+            "p(90)": 489.56448160000014,
+            "p(95)": 613.3672144999998,
+            "p(99)": 758.1308005200004,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/zones}": {
+            "med": 103.066654,
+            "p(90)": 272.22170719999997,
+            "p(95)": 294.97922659999995,
+            "p(99)": 313.18524211999994,
+            "max": 317.736746,
+            "avg": 138.45006312499999,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 169.831488,
+            "p(90)": 466.785739,
+            "p(95)": 630.156032,
+            "p(99)": 1112.7391966,
+            "max": 13264.830499,
+            "avg": 279.90538918390513
+        },
+        "http_req_duration{kind:report}": {
+            "p(90)": 73.2057998,
+            "p(95)": 74.16345039999999,
+            "p(99)": 74.92957088,
+            "max": 75.121101,
+            "avg": 68.275466,
+            "med": 65.544595,
+            "thresholds": {
+                "max<30000": false
+            }
+        },
+        "http_req_duration{page:/violations/all}": {
+            "p(90)": 437.36452699999995,
+            "p(95)": 641.5958145,
+            "p(99)": 1916.5832079000065,
+            "max": 3146.407387,
+            "avg": 284.8855701607143,
+            "med": 217.471562,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/violations}": {
+            "max": 13264.830499,
+            "avg": 389.06194442117146,
+            "med": 253.0196085,
+            "p(90)": 662.0431563999999,
+            "p(95)": 863.4307542999999,
+            "p(99)": 2710.3338142099883,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_connecting": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 1003.70115,
+            "avg": 0.35444294707307744,
+            "med": 0
+        },
+        "http_req_duration{page:/workers}": {
+            "avg": 219.5338255,
+            "med": 129.26649600000002,
+            "p(90)": 495.0719619000001,
+            "p(95)": 555.2920072999999,
+            "p(99)": 598.14033986,
+            "max": 608.852423,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_reqs": {
+            "count": 7841,
+            "rate": 9.717060284199889
+        },
+        "http_req_duration{page:/tickets}": {
+            "p(99)": 883.1106690999959,
+            "max": 10100.028567,
+            "avg": 188.13637694431566,
+            "med": 102.855601,
+            "p(90)": 261.947654,
+            "p(95)": 344.3360285,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "iterations": {
+            "rate": 3.872696516786718,
+            "count": 3125
+        },
+        "http_req_duration": {
+            "avg": 279.90538918390513,
+            "med": 169.831488,
+            "p(90)": 466.785739,
+            "p(95)": 630.156032,
+            "p(99)": 1112.7391966,
+            "max": 13264.830499
+        },
+        "http_req_duration{page:/team}": {
+            "p(95)": 304.182778,
+            "p(99)": 372.88740343999984,
+            "max": 403.41754,
+            "avg": 157.24754575438598,
+            "med": 131.866299,
+            "p(90)": 282.04634619999996,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/safety/shifts}": {
+            "avg": 154.90137476923078,
+            "med": 125.75969,
+            "p(90)": 295.67985020000003,
+            "p(95)": 345.31997319999994,
+            "p(99)": 455.51583223999995,
+            "max": 477.642462,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/attendance/mine}": {
+            "max": 10295.672485,
+            "avg": 279.7253817451456,
+            "med": 145.47506650000003,
+            "p(90)": 411.33958330000036,
+            "p(95)": 534.0572527999999,
+            "p(99)": 1023.7204148099972,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/attendance/team}": {
+            "p(90)": 184.59554350000002,
+            "p(95)": 249.73187000000001,
+            "p(99)": 332.26982269999974,
+            "max": 378.08927,
+            "avg": 132.16875973913045,
+            "med": 117.74399,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/violations/review}": {
+            "avg": 191.0369198823529,
+            "med": 144.338209,
+            "p(90)": 331.496799,
+            "p(95)": 581.3529035,
+            "p(99)": 801.895579,
+            "max": 883.520754,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/reports}": {
+            "p(99)": 286.71887785,
+            "max": 291.969899,
+            "avg": 131.15531416666667,
+            "med": 86.454573,
+            "p(90)": 239.4596875,
+            "p(95)": 265.71479325,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 66.051699,
+            "avg": 0.26139757518173706,
+            "med": 0,
+            "p(90)": 0
+        },
+        "session_lost": {
+            "count": 1550,
+            "rate": 1.920857472326212,
+            "thresholds": {
+                "count==0": true
+            }
+        },
+        "data_received": {
+            "count": 54863358,
+            "rate": 67990.12333626326
+        },
+        "http_req_duration{kind:page,phase:measured}": {
+            "avg": 232.32779155300577,
+            "med": 118.7635985,
+            "p(90)": 371.70632310000013,
+            "p(95)": 500.18641544999997,
+            "p(99)": 995.5917069800032,
+            "max": 13264.830499,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "iteration_duration": {
+            "p(95)": 15074.319048399999,
+            "p(99)": 15896.014209879999,
+            "max": 17777.517289,
+            "avg": 10525.426043986245,
+            "med": 10508.344333,
+            "p(90)": 14570.3190822
+        },
+        "http_req_receiving": {
+            "p(90)": 76.613534,
+            "p(95)": 123.222173,
+            "p(99)": 334.09525360000026,
+            "max": 10034.878728,
+            "avg": 28.488553266675094,
+            "med": 1.661825
+        },
+        "http_req_duration{page:/tickets/queue}": {
+            "avg": 208.04225863636367,
+            "med": 157.187689,
+            "p(90)": 318.485296,
+            "p(95)": 494.3159015,
+            "p(99)": 634.9803859000001,
+            "max": 670.146507,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_duration{page:/timetable}": {
+            "max": 10134.174222,
+            "avg": 180.0696350366132,
+            "med": 103.994093,
+            "p(90)": 239.0511980000002,
+            "p(95)": 335.3414216,
+            "p(99)": 573.5676084399994,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 7841,
+            "value": 0
+        },
+        "http_req_duration{page:/}": {
+            "p(90)": 375.2110132,
+            "p(95)": 498.52287689999997,
+            "p(99)": 735.2764461800002,
+            "max": 10363.375724,
+            "avg": 204.32195185884692,
+            "med": 128.681851,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "checks": {
+            "passes": 3144,
+            "fails": 1553,
+            "value": 0.6693634234617841
+        },
+        "data_sent": {
+            "rate": 1256.6869215400766,
+            "count": 1014060
+        },
+        "http_req_waiting": {
+            "max": 13261.028349,
+            "avg": 251.3523185953318,
+            "med": 141.346201,
+            "p(90)": 411.010603,
+            "p(95)": 564.411199,
+            "p(99)": 1091.524196
+        },
+        "http_req_sending": {
+            "avg": 0.06451732189771694,
+            "med": 0.057567,
+            "p(90)": 0.0886,
+            "p(95)": 0.103033,
+            "p(99)": 0.15436680000000016,
+            "max": 34.087809
+        },
+        "vus": {
+            "value": 1,
+            "min": 1,
+            "max": 51
+        },
+        "vus_max": {
+            "value": 51,
+            "min": 51,
+            "max": 51
+        },
+        "http_req_duration{page:/overtime}": {
+            "avg": 121.66300442857143,
+            "med": 93.650893,
+            "p(90)": 181.46779560000004,
+            "p(95)": 219.2942372999999,
+            "p(99)": 249.55539065999994,
+            "max": 257.120679,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        }
+    },
+    "root_group": {
+        "checks": {
+            "signed in": {
+                "name": "signed in",
+                "path": "::signed in",
+                "id": "cb1bcc2ba51c775b461667c4d4728b47",
+                "passes": 1572,
+                "fails": 0
+            },
+            "WORKER / is 200": {
+                "name": "WORKER / is 200",
+                "path": "::WORKER / is 200",
+                "id": "226b2588704ff23567b423a2c175e77f",
+                "passes": 175,
+                "fails": 210
+            },
+            "WORKER /timetable is 200": {
+                "name": "WORKER /timetable is 200",
+                "path": "::WORKER /timetable is 200",
+                "id": "9e6217bfc5a29e8383994cc2a419e891",
+                "passes": 187,
+                "fails": 172
+            },
+            "HSE_OFFICER /safety/shifts is 200": {
+                "name": "HSE_OFFICER /safety/shifts is 200",
+                "path": "::HSE_OFFICER /safety/shifts is 200",
+                "id": "2aa6ca827f121a2ae75dfb217fbed272",
+                "passes": 32,
+                "fails": 33
+            },
+            "HSE_OFFICER / is 200": {
+                "name": "HSE_OFFICER / is 200",
+                "path": "::HSE_OFFICER / is 200",
+                "id": "7ca7908de06cb6bb5d8f01fa4192b28d",
+                "passes": 22,
+                "fails": 25
+            },
+            "MANAGER /attendance/mine is 200": {
+                "name": "MANAGER /attendance/mine is 200",
+                "path": "::MANAGER /attendance/mine is 200",
+                "id": "18f47f2129181920412dd97254f9d0d4",
+                "passes": 29,
+                "fails": 25
+            },
+            "MANAGER /attendance/team is 200": {
+                "name": "MANAGER /attendance/team is 200",
+                "path": "::MANAGER /attendance/team is 200",
+                "id": "c42e155e238a5091d3044ccf07e9cf02",
+                "passes": 23,
+                "fails": 23
+            },
+            "WORKER /notifications is 200": {
+                "name": "WORKER /notifications is 200",
+                "path": "::WORKER /notifications is 200",
+                "id": "67953a5deb65c4500407275afbe60fe9",
+                "passes": 195,
+                "fails": 182
+            },
+            "HSE_OFFICER /notifications is 200": {
+                "passes": 22,
+                "fails": 26,
+                "name": "HSE_OFFICER /notifications is 200",
+                "path": "::HSE_OFFICER /notifications is 200",
+                "id": "6dcb18491065d0133da0f8dd2bbf87ef"
+            },
+            "MANAGER / is 200": {
+                "fails": 31,
+                "name": "MANAGER / is 200",
+                "path": "::MANAGER / is 200",
+                "id": "851e85113e923f40195e4a9868100509",
+                "passes": 32
+            },
+            "MANAGER /shifts is 200": {
+                "name": "MANAGER /shifts is 200",
+                "path": "::MANAGER /shifts is 200",
+                "id": "29f770e2826d3997280f98167ebe11a1",
+                "passes": 25,
+                "fails": 24
+            },
+            "HSE_OFFICER /violations/all is 200": {
+                "fails": 19,
+                "name": "HSE_OFFICER /violations/all is 200",
+                "path": "::HSE_OFFICER /violations/all is 200",
+                "id": "3d4568aa48ce961eeb7fbbf932132101",
+                "passes": 26
+            },
+            "WORKER /violations is 200": {
+                "path": "::WORKER /violations is 200",
+                "id": "2aac86d4995f87d83f8797e15d9a8d06",
+                "passes": 207,
+                "fails": 185,
+                "name": "WORKER /violations is 200"
+            },
+            "HSE_OFFICER /violations/review is 200": {
+                "path": "::HSE_OFFICER /violations/review is 200",
+                "id": "408b8aa04f72cdc6220f65b58e91fe4b",
+                "passes": 27,
+                "fails": 24,
+                "name": "HSE_OFFICER /violations/review is 200"
+            },
+            "MANAGER /notifications is 200": {
+                "path": "::MANAGER /notifications is 200",
+                "id": "8eec01da1642a7763b54255fd581c208",
+                "passes": 33,
+                "fails": 20,
+                "name": "MANAGER /notifications is 200"
+            },
+            "WORKER /attendance/mine is 200": {
+                "fails": 163,
+                "name": "WORKER /attendance/mine is 200",
+                "path": "::WORKER /attendance/mine is 200",
+                "id": "09d465e706ffa8a5ea71c1a5fda00b17",
+                "passes": 195
+            },
+            "WORKER /tickets is 200": {
+                "id": "67128a62333bbed26adfd787aea5b22d",
+                "passes": 171,
+                "fails": 202,
+                "name": "WORKER /tickets is 200",
+                "path": "::WORKER /tickets is 200"
+            },
+            "ADMIN /overtime is 200": {
+                "passes": 3,
+                "fails": 4,
+                "name": "ADMIN /overtime is 200",
+                "path": "::ADMIN /overtime is 200",
+                "id": "ebf410a94dc74b8b26710fe836d6b153"
+            },
+            "MANAGER /tickets is 200": {
+                "id": "666ead97edc02acdcdd29747bc7cb074",
+                "passes": 20,
+                "fails": 38,
+                "name": "MANAGER /tickets is 200",
+                "path": "::MANAGER /tickets is 200"
+            },
+            "MANAGER /team is 200": {
+                "name": "MANAGER /team is 200",
+                "path": "::MANAGER /team is 200",
+                "id": "fea9579f90383239fbe7be0c03c3151b",
+                "passes": 25,
+                "fails": 20
+            },
+            "ADMIN /zones is 200": {
+                "name": "ADMIN /zones is 200",
+                "path": "::ADMIN /zones is 200",
+                "id": "ce93179196cfc09b86e1c5618d41bfdb",
+                "passes": 2,
+                "fails": 6
+            },
+            "MANAGER /timetable is 200": {
+                "name": "MANAGER /timetable is 200",
+                "path": "::MANAGER /timetable is 200",
+                "id": "691aa9c226b74c34c1bb2382d07a2544",
+                "passes": 40,
+                "fails": 38
+            },
+            "ADMIN /reports is 200": {
+                "passes": 2,
+                "fails": 4,
+                "name": "ADMIN /reports is 200",
+                "path": "::ADMIN /reports is 200",
+                "id": "9971624e09c4e912d2dc78a17b3ef6df"
+            },
+            "ADMIN /attendance is 200": {
+                "name": "ADMIN /attendance is 200",
+                "path": "::ADMIN /attendance is 200",
+                "id": "ed273acc2ffefbe8fef3aa8b1580bd23",
+                "passes": 9,
+                "fails": 5
+            },
+            "ADMIN /violations/all is 200": {
+                "name": "ADMIN /violations/all is 200",
+                "path": "::ADMIN /violations/all is 200",
+                "id": "5dd91696ff954f9c2e60d20605c8a8e9",
+                "passes": 7,
+                "fails": 4
+            },
+            "ADMIN /team is 200": {
+                "path": "::ADMIN /team is 200",
+                "id": "529c8bcffc1d973b28e5864a18ac8ddb",
+                "passes": 4,
+                "fails": 8,
+                "name": "ADMIN /team is 200"
+            },
+            "MANAGER /violations is 200": {
+                "name": "MANAGER /violations is 200",
+                "path": "::MANAGER /violations is 200",
+                "id": "a22a36f1aadb755ccf96b0dc5735727e",
+                "passes": 24,
+                "fails": 28
+            },
+            "ADMIN /notifications is 200": {
+                "name": "ADMIN /notifications is 200",
+                "path": "::ADMIN /notifications is 200",
+                "id": "eb80deb849ee45c9ea82fa821607b1b7",
+                "passes": 6,
+                "fails": 5
+            },
+            "ADMIN / is 200": {
+                "id": "c15d9b36d90b460739f9b40df885f48e",
+                "passes": 3,
+                "fails": 5,
+                "name": "ADMIN / is 200",
+                "path": "::ADMIN / is 200"
+            },
+            "ADMIN /tickets/queue is 200": {
+                "name": "ADMIN /tickets/queue is 200",
+                "path": "::ADMIN /tickets/queue is 200",
+                "id": "55a15fb3983a77e525ff8a2c7fc18f9a",
+                "passes": 7,
+                "fails": 4
+            },
+            "ADMIN /settings is 200": {
+                "path": "::ADMIN /settings is 200",
+                "id": "c9205d983bd9452731fc9614ee0ee63b",
+                "passes": 7,
+                "fails": 3,
+                "name": "ADMIN /settings is 200"
+            },
+            "ADMIN /shifts is 200": {
+                "name": "ADMIN /shifts is 200",
+                "path": "::ADMIN /shifts is 200",
+                "id": "b4a31cece4db131d8b02a3b03558eb83",
+                "passes": 7,
+                "fails": 7
+            },
+            "ADMIN /workers is 200": {
+                "path": "::ADMIN /workers is 200",
+                "id": "2c4432882b506e76a15fee3d5391ff3f",
+                "passes": 5,
+                "fails": 7,
+                "name": "ADMIN /workers is 200"
+            },
+            "report is an .xlsx": {
+                "name": "report is an .xlsx",
+                "path": "::report is an .xlsx",
+                "id": "faf2a84cbfdfb70dfaee386861912256",
+                "passes": 0,
+                "fails": 3
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {}
+    }
+}

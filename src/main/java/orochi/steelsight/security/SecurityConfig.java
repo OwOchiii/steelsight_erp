@@ -6,20 +6,26 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.WebAttributes;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import orochi.steelsight.identity.repository.AppUserRepository;
 import orochi.steelsight.web.RequestLogFilter;
 import orochi.steelsight.web.ZaloController;
+
+import java.util.Map;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
@@ -61,6 +67,7 @@ public class SecurityConfig {
                         .loginPage("/login")
                         .usernameParameter("employeeCode")
                         .successHandler(new FirstSignInHandler(users))
+                        .failureHandler(signInFailureHandler())
                         .permitAll())
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?signedOut")
@@ -77,6 +84,20 @@ public class SecurityConfig {
                         .sessionRegistry(sessionRegistry)
                         .expiredUrl("/login?signedOut"))
                 .build();
+    }
+
+    /** Signs in by password first, then says if the account is deactivated (see the provider for why). */
+    @Bean
+    PasswordFirstAuthenticationProvider authenticationProvider(UserDetailsService users, PasswordEncoder passwordEncoder) {
+        return new PasswordFirstAuthenticationProvider(users, passwordEncoder);
+    }
+
+    /** A deactivated account gets its own message; every other failure gets the same one. */
+    private static ExceptionMappingAuthenticationFailureHandler signInFailureHandler() {
+        ExceptionMappingAuthenticationFailureHandler handler = new ExceptionMappingAuthenticationFailureHandler();
+        handler.setDefaultFailureUrl("/login?error");
+        handler.setExceptionMappings(Map.of(DisabledException.class.getName(), "/login?deactivated"));
+        return handler;
     }
 
     @Bean

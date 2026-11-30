@@ -87,11 +87,22 @@ class LoginIntegrationTest {
     }
 
     @Test
-    void deactivatedUserCannotSignIn() throws Exception {
+    void deactivatedUserWithTheRightPasswordIsToldTheAccountIsDeactivated() throws Exception {
         worker.setActive(false);
         users.saveAndFlush(worker);
 
         mvc.perform(formLogin("/login").userParameter("employeeCode").user("LOGIN-W").password(PASSWORD))
+                .andExpect(redirectedUrl("/login?deactivated")).andExpect(unauthenticated());
+        mvc.perform(get("/login").param("deactivated", ""))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("This account has been deactivated")));
+    }
+
+    @Test
+    void deactivatedUserWithAWrongPasswordGetsTheUsualAnswer() throws Exception {
+        worker.setActive(false);
+        users.saveAndFlush(worker);
+
+        mvc.perform(formLogin("/login").userParameter("employeeCode").user("LOGIN-W").password("wrong"))
                 .andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
     }
 
