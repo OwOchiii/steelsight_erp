@@ -104,17 +104,25 @@ class ManagerPagesIntegrationTest extends PageTestSupport {
 
     @Test
     void aShiftAppearsUnderTheDayItStarts() throws Exception {
-        shift(worker, zone, "timestamptz '2026-11-04 08:00+07'", "timestamptz '2026-11-04 16:00+07'");
+        // A week the manager may still plan, so its empty cells offer a new shift (BR-23)
+        shift(worker, zone, "timestamptz '2027-03-10 08:00+07'", "timestamptz '2027-03-10 16:00+07'");
 
-        String page = mvc.perform(get("/shifts").param("week", "2026-11-02").with(as(manager)))
+        String page = mvc.perform(get("/shifts").param("week", OPEN_DAY).with(as(manager)))
                 .andReturn().getResponse().getContentAsString();
         String row = page.substring(page.indexOf("Wanda Worker"));
 
         // Monday and Tuesday are empty, Wednesday has the shift, Thursday is empty again
-        assertThat(row).contains("date=2026-11-02", "date=2026-11-03", "date=2026-11-05");
-        assertThat(row).doesNotContain("date=2026-11-04");
-        assertThat(row.indexOf("date=2026-11-03")).isLessThan(row.indexOf("08:00 to 16:00"));
-        assertThat(row.indexOf("08:00 to 16:00")).isLessThan(row.indexOf("date=2026-11-05"));
+        assertThat(row).contains("date=2027-03-08", "date=2027-03-09", "date=2027-03-11");
+        assertThat(row).doesNotContain("date=2027-03-10");
+        assertThat(row.indexOf("date=2027-03-09")).isLessThan(row.indexOf("08:00 to 16:00"));
+        assertThat(row.indexOf("08:00 to 16:00")).isLessThan(row.indexOf("date=2027-03-11"));
+    }
+
+    @Test
+    void aSentWeekOffersTheManagerNoNewShift() throws Exception {
+        mvc.perform(get("/shifts").param("week", "2026-11-02").with(as(manager)))
+                .andExpect(content().string(containsString("The schedule of this week has been sent")))
+                .andExpect(content().string(not(containsString("class=\"add-shift\""))));
     }
 
     @Test

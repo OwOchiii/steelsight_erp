@@ -603,7 +603,7 @@ class ServiceIntegrationTest {
 
     @Test
     void manualCheckInRejectsAnotherWorkersShiftAndBadTimes() {
-        Shift theirs = shiftService.create(otherManager, shift(otherWorker, 0, 8));
+        Shift theirs = shiftService.create(otherManager, morning(otherWorker));
         OffsetDateTime now = OffsetDateTime.now();
 
         assertThatThrownBy(() -> checkInService.recordManual(hse, new ManualCheckIn(worker, theirs.getId(), null, now, null, null)))
