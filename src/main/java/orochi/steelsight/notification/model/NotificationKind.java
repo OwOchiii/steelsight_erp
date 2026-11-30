@@ -19,7 +19,7 @@ public enum NotificationKind {
     SHIFT_ADDED("shift"),
     SHIFT_CHANGED("before", "after"),
     SHIFT_CANCELLED("shift"),
-    VIOLATION_ALERT("type", "zone", "detectedAt", "suggested"),
+    VIOLATION_ALERT("type", "zone", "detectedAt", "suggested", "suggestedCode"),
     VIOLATION_CONFIRMED("type", "zone", "detectedAt", "score", "level", "appealUntil"),
     LEVEL_WORSE("level", "reduction"),
     REMINDER("type", "zone", "detectedAt"),

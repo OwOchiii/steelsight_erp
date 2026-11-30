@@ -182,6 +182,11 @@
     .sheet { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
     @media (min-width: 768px) { .sheet { padding: 24px; } }
     .sheet > label:first-child, .sheet > input[type=hidden] + label { margin-top: 0; }
+    .dialog { width: min(480px, calc(100vw - 32px)); margin: auto; padding: 20px; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+        box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); }
+    .dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+    .dialog h2 + input[type=hidden] + label { margin-top: 12px; }
     .optional { font-weight: 400; color: var(--muted); }
     .hint { margin-top: 4px; font-size: 0.8125rem; color: var(--muted); }
 

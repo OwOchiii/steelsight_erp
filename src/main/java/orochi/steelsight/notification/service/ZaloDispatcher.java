@@ -93,7 +93,7 @@ public class ZaloDispatcher {
     }
 
     String message(Due delivery) {
-        String body = text.render(delivery.kind(), NoticeText.params(delivery.params()), SITE);
+        String body = text.renderForZalo(delivery.kind(), NoticeText.params(delivery.params()), SITE);
         String link = delivery.link() == null || baseUrl.isBlank() ? "" : baseUrl.replaceAll("/$", "") + delivery.link();
         return fit(body, link);
     }

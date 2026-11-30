@@ -8,6 +8,20 @@
 
 // Listeners sit on the document, so they keep working after htmx swaps the page body.
 document.addEventListener('click', function (event) {
+    // A button with data-dialog-open="<id>" opens that <dialog>; data-dialog-close closes its own.
+    var opener = event.target.closest('[data-dialog-open]');
+    if (opener) {
+        var dialog = document.getElementById(opener.getAttribute('data-dialog-open'));
+        if (dialog && dialog.showModal) {
+            dialog.showModal();
+        }
+        return;
+    }
+    var closer = event.target.closest('[data-dialog-close]');
+    if (closer && closer.closest('dialog')) {
+        closer.closest('dialog').close();
+        return;
+    }
     var root = document.documentElement;
 
     if (event.target.closest('[data-theme-toggle]')) {

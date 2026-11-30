@@ -18,6 +18,9 @@ import java.util.Map;
 /**
  * Turns a notice's kind and parameters into words, in the reader's language on a page and in
  * Vietnamese on Zalo (SRS BR-72). Parameters are stored as JSON so the words are never stored.
+ *
+ * A kind may have a Zalo layout, {@code notice.<KIND>.zalo}, with one item per line; the page keeps the
+ * one-line sentence. A violation alert names the suggested person only when the camera suggested one.
  */
 @Component
 @RequiredArgsConstructor
@@ -46,6 +49,15 @@ public class NoticeText {
     }
 
     public String render(NotificationKind kind, Map<String, Object> params, Locale locale) {
+        return render(kind, params, locale, false);
+    }
+
+    /** The Zalo copy: the kind's Zalo layout when it has one, otherwise the page sentence. */
+    public String renderForZalo(NotificationKind kind, Map<String, Object> params, Locale locale) {
+        return render(kind, params, locale, true);
+    }
+
+    private String render(NotificationKind kind, Map<String, Object> params, Locale locale, boolean zalo) {
         List<String> names = kind.params();
         Object[] args = new Object[names.size()];
         for (int i = 0; i < names.size(); i++) {
@@ -55,12 +67,18 @@ public class NoticeText {
         if (names.contains("shift") && isBlank(params.get("shift"))) {
             key = key + ".noShift";     // a gate visit with no shift: "Check-in at 07:58 (no shift)."
         }
-        String text = messages.getMessage(key, args, null, locale);
+        if (kind == NotificationKind.VIOLATION_ALERT && isBlank(params.get("suggested"))) {
+            key = key + ".noSuggestion";   // the camera recognised nobody: no "Suggested: -"
+        }
+        String text = zalo ? messages.getMessage(key + ".zalo", args, null, locale) : null;
+        if (text == null) {
+            text = messages.getMessage(key, args, null, locale);
+        }
         if (text == null) {
             text = messages.getMessage("notice." + kind.name(), args, kind.name(), locale);
         }
         if (kind == NotificationKind.VIOLATION_ALERT && Boolean.TRUE.equals(params.get("nobodyOnDuty"))) {
-            text = text + " " + messages.getMessage("notice.nobodyOnDuty", null, "", locale);
+            text = text + (zalo ? "\n" : " ") + messages.getMessage("notice.nobodyOnDuty", null, "", locale);
         }
         return text;
     }
