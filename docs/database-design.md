@@ -352,6 +352,8 @@ erDiagram
         boolean auto_closed
         boolean incomplete
         timestamptz incomplete_at
+        timestamptz incomplete_notified_at
+        timestamptz open_warned_at
         uuid event_id UK
         bigint version
         timestamptz created_at
@@ -431,10 +433,12 @@ the person still open from an earlier day.
 | 13 | auto_closed | boolean | 1 byte |  | No | No | True when the system closed the visit because nobody checked out; its check_out_at is only the moment of closing and is never paid (BR-35). Defaults to false |
 | 14 | incomplete | boolean | 1 byte |  | No | No | True for Incomplete attendance: no check-out 20 minutes after the shift end (BR-35). Defaults to false |
 | 15 | incomplete_at | timestamptz | 8 bytes |  | Yes | No | When the visit was flagged Incomplete; set exactly when incomplete is true |
-| 16 | event_id | uuid | 16 bytes |  | Yes | Yes | Outbox event ID from the detection app; makes retries safe (BR-74) |
-| 17 | version | bigint | 8 bytes |  | No | No | Optimistic lock, so a stale correction fails; a trigger also counts changes made with plain SQL. Defaults to 0 |
-| 18 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
-| 19 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
+| 16 | incomplete_notified_at | timestamptz | 8 bytes |  | Yes | No | When the person was told of the Incomplete visit by the 00:00 job; each visit is told once (SRS 1.2.10) |
+| 17 | open_warned_at | timestamptz | 8 bytes |  | Yes | No | When the Admins were warned, in the web ERP only, that the visit was still open 20 minutes after its shift end; each visit is warned once (SRS 1.2.10) |
+| 18 | event_id | uuid | 16 bytes |  | Yes | Yes | Outbox event ID from the detection app; makes retries safe (BR-74) |
+| 19 | version | bigint | 8 bytes |  | No | No | Optimistic lock, so a stale correction fails; a trigger also counts changes made with plain SQL. Defaults to 0 |
+| 20 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
+| 21 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
 
 #### 2.3.3 check_in_correction
 
@@ -806,7 +810,7 @@ One notice to one person.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | id | bigint | 8 bytes | PK | No | Yes | Generated notification ID |
 | 2 | user_id | bigint | 8 bytes | FK → app_user(id) | No | No | Who it's for |
-| 3 | kind | text | Variable |  | No | No | Upper-case name of the notice, such as CHECK_IN, CHECK_OUT, VIOLATION_ALERT, VIOLATION_CONFIRMED, APPEAL_DECIDED, SHIFT_CHANGED, TICKET_DECIDED or INCOMPLETE_ATTENDANCE (see `NotificationKind`) |
+| 3 | kind | text | Variable |  | No | No | Upper-case name of the notice, such as CHECK_IN, CHECK_OUT, VIOLATION_ALERT, VIOLATION_CONFIRMED, APPEAL_DECIDED, SHIFT_CHANGED, TICKET_DECIDED, INCOMPLETE_ATTENDANCE or OPEN_VISIT (see `NotificationKind`); OPEN_VISIT is never sent on Zalo |
 | 4 | params | jsonb | Variable |  | No | No | The values the text needs, such as the time and the shift; defaults to {} |
 | 5 | link | text | Variable |  | Yes | No | The page the notice opens |
 | 6 | read_at | timestamptz | 8 bytes |  | Yes | No | When the reader marked it as read; empty means unread |

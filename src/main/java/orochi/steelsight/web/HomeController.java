@@ -37,6 +37,7 @@ public class HomeController {
     private final TicketService tickets;
     private final ViolationService violations;
     private final CheckInService checkIns;
+    private final orochi.steelsight.attendance.service.OpenVisits openVisits;
     private final SafetyScoreService safety;
     private final SiteTime siteTime;
     private final ZaloBot zalo;
@@ -92,7 +93,17 @@ public class HomeController {
         if (seesVisits) {
             model.addAttribute("onSite", checkIns.listOnSiteInScope(user.getUserId(), PageRequest.of(0, 1)).getTotalElements());
         }
+        if (user.can(Permissions.SHIFT_UPDATE_ALL)) {   // the Admin only
+            model.addAttribute("notCheckedOut", openVisits.afterShift(user.getUserId()));
+        }
         return "home";
+    }
+
+    /** The "Not checked out after shift" card alone; the home page asks for it every 30 seconds. */
+    @GetMapping("/home/not-checked-out")
+    public String notCheckedOut(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
+        model.addAttribute("notCheckedOut", openVisits.afterShift(user.getUserId()));
+        return "home :: notCheckedOut";
     }
 
     private void addMyWeek(Long id, Model model) {

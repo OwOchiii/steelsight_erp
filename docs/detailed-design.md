@@ -231,7 +231,9 @@ Render slept runs once on the next tick (CR-12).
 | Job | When | What `SiteJobs` does |
 | --- | --- | --- |
 | hourly | Every hour | Cancels pending overtime past its 48 hours, closes visits open 4 hours after their shift, marks ended shifts COMPLETED |
-| day-end | 23:00 | Flags Incomplete attendance and closes stale visits (BR-35), splits time after the shift end plus 20 minutes into pending overtime (BR-34), sets the day's PENDING_REVIEW violations to OVERDUE (BR-53) |
+| (every minute) | Each tick | Warns the Admins, in the web ERP only, of each visit still open 20 minutes after its shift end (SRS 1.2.10) |
+| day-end | 23:00 | Flags Incomplete attendance and closes stale visits the hourly job missed (BR-35), splits time after the shift end plus 20 minutes into pending overtime (BR-34), sets the day's PENDING_REVIEW violations to OVERDUE (BR-53) |
+| incomplete-notices | 00:00 | Tells each person with a visit flagged Incomplete, in the web ERP and on Zalo, once per visit (SRS 1.2.10) |
 | morning | 07:00 | Tells the Admins how many violations are overdue and how much overtime is pending, and each team leader their team's pending overtime |
 | old-tickets | 08:00 | Tells the Admins how many tickets have been open too long |
 | weekly-schedule | Saturday 18:00 | Sends next week's schedule to everyone (BR-18) |

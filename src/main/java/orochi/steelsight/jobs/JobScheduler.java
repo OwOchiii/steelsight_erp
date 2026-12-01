@@ -44,6 +44,7 @@ public class JobScheduler {
     private final SiteTime siteTime;
     private final ZaloDispatcher zalo;
     private final CheckOutHours checkOutHours;
+    private final SiteJobs site;
     private final boolean enabled;
     private final Map<String, Job> jobs = new LinkedHashMap<>();
 
@@ -53,8 +54,10 @@ public class JobScheduler {
         this.siteTime = siteTime;
         this.zalo = zalo;
         this.checkOutHours = checkOutHours;
+        this.site = site;
         this.enabled = enabled;
         jobs.put("day-end", new Job(now -> daily(now, LocalTime.of(23, 0)), site::dayEnd));
+        jobs.put("incomplete-notices", new Job(now -> daily(now, LocalTime.MIDNIGHT), site::incompleteNotices));
         jobs.put("morning", new Job(now -> daily(now, LocalTime.of(7, 0)), site::morning));
         jobs.put("hourly", new Job(now -> now.withMinute(0).withSecond(0).withNano(0), site::hourly));
         jobs.put("old-tickets", new Job(now -> daily(now, LocalTime.of(8, 0)), site::oldTickets));
@@ -69,7 +72,10 @@ public class JobScheduler {
         tick();
     }
 
-    /** Every minute: hours for new check-out notices, Zalo deliveries, then any job that is due. */
+    /**
+     * Every minute: hours for new check-out notices, the Admins' warning of visits still open after their
+     * shift, Zalo deliveries, then any job that is due.
+     */
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void tick() {
         if (!enabled) {
@@ -79,6 +85,11 @@ public class JobScheduler {
             checkOutHours.fill();       // before sending, so the Zalo message has its hours worked
         } catch (RuntimeException e) {
             log.warn("Check-out hours failed: {}", e.getMessage());
+        }
+        try {
+            site.warnOpenVisits();
+        } catch (RuntimeException e) {
+            log.warn("Open visit warning failed: {}", e.getMessage());
         }
         try {
             zalo.sendDue();

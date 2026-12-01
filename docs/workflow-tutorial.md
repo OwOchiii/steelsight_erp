@@ -420,10 +420,12 @@ from the HSE officer.
 
 **Who:** the system flags it; the employee explains; the Admin decides.
 
-1. A worker who checked in and didn't check out is flagged **Incomplete attendance** at 23:00 (20
-   minutes after the shift end is the limit) and told: "Incomplete attendance: you checked in at … and
-   did not check out. Explain it within 3 working days." The visit is closed 4 hours after the shift,
-   with no guessed check-out time (BR-35).
+1. 20 minutes after the shift end, a worker who checked in and didn't check out shows up for every
+   Admin in the web ERP (not on Zalo): "… has not checked out of shift …". An Admin may remind them.
+   The visit is flagged **Incomplete attendance** and is closed 4 hours after the shift, with no
+   guessed check-out time (BR-35); the 23:00 job catches any visit the hourly job missed.
+   At 00:00 the worker is told, in the web ERP and on Zalo: "Incomplete attendance: you checked in at
+   … and did not check out. Explain it within 3 working days."
 2. The worker opens **My attendance**, clicks **Explain** on that day, and the ticket **Missing
    check-out** opens with the **Visit to explain**. They write what happened and click **Send ticket**.
 3. The Admin approves (entering the real check-out on the Attendance form) or rejects.
