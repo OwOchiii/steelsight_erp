@@ -574,7 +574,7 @@ class ZaloNoticesTest extends PageTestSupport {
         assertThat(answer).startsWith("Chấm công tháng " + month + ":")
                 .contains(day(LAST_MONTH, "2 days") + " 07:00–11:00 · vào 06:58 · ra 11:05 · Đúng giờ")
                 .contains(day(LAST_MONTH, "3 days") + " 07:00–11:00 · Vắng")
-                .contains("Tổng: đi làm 1/2 ca, 4 giờ công, trễ 0 lần, về sớm 0 lần, vắng 1 ca")
+                .contains("Tổng: đi làm 1/2 ca, 4 giờ công, trễ 0 lần, về sớm không phép 0 lần, vắng 1 ca")
                 .contains("Điểm an toàn: 100/100")
                 .contains("Số liệu tạm tính");
         assertThat(reply("/chamcong")).doesNotContain(day(LAST_MONTH, "2 days") + " 07:00");

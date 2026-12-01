@@ -37,6 +37,7 @@ import orochi.steelsight.ticketing.service.TicketService;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -79,7 +80,7 @@ public class TicketController extends PageController {
                         @RequestParam(defaultValue = "0") int page, Model model) {
         TicketStatus shown = status != null ? status : resolved ? TicketStatus.RESOLVED : null;
         model.addAttribute("tickets", tickets.listQueue(user.getUserId(), new TicketService.QueueFilter(categoryId, shown), pageOf(page)));
-        model.addAttribute("categories", tickets.listCategoriesForNewTicket(user.getUserId()));
+        model.addAttribute("categories", tickets.listCategoriesForQueue(user.getUserId()));
         model.addAttribute("appealCategory", tickets.category(CategoryCode.PPE_APPEAL).orElse(null));
         model.addAttribute("categoryId", categoryId);
         model.addAttribute("status", shown);
@@ -100,6 +101,13 @@ public class TicketController extends PageController {
         }
         form.setShiftId(shiftId);
         form.setCheckInId(checkInId);
+        if (category == CategoryCode.LEAVE && shiftId != null) {
+            Shift shift = shifts.getOwn(user.getUserId(), shiftId);
+            LeaveTimes times = LeaveTimes.suggest(siteTime.toLocal(shift.getStartAt()), siteTime.toLocal(shift.getEndAt()),
+                    LocalDateTime.now(siteTime.zoneId()));
+            form.setLeaveFrom(times.from());
+            form.setLeaveTo(times.to());
+        }
         model.addAttribute("form", form);
         return showForm(user, model);
     }
@@ -137,7 +145,7 @@ public class TicketController extends PageController {
         model.addAttribute("ownAsAdmin", own && user.can(Permissions.TICKET_UPDATE_ALL) && ticket.isUnresolved());
         if (canHandle && ticket.isUnresolved()) {
             model.addAttribute("assignees", tickets.listPossibleAssignees(user.getUserId(), id));
-            model.addAttribute("hseToAsk", tickets.listHseToAsk(user.getUserId(), id));
+            model.addAttribute("hseToAsk", tickets.listHseToAsk(user.getUserId(), id));   // empty unless a PPE appeal
         }
         return "tickets/detail";
     }

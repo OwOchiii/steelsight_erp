@@ -364,7 +364,8 @@ from the HSE officer.
 3. Open **Ticket queue** (or **PPE review**, where "… appeals wait for the Admin" links to them), open the
    appeal ticket, and click **Go to the decision**.
 4. To hear the HSE officer, on the ticket choose them under **Ask an HSE Officer for the facts** and
-   click **Ask**. They are told, open the ticket and write **What the HSE Officer of that shift said**.
+   click **Ask**. The officer on duty when the violation was detected is listed first, marked "(on duty
+   at that time)", and already chosen. An attendance error has the same, for the time at the gate. They are told, open the ticket and write **What the HSE Officer of that shift said**.
 5. On the violation, under **Decide this appeal**, fill in **What the HSE Officer of that shift said**,
    the **Note to the employee (10 to 500 characters)**, and, if it was someone else, **If overturned,
    the right person**. Choose **Uphold: the violation stands** or **Overturn: the detection was wrong**
@@ -397,7 +398,10 @@ from the HSE officer.
    **Direction** ("IN: check-in missing or wrong" or "OUT: check-out missing or wrong"), the **Time at
    the gate**, and attach a **Photo** of the gate screen (required). Type a **Subject** and **Details**,
    then click **Send ticket**: "Your ticket was sent."
-3. The Admin opens the ticket in the **Ticket queue**, clicks **Take**, then **Approve**. The
+3. The Admin opens the ticket in the **Ticket queue** and clicks **Take**. Under **Ask an HSE Officer for
+   the facts**, the officer on duty at the time at the gate is already chosen; click **Ask**, then write
+   **What the HSE Officer of that shift said** and **Save**. Without it, Approve and Reject answer "Write
+   what the HSE Officer of that shift said (10 to 1,000 characters)". Then click **Approve**. The
    **Attendance** form opens with the change; "This change answers ticket #…; saving it approves the
    ticket." Clicking **Save correction** corrects the visit and resolves the ticket. Or **Reject** with a
    note.
@@ -420,12 +424,10 @@ from the HSE officer.
 
 **Who:** the system flags it; the employee explains; the Admin decides.
 
-1. 20 minutes after the shift end, a worker who checked in and didn't check out shows up for every
-   Admin in the web ERP (not on Zalo): "… has not checked out of shift …". An Admin may remind them.
-   The visit is flagged **Incomplete attendance** and is closed 4 hours after the shift, with no
-   guessed check-out time (BR-35); the 23:00 job catches any visit the hourly job missed.
-   At 00:00 the worker is told, in the web ERP and on Zalo: "Incomplete attendance: you checked in at
-   … and did not check out. Explain it within 3 working days."
+1. A worker who checked in and didn't check out is flagged **Incomplete attendance** at 23:00 (20
+   minutes after the shift end is the limit) and told: "Incomplete attendance: you checked in at … and
+   did not check out. Explain it within 3 working days." The visit is closed 4 hours after the shift,
+   with no guessed check-out time (BR-35).
 2. The worker opens **My attendance**, clicks **Explain** on that day, and the ticket **Missing
    check-out** opens with the **Visit to explain**. They write what happened and click **Send ticket**.
 3. The Admin approves (entering the real check-out on the Attendance form) or rejects.
@@ -447,7 +449,7 @@ from the HSE officer.
 **Who:** the system creates it; the team leader adds a note; the Admin decides.
 
 1. A worker who checks out more than 20 minutes after the shift end without an overtime shift gets
-   **Pending OT** for the time after the end plus 20 minutes (BR-34). It's paid at 0% until made valid.
+   **Pending OT** for the time after the end, when the check-out is more than 20 minutes late (BR-34; shift end 17:30, check-out 19:05: 1.58 h). It's paid at 0% until made valid.
 2. The team leader sees it on **Team attendance** and adds a **Team leader's note** ("Tell the Admin who
    really worked overtime").
 3. The Admin opens **Pending overtime**, and for a real one clicks **Add overtime shift**: the shift form

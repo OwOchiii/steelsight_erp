@@ -29,8 +29,6 @@ public enum NotificationKind {
     TICKET_DECIDED("subject", "outcome"),
     ASKED_FOR_FACTS("subject"),
     INCOMPLETE_ATTENDANCE("checkInAt"),
-    /** For the Admins, in the web ERP only: no Zalo delivery (V29). */
-    OPEN_VISIT("name", "code", "shift"),
     OVERDUE_VIOLATIONS("count"),
     PENDING_OVERTIME_LIST("count"),
     OPEN_TICKETS("count"),

@@ -1,9 +1,9 @@
 <!doctype html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: app(#{tickets.title}, 'tickets', ~{::main})}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: app(#{tickets.title}, 'tickets', ~{::main})}">
 <main class="page">
     <div class="page-head">
         <h1 th:text="#{tickets.mine}">My tickets</h1>
-        <a class="btn" th:href="@{/tickets/new}">
+        <a class="btn" sec:authorize="hasAuthority('TICKET_CREATE')" th:href="@{/tickets/new}">
             <svg class="icon" aria-hidden="true"><use th:href="@{/img/icons.svg#plus}"/></svg>
             <span th:text="#{tickets.new}">New ticket</span>
         </a>

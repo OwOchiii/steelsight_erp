@@ -60,7 +60,8 @@ public class AttendanceCalculator {
                 FROM shift s JOIN check_in c ON c.user_id = s.user_id
                 WHERE s.id = ANY (?)
                   AND (c.shift_id = s.id
-                       OR (c.shift_id IS NULL AND c.check_in_at < s.end_at AND COALESCE(c.check_out_at, now()) > s.start_at))
+                       OR ((c.shift_id IS NULL OR s.kind = 'OVERTIME')   -- BR-38: a visit that ran on into the overtime shift
+                           AND c.check_in_at < s.end_at AND COALESCE(c.check_out_at, now()) > s.start_at))
                 ORDER BY c.check_in_at""", row -> {
             visits.computeIfAbsent(row.getLong(1), k -> new ArrayList<>()).add(new ShiftAttendance.Visit(row.getLong(2),
                     time(row.getTimestamp(3)), time(row.getTimestamp(4)), row.getBoolean(5), row.getBoolean(6),

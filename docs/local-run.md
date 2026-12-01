@@ -27,7 +27,7 @@ Open <http://localhost:8080> and sign in. Every account below uses the same pass
 
 | Employee code | Role | What to try with it |
 | --- | --- | --- |
-| `ADMIN`, `ADM02` | Admin | Accounts (with **Generate**), teams, zones, the ticket queue, appeals, pending overtime, the monthly report, company settings. Two Admins, so one can decide what the other sent |
+| `ADMIN` | Admin | Accounts (with **Generate**), teams, zones, the ticket queue, appeals, pending overtime, the monthly report, company settings. The only Admin account (V31): no other account can be made an Admin, and the Admin opens no tickets |
 | `HSE01` | HSE officer, on duty 07:00 to 17:00 | The Review Queue (2 pending, 1 overdue), confirming and dismissing, the HSE facts asked on an appeal, recording and correcting visits, the violation alerts on the bell |
 | `HSE02` | HSE officer, no shifts | The same pages; gets alerts only when nobody is on duty |
 | `MGR01` | Team leader of Team A (Area A) | The shift grid, Team attendance, the team's leave request with a comment, their own violations and score, the team report |

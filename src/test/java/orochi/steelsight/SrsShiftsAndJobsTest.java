@@ -1,5 +1,6 @@
 package orochi.steelsight;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,7 +29,6 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * SRS workflow 1.2.3 and 1.2.11 and the time-based jobs: shift rules BR-18 to BR-24, pending overtime
@@ -43,6 +44,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
 
     @Autowired ShiftService shifts;
     @Autowired SiteJobs jobs;
+    @Autowired orochi.steelsight.attendance.service.AttendanceCalculator calculator;
     @Autowired JobScheduler scheduler;
     @Autowired ScheduledTaskHolder scheduledTasks;
 
@@ -182,7 +184,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
 
     // --- pending overtime (BR-34, BR-37) --------------------------------------------------------
 
-    /** BR-34: at 23:00 the time after the shift end plus 20 minutes becomes pending overtime. */
+    /** BR-34, WF 1.2.11: at 23:00 a check-out more than 20 minutes late makes the time after the shift end pending overtime. */
     @Test
     void br34_dayEndTurnsLateCheckOutsIntoPendingOvertime() {
         Long shift = pastShift(5, 2);
@@ -192,9 +194,26 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
 
         assertThat(jdbc.queryForObject("""
                 SELECT round(extract(epoch FROM end_at - start_at) / 60) FROM pending_overtime WHERE user_id = ?""", Integer.class, worker))
-                .isEqualTo(40);
+                .isEqualTo(60);
         assertThat(jdbc.queryForObject("SELECT expires_at <= now() + interval '48 hours' FROM pending_overtime WHERE user_id = ?",
                 Boolean.class, worker)).isTrue();
+    }
+
+    /** V34: an overtime shift that starts after the check-out doesn't stretch the visit and hide its overtime. */
+    @Test
+    void br34_anOvertimeShiftAfterTheCheckOutDoesNotHideThePendingOvertime() {
+        Long shift = pastShift(6, 4);
+        visit(shift, "now() - interval '6 hours'", "now() - interval '2 hours 30 minutes'");   // 90 minutes after the end
+        jdbc.update("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, kind, reason, created_by)
+                VALUES (?, ?, now() - interval '2 hours', now() - interval '1 hour', 'OVERTIME', 'Evening concrete pour', ?)""",
+                worker, zone, admin);
+
+        jobs.dayEnd(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("""
+                SELECT round(extract(epoch FROM end_at - start_at) / 60) FROM pending_overtime WHERE user_id = ?""", Integer.class, worker))
+                .isEqualTo(90);
     }
 
     @Test
@@ -212,7 +231,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
     void br37_anOvertimeShiftMakesItValidButNotOnceCancelled() {
         LocalDate yesterday = LocalDate.now(VN).minusDays(1);
         Long pending = pendingOvertime(yesterday);
-        ShiftDetails overtime = new ShiftDetails(worker, zone, at(yesterday, 11, 50), at(yesterday, 13, 30), ShiftKind.OVERTIME,
+        ShiftDetails overtime = new ShiftDetails(worker, zone, at(yesterday, 11, 30), at(yesterday, 13, 30), ShiftKind.OVERTIME,
                 "Stayed to finish the formwork", pending);
 
         shifts.create(admin, overtime);
@@ -223,7 +242,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
         Long late = pendingOvertime(earlier);
         jdbc.update("UPDATE pending_overtime SET expires_at = now() - interval '1 minute' WHERE id = ?", late);
         assertThat(jobs.hourly(LocalDateTime.now(VN))).contains("expired=1");
-        assertThatThrownBy(() -> shifts.create(admin, new ShiftDetails(worker, zone, at(earlier, 11, 50), at(earlier, 13, 30),
+        assertThatThrownBy(() -> shifts.create(admin, new ShiftDetails(worker, zone, at(earlier, 11, 30), at(earlier, 13, 30),
                 ShiftKind.OVERTIME, "Stayed to finish the formwork", late)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("This pending overtime was cancelled and can no longer be made valid.");
@@ -231,109 +250,112 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
 
     // --- jobs -----------------------------------------------------------------------------------
 
-    /** BR-35: 23:00 flags a visit with no check-out; the person is told at 00:00, not before. */
+    /** BR-35: 23:00 flags a visit with no check-out and tells the person. */
     @Test
-    void br35_dayEndFlagsIncompleteAttendanceAndMidnightTellsThePerson() {
+    void br35_dayEndFlagsIncompleteAttendanceAndTellsThePerson() {
         Long shift = pastShift(5, 1);
         Long visit = visit(shift, "now() - interval '5 hours'", null);
 
         jobs.dayEnd(LocalDateTime.now(VN));
 
         assertThat(jdbc.queryForObject("SELECT incomplete FROM check_in WHERE id = ?", Boolean.class, visit)).isTrue();
-        assertThat(incompleteNotices()).isZero();
-
-        jobs.incompleteNotices(LocalDateTime.now(VN));
-
-        assertThat(incompleteNotices()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
+                Integer.class, worker)).isEqualTo(1);
     }
 
-    /** BR-35: a visit the hourly job flagged earlier is told at 00:00 too, and only once. */
+    /** BR-35: a visit the hourly job flagged earlier is still told at 23:00, and only once. */
     @Test
-    void br35_midnightTellsAVisitFlaggedEarlierByTheHourlyJobOnce() {
+    void br35_dayEndTellsAVisitFlaggedEarlierByTheHourlyJob() {
         Long shift = pastShift(5, 1);
         Long visit = visit(shift, "now() - interval '5 hours'", null);
 
         jobs.hourly(LocalDateTime.now(VN));
         assertThat(jdbc.queryForObject("SELECT incomplete FROM check_in WHERE id = ?", Boolean.class, visit)).isTrue();
         jobs.dayEnd(LocalDateTime.now(VN));
-        jobs.incompleteNotices(LocalDateTime.now(VN));
-        jobs.incompleteNotices(LocalDateTime.now(VN));
+        jobs.dayEnd(LocalDateTime.now(VN));
 
-        assertThat(incompleteNotices()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
+                Integer.class, worker)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notification_delivery d JOIN notification n ON n.id = d.notification_id"
                 + " WHERE n.user_id = ? AND n.kind = 'INCOMPLETE_ATTENDANCE'", Integer.class, worker)).isEqualTo(1);
     }
 
-    /** SRS 1.2.10: 20 minutes after the shift end with no check-out, the Admins are warned once, in the web ERP only. */
+    /** WF 1.2.11 step 1, the SRS example: shift end 17:30, check-out 19:05 gives 17:30-19:05 = 1.58 h. */
     @Test
-    void anOpenVisitTwentyMinutesAfterTheShiftWarnsTheAdminsOnceAndNotOnZalo() {
-        jdbc.update("UPDATE app_user SET zalo_chat_id = ? WHERE id = ?", "admin-chat-" + admin, admin);
-        Long shift = jdbc.queryForObject("""
-                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
-                VALUES (?, ?, now() - interval '4 hours', now() - interval '25 minutes', ?) RETURNING id""",
-                Long.class, worker, zone, admin);
-        visit(shift, "now() - interval '4 hours'", null);
+    void wf1211_pendingOvertimeRunsFromTheShiftEnd() {
+        Long shift = pastShift(7, 3);
+        visit(shift, "now() - interval '7 hours'", "(SELECT end_at FROM shift WHERE id = " + shift + ") + interval '95 minutes'");
 
-        jobs.warnOpenVisits();
-        jobs.warnOpenVisits();
+        jobs.dayEnd(LocalDateTime.now(VN));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'OPEN_VISIT'",
-                Integer.class, admin)).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
-                SELECT d.status FROM notification_delivery d JOIN notification n ON n.id = d.notification_id
-                WHERE n.user_id = ? AND n.kind = 'OPEN_VISIT'""", String.class, admin)).isEqualTo("SKIPPED");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'OPEN_VISIT'",
-                Integer.class, worker)).as("the worker isn't told yet").isZero();
+                SELECT round(extract(epoch FROM p.end_at - p.start_at) / 3600, 2) FROM pending_overtime p WHERE p.shift_id = ?""",
+                java.math.BigDecimal.class, shift)).isEqualByComparingTo("1.58");
+        assertThat(jdbc.queryForObject("SELECT p.start_at = s.end_at FROM pending_overtime p JOIN shift s ON s.id = p.shift_id WHERE s.id = ?",
+                Boolean.class, shift)).isTrue();
     }
 
-    /** Not before 20 minutes, not after a check-out, and not once the 4 hours have passed. */
+    /**
+     * BR-35, BR-38: a visit that runs on from the regular shift into the person's overtime shift isn't a
+     * forgotten check-out, isn't closed 4 hours after the regular end, and counts as valid overtime.
+     */
     @Test
-    void noOpenVisitWarningWithinTwentyMinutesAfterACheckOutOrAfterFourHours() {
-        Long soon = jdbc.queryForObject("""
+    void aVisitThatRunsOnIntoAnOvertimeShiftIsNotFlaggedAndCountsAsOvertime() {
+        Long regular = pastShift(9, 5);
+        Long overtime = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by, kind, reason)
+                VALUES (?, ?, now() - interval '4 hours 30 minutes', now() + interval '1 hour', ?, 'OVERTIME', 'Finishing the concrete pour')
+                RETURNING id""", Long.class, worker, zone, admin);
+        Long visit = visit(regular, "now() - interval '9 hours'", null);
+
+        jobs.hourly(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("SELECT NOT incomplete AND check_out_at IS NULL FROM check_in WHERE id = ?", Boolean.class, visit))
+                .as("still on the overtime shift: neither flagged nor closed").isTrue();
+        var rows = calculator.rows(List.of(worker), OffsetDateTime.now().minusHours(10), OffsetDateTime.now().plusHours(2));
+        var overtimeRow = rows.stream().filter(row -> row.result().shift().id() == overtime).findFirst().orElseThrow();
+        var regularRow = rows.stream().filter(row -> row.result().shift().id() == regular).findFirst().orElseThrow();
+        assertThat(overtimeRow.result().validOvertimeHours()).isEqualByComparingTo("4.50");
+        assertThat(regularRow.result().paidHours()).isEqualByComparingTo("4.00");
+
+        jdbc.update("UPDATE shift SET end_at = now() - interval '25 minutes' WHERE id = ?", overtime);
+        jobs.hourly(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("SELECT incomplete AND check_out_at IS NULL FROM check_in WHERE id = ?", Boolean.class, visit))
+                .as("20 minutes after the overtime shift: flagged, not closed yet").isTrue();
+    }
+
+    /** BR-35: only an overtime shift continues a visit; a later regular shift doesn't hide a forgotten check-out. */
+    @Test
+    void aLaterRegularShiftDoesNotHideAForgottenCheckOut() {
+        Long morning = pastShift(9, 5);
+        jdbc.update("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
-                VALUES (?, ?, now() - interval '3 hours', now() - interval '10 minutes', ?) RETURNING id""",
-                Long.class, worker, zone, admin);
-        visit(soon, "now() - interval '3 hours'", null);
-        Long out = pastShift(10, 6);
-        visit(out, "now() - interval '10 hours'", "now() - interval '6 hours'");
-        Long old = pastShift(20, 15);
-        visit(old, "now() - interval '20 hours'", "now() - interval '19 hours'");
+                VALUES (?, ?, now() - interval '4 hours', now() + interval '1 hour', ?)""", worker, zone, admin);
+        Long visit = visit(morning, "now() - interval '9 hours'", null);
 
-        assertThat(jobs.warnOpenVisits()).isZero();
+        jobs.hourly(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("SELECT incomplete FROM check_in WHERE id = ?", Boolean.class, visit)).isTrue();
     }
 
-    /** SRS 1.2.10: only the Admin's home page lists who hasn't checked out after their shift, and refreshes it alone. */
+    /** BR-35: the home roster shows "No check-out" next to the status once the visit is flagged Incomplete. */
     @Test
-    void theAdminHomePageListsVisitsStillOpenAfterTheShift() throws Exception {
+    void theHomeRosterFlagsAVisitWithNoCheckOut() throws Exception {
+        // The shift must lie inside today's roster, and the database decides "20 minutes after the end" with
+        // its own clock, so in the first hour of the site day no such shift exists yet.
+        Assumptions.assumeTrue(LocalDateTime.now(VN).toLocalTime().isAfter(java.time.LocalTime.of(1, 0)),
+                "needs a shift that started and ended today");
         Long shift = jdbc.queryForObject("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
-                VALUES (?, ?, now() - interval '4 hours', now() - interval '35 minutes', ?) RETURNING id""",
+                VALUES (?, ?, now() - interval '55 minutes', now() - interval '25 minutes', ?) RETURNING id""",
                 Long.class, worker, zone, admin);
-        Long visit = visit(shift, "now() - interval '4 hours'", null);
-        String code = textColumn("SELECT employee_code FROM app_user WHERE id = ?", worker);
+        visit(shift, "now() - interval '55 minutes'", null);
 
-        mvc.perform(get("/").with(as(admin)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Not checked out after shift: 1")))
-                .andExpect(content().string(containsString("/attendance/" + visit + "/edit")))
-                .andExpect(content().string(containsString("35 min past the end")))
-                .andExpect(content().string(containsString("hx-get=\"/home/not-checked-out\"")));
-
-        jdbc.update("UPDATE check_in SET check_out_at = now() WHERE id = ?", visit);
-        mvc.perform(get("/home/not-checked-out").with(as(admin)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Not checked out after shift: 0")))
-                .andExpect(content().string(not(containsString(code))));
-        mvc.perform(get("/home/not-checked-out").with(as(worker))).andExpect(status().isForbidden());
-
-        Long hse = userWithRole("SJ-H", "Hoa HSE", "HSE_OFFICER");   // HSE handles PPE violations, not attendance
-        mvc.perform(get("/").with(as(hse))).andExpect(content().string(not(containsString("Not checked out after shift"))));
-        mvc.perform(get("/home/not-checked-out").with(as(hse))).andExpect(status().isForbidden());
-    }
-
-    private int incompleteNotices() {
-        return jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
-                Integer.class, worker);
+        // Not flagged yet: only the On time badge. (One page load per test: the test transaction caches the visit.)
+        assertThat(jdbc.queryForObject("SELECT incomplete FROM check_in WHERE user_id = ?", Boolean.class, worker)).isFalse();
+        jobs.hourly(LocalDateTime.now(VN));
+        mvc.perform(get("/").with(as(admin))).andExpect(content().string(containsString("No check-out")));
     }
 
     /** SRS 3.2.38: a job never runs twice for the same time (RE-08). */
@@ -435,7 +457,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
                 + in + ", " + (out == null ? "NULL" : out) + ", 'MANUAL', ?) RETURNING id", Long.class, worker, shift, admin);
     }
 
-    /** The morning frame of that day, left at 13:30: pending overtime 11:50 to 13:30, not expired yet. */
+    /** The morning frame of that day, left at 13:30: pending overtime 11:30 to 13:30, not expired yet. */
     private Long pendingOvertime(LocalDate day) {
         Long shift = jdbc.queryForObject("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by) VALUES (?, ?, ?, ?, ?) RETURNING id""",
@@ -446,7 +468,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
                 Long.class, worker, admin, shift);
         return jdbc.queryForObject("""
                 INSERT INTO pending_overtime (check_in_id, user_id, shift_id, start_at, end_at, expires_at)
-                SELECT c.id, c.user_id, s.id, s.end_at + interval '20 minutes', c.check_out_at, now() + interval '40 hours'
+                SELECT c.id, c.user_id, s.id, s.end_at, c.check_out_at, now() + interval '40 hours'
                 FROM check_in c JOIN shift s ON s.id = c.shift_id WHERE c.id = ? RETURNING id""", Long.class, visit);
     }
 }
