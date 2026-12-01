@@ -229,8 +229,10 @@ class SrsTicketRulesTest extends PageTestSupport {
         assertThat(textColumn("SELECT status || '/' || outcome FROM ticket WHERE id = ?", ticket)).isEqualTo("RESOLVED/APPROVED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM check_in WHERE user_id = ?", Integer.class, worker))
                 .as("corrected, not a second visit").isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT check_out_at = (SELECT end_at FROM shift WHERE id = ?) FROM check_in WHERE id = ?",
-                Boolean.class, shift, visit)).isTrue();
+        // The form sends minutes; the shift end, made from now(), has seconds.
+        assertThat(jdbc.queryForObject("""
+                SELECT date_trunc('minute', check_out_at) = (SELECT date_trunc('minute', end_at) FROM shift WHERE id = ?)
+                FROM check_in WHERE id = ?""", Boolean.class, shift, visit)).isTrue();
     }
 
     // --- missing check-out (BR-67) -------------------------------------------------------------
