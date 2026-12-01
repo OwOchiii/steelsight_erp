@@ -55,14 +55,26 @@ public class SiteJobs {
     }
 
     /**
-     * 23:00: flags Incomplete attendance and closes visits open 4 hours after the shift (BR-35); splits
-     * time after the shift end plus 20 minutes into pending overtime (BR-34); sets the day's
-     * PENDING_REVIEW violations to OVERDUE (BR-53).
+     * 23:00: flags Incomplete attendance and closes visits open 4 hours after the shift (BR-35), catching
+     * any the hourly job missed; splits time after the shift end plus 20 minutes into pending overtime
+     * (BR-34); sets the day's PENDING_REVIEW violations to OVERDUE (BR-53). The people are told at 00:00.
      */
     @Transactional
     public String dayEnd(LocalDateTime scheduledFor) {
-        jdbc.queryForObject("SELECT close_stale_check_ins(?)", Integer.class, siteTime.zoneId().getId());
-        // Includes visits the hourly job flagged earlier today; each is told once.
+        int closed = jdbc.queryForObject("SELECT close_stale_check_ins(?)", Integer.class, siteTime.zoneId().getId());
+        int pending = overtime.createFromVisits();
+        int completed = completeEndedShifts();
+        int overdue = jdbc.update("UPDATE violation SET review_status = 'OVERDUE' WHERE review_status = 'PENDING_REVIEW' AND detected_at < ?",
+                siteTime.toInstant(scheduledFor));
+        return "closed=" + closed + " pendingOvertime=" + pending + " overdue=" + overdue + " completed=" + completed;
+    }
+
+    /**
+     * 00:00: each person with a visit flagged Incomplete and not told yet gets the notice, in the web ERP
+     * and on Zalo, once (SRS 1.2.10 step 2).
+     */
+    @Transactional
+    public String incompleteNotices(LocalDateTime scheduledFor) {
         List<Map.Entry<Long, OffsetDateTime>> flagged = jdbc.query("""
                 UPDATE check_in SET incomplete_notified_at = now()
                 WHERE incomplete AND incomplete_notified_at IS NULL
@@ -70,12 +82,28 @@ public class SiteJobs {
                 (rs, i) -> Map.entry(rs.getLong(1), rs.getObject(2, OffsetDateTime.class)));
         flagged.forEach(visit -> notifications.notify(visit.getKey(), NotificationKind.INCOMPLETE_ATTENDANCE,
                 Map.of("checkInAt", visit.getValue().toString()), "/attendance/mine"));
-        int pending = overtime.createFromVisits();
-        int completed = completeEndedShifts();
-        int overdue = jdbc.update("UPDATE violation SET review_status = 'OVERDUE' WHERE review_status = 'PENDING_REVIEW' AND detected_at < ?",
-                siteTime.toInstant(scheduledFor));
-        return "incomplete=" + flagged.size() + " pendingOvertime=" + pending + " overdue=" + overdue
-                + " completed=" + completed;
+        return "told=" + flagged.size();
+    }
+
+    /**
+     * Every minute: a visit still open 20 minutes after its shift end, and less than 4 hours after it, is
+     * reported to the Admins in the web ERP only (OPEN_VISIT has no Zalo delivery), once per visit. An Admin
+     * may remind the worker before the visit is closed and flagged Incomplete.
+     */
+    @Transactional
+    public int warnOpenVisits() {
+        List<Map<String, Object>> open = jdbc.queryForList("""
+                UPDATE check_in c SET open_warned_at = now()
+                FROM shift s JOIN app_user u ON u.id = s.user_id
+                WHERE s.id = c.shift_id AND s.status <> 'CANCELLED' AND c.check_out_at IS NULL AND c.open_warned_at IS NULL
+                  AND s.end_at + interval '20 minutes' <= now() AND s.end_at + interval '4 hours' > now()
+                RETURNING u.full_name, u.employee_code, shift_label(s.id) AS shift""");
+        if (!open.isEmpty()) {
+            List<Long> admins = usersInRole("ADMIN");
+            open.forEach(row -> notifications.notifyAll(admins, NotificationKind.OPEN_VISIT,
+                    Map.of("name", row.get("full_name"), "code", row.get("employee_code"), "shift", row.get("shift")), "/attendance"));
+        }
+        return open.size();
     }
 
     /** 07:00: the Admin gets the overdue violations and the pending overtime; each team leader his team's. */

@@ -84,6 +84,30 @@
     </section>
 
     <div class="grid gap-4">
+        <!-- SRS 1.2.10: still open 20 minutes after the shift end; refreshed every 30 seconds -->
+        <section class="panel" th:fragment="notCheckedOut" th:if="${notCheckedOut != null}" id="not-checked-out"
+                 th:attr="hx-get=@{/home/not-checked-out}" hx-trigger="every 30s" hx-swap="outerHTML">
+            <div class="panel-head">
+                <h2 th:text="#{home.notCheckedOut(${notCheckedOut.size()})}">Not checked out after shift: 0</h2>
+                <a class="panel-link" th:href="@{/attendance(onSite=true)}" th:text="#{home.openAttendance}">Open attendance</a>
+            </div>
+            <p class="empty" th:if="${notCheckedOut.isEmpty()}" th:text="#{home.notCheckedOutNone}">Everyone has checked out of their shift.</p>
+            <div class="table-wrap" th:unless="${notCheckedOut.isEmpty()}">
+                <table class="data-table">
+                    <tbody>
+                    <tr th:each="row : ${notCheckedOut}">
+                        <td>
+                            <a class="row-title" th:href="@{/attendance/{id}/edit(id=${row.checkInId})}" th:text="|${row.name} (${row.code})|">Name</a>
+                            <span class="row-sub" th:text="#{common.timeRange(${@display.time(row.shiftStart)}, ${@display.time(row.shiftEnd)})}">Shift</span>
+                        </td>
+                        <td class="cell-end whitespace-nowrap quiet"
+                            th:text="${row.minutesPastEnd() >= 60} ? #{home.pastEndHours(${row.minutesPastEnd() / 60}, ${row.minutesPastEnd() % 60})} : #{home.pastEndMinutes(${row.minutesPastEnd()})}">35 min past the end</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Who is here today, for people who plan shifts -->
         <section class="panel" th:if="${roster != null}">
             <div class="panel-head">

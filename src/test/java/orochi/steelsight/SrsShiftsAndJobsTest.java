@@ -23,6 +23,11 @@ import java.time.ZoneId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * SRS workflow 1.2.3 and 1.2.11 and the time-based jobs: shift rules BR-18 to BR-24, pending overtime
@@ -226,34 +231,109 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
 
     // --- jobs -----------------------------------------------------------------------------------
 
-    /** BR-35: 23:00 flags a visit with no check-out and tells the person. */
+    /** BR-35: 23:00 flags a visit with no check-out; the person is told at 00:00, not before. */
     @Test
-    void br35_dayEndFlagsIncompleteAttendanceAndTellsThePerson() {
+    void br35_dayEndFlagsIncompleteAttendanceAndMidnightTellsThePerson() {
         Long shift = pastShift(5, 1);
         Long visit = visit(shift, "now() - interval '5 hours'", null);
 
         jobs.dayEnd(LocalDateTime.now(VN));
 
         assertThat(jdbc.queryForObject("SELECT incomplete FROM check_in WHERE id = ?", Boolean.class, visit)).isTrue();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
-                Integer.class, worker)).isEqualTo(1);
+        assertThat(incompleteNotices()).isZero();
+
+        jobs.incompleteNotices(LocalDateTime.now(VN));
+
+        assertThat(incompleteNotices()).isEqualTo(1);
     }
 
-    /** BR-35: a visit the hourly job flagged earlier is still told at 23:00, and only once. */
+    /** BR-35: a visit the hourly job flagged earlier is told at 00:00 too, and only once. */
     @Test
-    void br35_dayEndTellsAVisitFlaggedEarlierByTheHourlyJob() {
+    void br35_midnightTellsAVisitFlaggedEarlierByTheHourlyJobOnce() {
         Long shift = pastShift(5, 1);
         Long visit = visit(shift, "now() - interval '5 hours'", null);
 
         jobs.hourly(LocalDateTime.now(VN));
         assertThat(jdbc.queryForObject("SELECT incomplete FROM check_in WHERE id = ?", Boolean.class, visit)).isTrue();
         jobs.dayEnd(LocalDateTime.now(VN));
-        jobs.dayEnd(LocalDateTime.now(VN));
+        jobs.incompleteNotices(LocalDateTime.now(VN));
+        jobs.incompleteNotices(LocalDateTime.now(VN));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
-                Integer.class, worker)).isEqualTo(1);
+        assertThat(incompleteNotices()).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notification_delivery d JOIN notification n ON n.id = d.notification_id"
                 + " WHERE n.user_id = ? AND n.kind = 'INCOMPLETE_ATTENDANCE'", Integer.class, worker)).isEqualTo(1);
+    }
+
+    /** SRS 1.2.10: 20 minutes after the shift end with no check-out, the Admins are warned once, in the web ERP only. */
+    @Test
+    void anOpenVisitTwentyMinutesAfterTheShiftWarnsTheAdminsOnceAndNotOnZalo() {
+        jdbc.update("UPDATE app_user SET zalo_chat_id = ? WHERE id = ?", "admin-chat-" + admin, admin);
+        Long shift = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() - interval '4 hours', now() - interval '25 minutes', ?) RETURNING id""",
+                Long.class, worker, zone, admin);
+        visit(shift, "now() - interval '4 hours'", null);
+
+        jobs.warnOpenVisits();
+        jobs.warnOpenVisits();
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'OPEN_VISIT'",
+                Integer.class, admin)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                SELECT d.status FROM notification_delivery d JOIN notification n ON n.id = d.notification_id
+                WHERE n.user_id = ? AND n.kind = 'OPEN_VISIT'""", String.class, admin)).isEqualTo("SKIPPED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'OPEN_VISIT'",
+                Integer.class, worker)).as("the worker isn't told yet").isZero();
+    }
+
+    /** Not before 20 minutes, not after a check-out, and not once the 4 hours have passed. */
+    @Test
+    void noOpenVisitWarningWithinTwentyMinutesAfterACheckOutOrAfterFourHours() {
+        Long soon = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() - interval '3 hours', now() - interval '10 minutes', ?) RETURNING id""",
+                Long.class, worker, zone, admin);
+        visit(soon, "now() - interval '3 hours'", null);
+        Long out = pastShift(10, 6);
+        visit(out, "now() - interval '10 hours'", "now() - interval '6 hours'");
+        Long old = pastShift(20, 15);
+        visit(old, "now() - interval '20 hours'", "now() - interval '19 hours'");
+
+        assertThat(jobs.warnOpenVisits()).isZero();
+    }
+
+    /** SRS 1.2.10: only the Admin's home page lists who hasn't checked out after their shift, and refreshes it alone. */
+    @Test
+    void theAdminHomePageListsVisitsStillOpenAfterTheShift() throws Exception {
+        Long shift = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() - interval '4 hours', now() - interval '35 minutes', ?) RETURNING id""",
+                Long.class, worker, zone, admin);
+        Long visit = visit(shift, "now() - interval '4 hours'", null);
+        String code = textColumn("SELECT employee_code FROM app_user WHERE id = ?", worker);
+
+        mvc.perform(get("/").with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Not checked out after shift: 1")))
+                .andExpect(content().string(containsString("/attendance/" + visit + "/edit")))
+                .andExpect(content().string(containsString("35 min past the end")))
+                .andExpect(content().string(containsString("hx-get=\"/home/not-checked-out\"")));
+
+        jdbc.update("UPDATE check_in SET check_out_at = now() WHERE id = ?", visit);
+        mvc.perform(get("/home/not-checked-out").with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Not checked out after shift: 0")))
+                .andExpect(content().string(not(containsString(code))));
+        mvc.perform(get("/home/not-checked-out").with(as(worker))).andExpect(status().isForbidden());
+
+        Long hse = userWithRole("SJ-H", "Hoa HSE", "HSE_OFFICER");   // HSE handles PPE violations, not attendance
+        mvc.perform(get("/").with(as(hse))).andExpect(content().string(not(containsString("Not checked out after shift"))));
+        mvc.perform(get("/home/not-checked-out").with(as(hse))).andExpect(status().isForbidden());
+    }
+
+    private int incompleteNotices() {
+        return jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
+                Integer.class, worker);
     }
 
     /** SRS 3.2.38: a job never runs twice for the same time (RE-08). */

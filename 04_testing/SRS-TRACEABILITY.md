@@ -50,7 +50,7 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-32 | Early leave | `srs/ShiftAttendanceTest.br32_…`, `AttendanceRulesTest` |
 | BR-33 | Paid hours, 10-min visits ignored, Absent | `srs/ShiftAttendanceTest.br33_…` (6) |
 | BR-34 | 20-min buffer, pending OT | `srs/ShiftAttendanceTest.br34_…`, `SrsShiftsAndJobsTest.br34_…` |
-| BR-35 | Incomplete at 23:00, closed at +4 h, no guessed time | `AutoCloseCheckInTest`, `SrsShiftsAndJobsTest.br35_…` |
+| BR-35 | Incomplete at +20 min (23:00 catches the rest), closed at +4 h, no guessed time; Admins warned at +20 min in the web ERP, the person told at 00:00 | `AutoCloseCheckInTest`, `SrsShiftsAndJobsTest.br35_…`, `SrsShiftsAndJobsTest.anOpenVisit…`, `SrsShiftsAndJobsTest.noOpenVisitWarning…` |
 | BR-36 | Half-day setting | `srs/ShiftAttendanceTest.br36_…` (2) |
 | BR-37 | Pending OT 48 h / 2nd of month | `SrsShiftsAndJobsTest.br37_…`, `srs/ShiftAttendanceTest.br37_…` |
 | BR-38 | Valid OT = overlap | `srs/ShiftAttendanceTest.br38_…` |
