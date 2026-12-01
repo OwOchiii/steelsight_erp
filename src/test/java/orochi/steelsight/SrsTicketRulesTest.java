@@ -200,6 +200,41 @@ class SrsTicketRulesTest extends PageTestSupport {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM check_in WHERE user_id = ? AND method = 'MANUAL'", Integer.class, worker)).isEqualTo(1);
     }
 
+    /**
+     * MSG32: when the worker already has a visit at that time (the gate saw them come in but got the way out
+     * wrong), approving opens the Correct form for that visit instead of adding a second, overlapping one.
+     */
+    @Test
+    void approvingAnAttendanceErrorCorrectsTheVisitTheWorkerAlreadyHas() throws Exception {
+        Long shift = pastShift(worker, 1);
+        Long visit = visit(worker, shift, false);
+        jdbc.update("UPDATE check_in SET check_out_at = check_in_at + interval '1 hour' WHERE id = ?", visit);
+        Long ticket = tickets.create(worker, new NewTicket(category("Attendance error"), "Wrong check-out",
+                "The gate recorded me leaving too early", "gate.jpg", shift, null, Direction.OUT,
+                time(shift, "end_at"), null, null, null)).getId();
+        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(admin)).with(csrf()));
+
+        mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
+                .andExpect(redirectedUrl("/attendance/" + visit + "/edit?ticket=" + ticket));
+        mvc.perform(get("/attendance/" + visit + "/edit").param("ticket", ticket.toString()).with(as(admin)))
+                .andExpect(content().string(containsString("This change answers ticket #" + ticket)))
+                .andExpect(content().string(containsString(local(shift, "end_at"))));
+
+        Long version = jdbc.queryForObject("SELECT version FROM check_in WHERE id = ?", Long.class, visit);
+        mvc.perform(post("/attendance/" + visit).param("checkInAt", local(shift, "start_at")).param("checkOutAt", local(shift, "end_at"))
+                        .param("note", "Attendance error ticket #" + ticket).param("version", version.toString())
+                        .param("ticketId", ticket.toString()).with(as(admin)).with(csrf()))
+                .andExpect(redirectedUrl("/tickets/" + ticket));
+
+        assertThat(textColumn("SELECT status || '/' || outcome FROM ticket WHERE id = ?", ticket)).isEqualTo("RESOLVED/APPROVED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM check_in WHERE user_id = ?", Integer.class, worker))
+                .as("corrected, not a second visit").isEqualTo(1);
+        // The form sends minutes; the shift end, made from now(), has seconds.
+        assertThat(jdbc.queryForObject("""
+                SELECT date_trunc('minute', check_out_at) = (SELECT date_trunc('minute', end_at) FROM shift WHERE id = ?)
+                FROM check_in WHERE id = ?""", Boolean.class, shift, visit)).isTrue();
+    }
+
     // --- missing check-out (BR-67) -------------------------------------------------------------
 
     @Test

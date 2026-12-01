@@ -239,6 +239,23 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
                 Integer.class, worker)).isEqualTo(1);
     }
 
+    /** BR-35: a visit the hourly job flagged earlier is still told at 23:00, and only once. */
+    @Test
+    void br35_dayEndTellsAVisitFlaggedEarlierByTheHourlyJob() {
+        Long shift = pastShift(5, 1);
+        Long visit = visit(shift, "now() - interval '5 hours'", null);
+
+        jobs.hourly(LocalDateTime.now(VN));
+        assertThat(jdbc.queryForObject("SELECT incomplete FROM check_in WHERE id = ?", Boolean.class, visit)).isTrue();
+        jobs.dayEnd(LocalDateTime.now(VN));
+        jobs.dayEnd(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
+                Integer.class, worker)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification_delivery d JOIN notification n ON n.id = d.notification_id"
+                + " WHERE n.user_id = ? AND n.kind = 'INCOMPLETE_ATTENDANCE'", Integer.class, worker)).isEqualTo(1);
+    }
+
     /** SRS 3.2.38: a job never runs twice for the same time (RE-08). */
     @Test
     void aJobRunsOnceForEachScheduledTime() {

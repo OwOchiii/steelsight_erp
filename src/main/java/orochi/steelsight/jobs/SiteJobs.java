@@ -61,24 +61,21 @@ public class SiteJobs {
      */
     @Transactional
     public String dayEnd(LocalDateTime scheduledFor) {
-        List<Long> before = flaggedIds();
         jdbc.queryForObject("SELECT close_stale_check_ins(?)", Integer.class, siteTime.zoneId().getId());
-        List<Long> flagged = flaggedIds();
-        flagged.removeAll(before);
-        jdbc.query("SELECT id, user_id, check_in_at FROM check_in WHERE id = ANY (?)", row -> {
-            notifications.notify(row.getLong(2), NotificationKind.INCOMPLETE_ATTENDANCE,
-                    Map.of("checkInAt", row.getObject(3, OffsetDateTime.class).toString()), "/attendance/mine");
-        }, (Object) flagged.toArray(Long[]::new));
+        // Includes visits the hourly job flagged earlier today; each is told once.
+        List<Map.Entry<Long, OffsetDateTime>> flagged = jdbc.query("""
+                UPDATE check_in SET incomplete_notified_at = now()
+                WHERE incomplete AND incomplete_notified_at IS NULL
+                RETURNING user_id, check_in_at""",
+                (rs, i) -> Map.entry(rs.getLong(1), rs.getObject(2, OffsetDateTime.class)));
+        flagged.forEach(visit -> notifications.notify(visit.getKey(), NotificationKind.INCOMPLETE_ATTENDANCE,
+                Map.of("checkInAt", visit.getValue().toString()), "/attendance/mine"));
         int pending = overtime.createFromVisits();
         int completed = completeEndedShifts();
         int overdue = jdbc.update("UPDATE violation SET review_status = 'OVERDUE' WHERE review_status = 'PENDING_REVIEW' AND detected_at < ?",
                 siteTime.toInstant(scheduledFor));
         return "incomplete=" + flagged.size() + " pendingOvertime=" + pending + " overdue=" + overdue
                 + " completed=" + completed;
-    }
-
-    private List<Long> flaggedIds() {
-        return new java.util.ArrayList<>(jdbc.queryForList("SELECT id FROM check_in WHERE incomplete", Long.class));
     }
 
     /** 07:00: the Admin gets the overdue violations and the pending overtime; each team leader his team's. */

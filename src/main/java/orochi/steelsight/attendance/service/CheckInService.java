@@ -226,6 +226,56 @@ public class CheckInService {
         return saved;
     }
 
+    /**
+     * The visit an attendance-error ticket should correct, if the worker has one, so approving opens the
+     * Correct form instead of adding a second visit that overlaps it (MSG32). In order: the visit picked on
+     * the ticket; otherwise the worker's visit that covers the time at the gate, belongs to the ticket's
+     * shift or overlaps it, nearest to the time at the gate. Empty when there is none: a new visit is right.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Optional<CheckIn> visitToCorrect(Long actorId, Long ticketId) {
+        access.require(actorId, Permissions.CHECKIN_EDIT);
+        var ticket = tickets.getObject().get(actorId, ticketId);
+        if (ticket.getCheckIn() != null) {
+            return java.util.Optional.of(ticket.getCheckIn());
+        }
+        Shift shift = ticket.getShift();
+        OffsetDateTime gate = ticket.getGateTime();
+        if (shift == null && gate == null) {
+            return java.util.Optional.empty();
+        }
+        OffsetDateTime from = shift != null ? shift.getStartAt() : gate;
+        OffsetDateTime to = shift != null ? shift.getEndAt() : gate;
+        if (gate != null) {
+            from = gate.isBefore(from) ? gate : from;
+            to = gate.isAfter(to) ? gate : to;
+        }
+        OffsetDateTime windowFrom = from;
+        OffsetDateTime windowTo = to;
+        OffsetDateTime aim = gate != null ? gate : from;
+        return checkIns.findAllByUserIdOrderByCheckInAtDesc(ticket.getCreatedBy().getId()).stream()
+                .filter(visit -> (shift != null && visit.getShift() != null && visit.getShift().getId().equals(shift.getId()))
+                        || overlaps(visit, windowFrom, windowTo))
+                .min(java.util.Comparator.comparingLong(visit -> distance(visit, aim)));
+    }
+
+    /** Touching counts: a visit ending exactly at the time at the gate is the one to correct. */
+    private static boolean overlaps(CheckIn visit, OffsetDateTime from, OffsetDateTime to) {
+        OffsetDateTime out = visit.getCheckOutAt() == null ? OffsetDateTime.MAX : visit.getCheckOutAt();
+        return !visit.getCheckInAt().isAfter(to) && !out.isBefore(from);
+    }
+
+    /** Seconds from the visit to the moment; 0 when the visit covers it. */
+    private static long distance(CheckIn visit, OffsetDateTime at) {
+        if (at.isBefore(visit.getCheckInAt())) {
+            return java.time.Duration.between(at, visit.getCheckInAt()).toSeconds();
+        }
+        if (visit.getCheckOutAt() != null && at.isAfter(visit.getCheckOutAt())) {
+            return java.time.Duration.between(visit.getCheckOutAt(), at).toSeconds();
+        }
+        return 0;
+    }
+
     /** MSG32: a person can't have two visits at the same time. */
     private void requireNoOverlap(Long userId, Long exceptId, OffsetDateTime in, OffsetDateTime out) {
         boolean clash = checkIns.findAllByUserIdOrderByCheckInAtDesc(userId).stream()

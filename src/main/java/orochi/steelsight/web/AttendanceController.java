@@ -200,7 +200,20 @@ public class AttendanceController extends PageController {
         form.setCheckInAt(siteTime.toLocal(visit.getCheckInAt()));
         form.setCheckOutAt(visit.isAutoClosed() ? null : siteTime.toLocal(visit.getCheckOutAt()));
         form.setVersion(visit.getVersion());
-        form.setTicketId(ticket);
+        if (ticket != null) {
+            // From an attendance-error ticket: the time at the gate the worker gave goes in its place.
+            Ticket asked = tickets.get(user.getUserId(), ticket);
+            form.setTicketId(ticket);
+            if (asked.getGateTime() != null && asked.getDirection() != null) {
+                if (asked.getDirection().name().equals("IN")) {
+                    form.setCheckInAt(siteTime.toLocal(asked.getGateTime()));
+                } else {
+                    form.setCheckOutAt(siteTime.toLocal(asked.getGateTime()));
+                }
+            }
+            form.setNote("Attendance error ticket #" + ticket);
+            model.addAttribute("ticket", asked);
+        }
         model.addAttribute("form", form);
         return showEditForm(user, visit, model);
     }
