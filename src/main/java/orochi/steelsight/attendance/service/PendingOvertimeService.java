@@ -19,8 +19,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 /**
- * Pending overtime (SRS 3.2.15, BR-34, BR-37): time worked after the shift end plus 20 minutes without an
- * overtime shift. Paid at 0% until the Admin adds an OVERTIME shift that covers it within 48 hours; then
+ * Pending overtime (SRS 3.2.15, BR-34, BR-37): time worked after the shift end, when the check-out is more
+ * than 20 minutes late, without an overtime shift. Paid at 0% until the Admin adds an OVERTIME shift that covers it within 48 hours; then
  * cancelled, and it can't be made valid again. The 23:00 job creates it; the hourly job cancels it.
  */
 @Service
@@ -108,23 +108,27 @@ public class PendingOvertimeService {
     }
 
     /**
-     * 23:00 job (BR-34): every visit that ended more than 20 minutes after its REGULAR shift, with no
-     * OVERTIME shift of that person covering the time, gets its pending overtime. Idempotent.
+     * 23:00 job (BR-34, WF 1.2.11 step 1): every visit whose check-out is more than 20 minutes after its
+     * shift end, with no OVERTIME shift of that person covering the time, gets its pending overtime from
+     * the shift end to the check-out (shift end 17:30, check-out 19:05: 17:30-19:05 = 1.58 h). The shift
+     * end is visit_end (V30): the end of a next shift the visit ran on into. Idempotent.
      */
     public int createFromVisits() {
         return jdbc.update("""
                 INSERT INTO pending_overtime (check_in_id, user_id, shift_id, start_at, end_at, expires_at)
-                SELECT c.id, c.user_id, s.id, s.end_at + interval '20 minutes', c.check_out_at,
+                SELECT c.id, c.user_id, s.id, e.end_at, c.check_out_at,
                        LEAST(now() + interval '48 hours',
                              (date_trunc('month', c.check_out_at AT TIME ZONE p.time_zone) + interval '1 month 1 day')
                                  AT TIME ZONE p.time_zone)
-                FROM check_in c JOIN shift s ON s.id = c.shift_id CROSS JOIN safety_policy p
+                FROM check_in c JOIN shift s ON s.id = c.shift_id
+                     CROSS JOIN LATERAL (SELECT visit_end(c.id) AS end_at) e
+                     CROSS JOIN safety_policy p
                 WHERE s.kind = 'REGULAR' AND s.status <> 'CANCELLED'
                   AND c.check_out_at IS NOT NULL AND NOT c.auto_closed AND NOT c.incomplete
-                  AND c.check_out_at > s.end_at + interval '20 minutes'
+                  AND c.check_out_at > e.end_at + interval '20 minutes'
                   AND NOT EXISTS (SELECT 1 FROM shift o WHERE o.user_id = c.user_id AND o.kind = 'OVERTIME'
                                   AND o.status <> 'CANCELLED' AND o.start_at < c.check_out_at
-                                  AND o.end_at > s.end_at + interval '20 minutes')
+                                  AND o.end_at > e.end_at)
                 ON CONFLICT (check_in_id) DO NOTHING""");
     }
 

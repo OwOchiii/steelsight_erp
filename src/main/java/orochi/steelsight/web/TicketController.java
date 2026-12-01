@@ -137,7 +137,7 @@ public class TicketController extends PageController {
         model.addAttribute("ownAsAdmin", own && user.can(Permissions.TICKET_UPDATE_ALL) && ticket.isUnresolved());
         if (canHandle && ticket.isUnresolved()) {
             model.addAttribute("assignees", tickets.listPossibleAssignees(user.getUserId(), id));
-            model.addAttribute("hseToAsk", tickets.listHseToAsk(user.getUserId(), id));
+            model.addAttribute("hseToAsk", tickets.listHseToAsk(user.getUserId(), id));   // empty unless a PPE appeal
         }
         return "tickets/detail";
     }

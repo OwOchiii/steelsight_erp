@@ -123,9 +123,13 @@ class ShiftAttendanceTest {
         assertThat(ShiftAttendance.pendingOvertimeOf(MORNING.end(), at("2026-11-02T11:50"))).isNull();
     }
 
+    /** WF 1.2.11 step 1: a check-out more than 20 minutes late makes the time from the shift end pending overtime. */
     @Test
-    void br34_timeAfterTheEndPlusTwentyMinutesIsPendingOvertime() {
-        assertThat(ShiftAttendance.pendingOvertimeOf(MORNING.end(), at("2026-11-02T12:50"))).isEqualTo(Duration.ofMinutes(60));
+    void br34_aCheckOutMoreThanTwentyMinutesLateIsPendingOvertimeFromTheShiftEnd() {
+        assertThat(ShiftAttendance.pendingOvertimeOf(MORNING.end(), at("2026-11-02T12:50"))).isEqualTo(Duration.ofMinutes(80));
+        // The SRS example: shift end 17:30, check-out 19:05 gives 1.58 h.
+        assertThat(ShiftAttendance.hoursOf(ShiftAttendance.pendingOvertimeOf(at("2026-11-02T17:30"), at("2026-11-02T19:05"))))
+                .isEqualByComparingTo("1.58");
     }
 
     @Test

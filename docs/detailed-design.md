@@ -181,8 +181,10 @@ Diagrams: PPE §5 and RPT §5 show the older warning and danger levels.
 
 Anyone can open a ticket in one of five categories: PPE appeal, attendance error, missing check-out,
 leave request and other (BR-60). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
-ticket they opened. The team leader of the author can read and comment. The Admin can ask an HSE
-Officer for the facts of a shift, who can then read and comment. The author can cancel an open ticket.
+ticket they opened. The team leader of the author can read and comment. For a PPE appeal or an attendance
+error, the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
+officer on duty at that time (the detection time, or the time at the gate) is listed first and already
+chosen. The author can cancel an open ticket.
 The Admin decides: APPROVED or REJECTED, or UPHELD or OVERTURNED for an appeal. Approving an attendance
 error or a missing check-out corrects the visit, and the correction names the ticket.
 
@@ -231,9 +233,7 @@ Render slept runs once on the next tick (CR-12).
 | Job | When | What `SiteJobs` does |
 | --- | --- | --- |
 | hourly | Every hour | Cancels pending overtime past its 48 hours, closes visits open 4 hours after their shift, marks ended shifts COMPLETED |
-| (every minute) | Each tick | Warns the Admins, in the web ERP only, of each visit still open 20 minutes after its shift end (SRS 1.2.10) |
-| day-end | 23:00 | Flags Incomplete attendance and closes stale visits the hourly job missed (BR-35), splits time after the shift end plus 20 minutes into pending overtime (BR-34), sets the day's PENDING_REVIEW violations to OVERDUE (BR-53) |
-| incomplete-notices | 00:00 | Tells each person with a visit flagged Incomplete, in the web ERP and on Zalo, once per visit (SRS 1.2.10) |
+| day-end | 23:00 | Flags Incomplete attendance and closes stale visits (BR-35), turns a check-out more than 20 minutes late into pending overtime from the shift end (BR-34), and tells each person with a flagged visit once, sets the day's PENDING_REVIEW violations to OVERDUE (BR-53) |
 | morning | 07:00 | Tells the Admins how many violations are overdue and how much overtime is pending, and each team leader their team's pending overtime |
 | old-tickets | 08:00 | Tells the Admins how many tickets have been open too long |
 | weekly-schedule | Saturday 18:00 | Sends next week's schedule to everyone (BR-18) |

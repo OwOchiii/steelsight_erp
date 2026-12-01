@@ -393,27 +393,40 @@ public class TicketService {
                 .toList();
     }
 
+    /** An HSE Officer the Admin may ask, and why they come first. */
+    public record HseChoice(AppUser officer, boolean onDuty, boolean confirmed) {
+    }
+
     /**
-     * The HSE Officers the Admin may ask for the facts. For a PPE appeal the officer who confirmed the
-     * violation and the officers on duty at that time come first (SRS 3.2.22 #4).
+     * The HSE Officers the Admin may ask for the facts of a PPE appeal or an attendance error (SRS 3.2.22 #4,
+     * UC "For appeals and attendance errors the Admin asks the HSE Officer of that shift"). Those on duty at
+     * that time come first (the detection time of the violation, or the time at the gate), then the officer
+     * who confirmed the violation. Other tickets ask nobody.
      */
     @Transactional(readOnly = true)
-    public List<AppUser> listHseToAsk(Long actorId, Long ticketId) {
+    public List<HseChoice> listHseToAsk(Long actorId, Long ticketId) {
         access.requireCanUpdateTicket(actorId, ticketId);
         Ticket ticket = tickets.require(ticketId);
+        if (!asksHse(ticket)) {
+            return List.of();
+        }
         OffsetDateTime at = ticket.getViolation() != null ? ticket.getViolation().getDetectedAt()
+                : ticket.getGateTime() != null ? ticket.getGateTime()
                 : ticket.getShift() != null ? ticket.getShift().getStartAt() : ticket.getCreatedAt();
         Long reviewer = ticket.getViolation() != null && ticket.getViolation().getReviewedBy() != null
                 ? ticket.getViolation().getReviewedBy().getId() : null;
-        List<Long> ids = jdbc.queryForList("""
-                SELECT u.id FROM app_user u JOIN role r ON r.id = u.role_id
+        List<Object[]> rows = jdbc.query("""
+                SELECT u.id,
+                       EXISTS (SELECT 1 FROM shift s WHERE s.user_id = u.id AND s.status <> 'CANCELLED'
+                               AND ? >= s.start_at AND ? < s.end_at) AS on_duty,
+                       u.id = ? AS confirmed
+                FROM app_user u JOIN role r ON r.id = u.role_id
                 WHERE r.role_name = 'HSE_OFFICER' AND u.is_active AND u.deleted_at IS NULL
-                ORDER BY (u.id = ?) DESC,
-                         EXISTS (SELECT 1 FROM shift s WHERE s.user_id = u.id AND s.status <> 'CANCELLED'
-                                 AND ? >= s.start_at AND ? < s.end_at) DESC,
-                         u.full_name, u.id""", Long.class, reviewer, at, at);
-        List<AppUser> found = users.findAllById(ids);
-        return ids.stream().map(id -> found.stream().filter(u -> u.getId().equals(id)).findFirst().orElseThrow()).toList();
+                ORDER BY on_duty DESC, confirmed DESC NULLS LAST, u.full_name, u.id""",
+                (row, n) -> new Object[]{row.getLong(1), row.getBoolean(2), row.getBoolean(3)}, at, at, reviewer);
+        java.util.Map<Long, AppUser> found = users.findAllById(rows.stream().map(row -> (Long) row[0]).toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(AppUser::getId, u -> u));
+        return rows.stream().map(row -> new HseChoice(found.get((Long) row[0]), (Boolean) row[1], (Boolean) row[2])).toList();
     }
 
     @Transactional(readOnly = true)
@@ -446,7 +459,8 @@ public class TicketService {
     public void askHse(Long actorId, Long ticketId, Long officerId) {
         access.requireCanUpdateTicket(actorId, ticketId);
         Ticket ticket = open(ticketId);
-        boolean isHse = officerId != null && listHseToAsk(actorId, ticketId).stream().anyMatch(u -> u.getId().equals(officerId));
+        requireHseFacts(ticket);
+        boolean isHse = officerId != null && listHseToAsk(actorId, ticketId).stream().anyMatch(c -> c.officer().getId().equals(officerId));
         if (!isHse) {
             throw new BusinessRuleException("Choose an HSE Officer");
         }
@@ -460,6 +474,7 @@ public class TicketService {
     public Ticket saveHseFacts(Long actorId, Long ticketId, String facts) {
         access.requireCanUpdateTicket(actorId, ticketId);
         Ticket ticket = open(ticketId);
+        requireHseFacts(ticket);
         ticket.setHseFacts(Text.sized("The HSE facts", facts, 10, 1000));
         return tickets.saveAndFlush(ticket);
     }
@@ -642,6 +657,17 @@ public class TicketService {
         params.put("subject", ticket.getSubject());
         params.put("outcome", ticket.getOutcome() == null ? "RESOLVED" : ticket.getOutcome().name());
         notifications.notify(ticket.getCreatedBy().getId(), NotificationKind.TICKET_DECIDED, params, link(ticket));
+    }
+
+    /** SRS (5): the HSE Officer of that shift gives the facts of a PPE appeal or an attendance error. */
+    private static boolean asksHse(Ticket ticket) {
+        return ticket.isAppeal() || ticket.getCategory().is(CategoryCode.ATTENDANCE_ERROR);
+    }
+
+    private static void requireHseFacts(Ticket ticket) {
+        if (!asksHse(ticket)) {
+            throw new BusinessRuleException("Only a PPE appeal or an attendance error asks an HSE Officer for the facts");
+        }
     }
 
     private void requireFacts(Ticket ticket) {

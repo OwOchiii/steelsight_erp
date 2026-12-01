@@ -353,7 +353,6 @@ erDiagram
         boolean incomplete
         timestamptz incomplete_at
         timestamptz incomplete_notified_at
-        timestamptz open_warned_at
         uuid event_id UK
         bigint version
         timestamptz created_at
@@ -433,12 +432,11 @@ the person still open from an earlier day.
 | 13 | auto_closed | boolean | 1 byte |  | No | No | True when the system closed the visit because nobody checked out; its check_out_at is only the moment of closing and is never paid (BR-35). Defaults to false |
 | 14 | incomplete | boolean | 1 byte |  | No | No | True for Incomplete attendance: no check-out 20 minutes after the shift end (BR-35). Defaults to false |
 | 15 | incomplete_at | timestamptz | 8 bytes |  | Yes | No | When the visit was flagged Incomplete; set exactly when incomplete is true |
-| 16 | incomplete_notified_at | timestamptz | 8 bytes |  | Yes | No | When the person was told of the Incomplete visit by the 00:00 job; each visit is told once (SRS 1.2.10) |
-| 17 | open_warned_at | timestamptz | 8 bytes |  | Yes | No | When the Admins were warned, in the web ERP only, that the visit was still open 20 minutes after its shift end; each visit is warned once (SRS 1.2.10) |
-| 18 | event_id | uuid | 16 bytes |  | Yes | Yes | Outbox event ID from the detection app; makes retries safe (BR-74) |
-| 19 | version | bigint | 8 bytes |  | No | No | Optimistic lock, so a stale correction fails; a trigger also counts changes made with plain SQL. Defaults to 0 |
-| 20 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
-| 21 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
+| 16 | incomplete_notified_at | timestamptz | 8 bytes |  | Yes | No | When the 23:00 job told the person of the Incomplete visit; each visit is told once (SRS 1.2.10) |
+| 17 | event_id | uuid | 16 bytes |  | Yes | Yes | Outbox event ID from the detection app; makes retries safe (BR-74) |
+| 18 | version | bigint | 8 bytes |  | No | No | Optimistic lock, so a stale correction fails; a trigger also counts changes made with plain SQL. Defaults to 0 |
+| 19 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
+| 20 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
 
 #### 2.3.3 check_in_correction
 
@@ -462,7 +460,7 @@ What one hand correction of a visit changed (BR-39). Rows are only ever added.
 
 #### 2.3.4 pending_overtime
 
-Time worked after the shift end plus 20 minutes without an overtime shift (BR-34). It is paid at 0%
+Time worked after the shift end, when the check-out is more than 20 minutes late, without an overtime shift (BR-34, WF 1.2.11). It is paid at 0%
 until the Admin adds an OVERTIME shift that covers it; it is cancelled after 48 hours or on the 2nd of
 the next month, whichever is first (BR-37).
 
@@ -472,7 +470,7 @@ the next month, whichever is first (BR-37).
 | 2 | check_in_id | bigint | 8 bytes | FK → check_in(id) | No | Yes | The visit that ran over; one row per visit |
 | 3 | user_id | bigint | 8 bytes | FK → app_user(id) | No | No | The person |
 | 4 | shift_id | bigint | 8 bytes | FK → shift(id) | No | No | The shift that was overrun |
-| 5 | start_at | timestamptz | 8 bytes |  | No | No | Start of the extra time: the shift end plus 20 minutes |
+| 5 | start_at | timestamptz | 8 bytes |  | No | No | Start of the extra time: the shift end (`visit_end`, so the end of an overtime shift the visit ran on into) |
 | 6 | end_at | timestamptz | 8 bytes |  | No | No | End of the extra time: the check-out; after start_at |
 | 7 | status | text | Variable |  | No | No | PENDING (default), VALID or CANCELLED |
 | 8 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
@@ -621,8 +619,8 @@ a later change can't alter it (BR-58, BR-70). An open month is worked out live b
 
 Every ticket goes to the Admin (BR-61): each category's handler role is ADMIN, and an Admin can't
 handle a ticket they opened. The team leader of the person who opened a ticket can read it and comment,
-but not decide it. The Admin can ask an HSE Officer for the facts of a shift, who can then read and
-comment on that ticket (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
+but not decide it. For a PPE appeal or an attendance error, the Admin can ask the HSE Officer of that
+shift for the facts, who can then read and comment on that ticket (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
 decides the appeal in the same transaction.
 
 ```mermaid
@@ -810,7 +808,7 @@ One notice to one person.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | id | bigint | 8 bytes | PK | No | Yes | Generated notification ID |
 | 2 | user_id | bigint | 8 bytes | FK → app_user(id) | No | No | Who it's for |
-| 3 | kind | text | Variable |  | No | No | Upper-case name of the notice, such as CHECK_IN, CHECK_OUT, VIOLATION_ALERT, VIOLATION_CONFIRMED, APPEAL_DECIDED, SHIFT_CHANGED, TICKET_DECIDED, INCOMPLETE_ATTENDANCE or OPEN_VISIT (see `NotificationKind`); OPEN_VISIT is never sent on Zalo |
+| 3 | kind | text | Variable |  | No | No | Upper-case name of the notice, such as CHECK_IN, CHECK_OUT, VIOLATION_ALERT, VIOLATION_CONFIRMED, APPEAL_DECIDED, SHIFT_CHANGED, TICKET_DECIDED or INCOMPLETE_ATTENDANCE (see `NotificationKind`) |
 | 4 | params | jsonb | Variable |  | No | No | The values the text needs, such as the time and the shift; defaults to {} |
 | 5 | link | text | Variable |  | Yes | No | The page the notice opens |
 | 6 | read_at | timestamptz | 8 bytes |  | Yes | No | When the reader marked it as read; empty means unread |
@@ -931,7 +929,8 @@ asleep on Render's free tier.
 | --- | --- | --- | --- |
 | 1 | `safety_scores(at)` | Function | Score, bonus level and counted violations of each scored employee for the month of `at`: live for an open month, the frozen `monthly_score` rows for a locked one |
 | 2 | `safety_time_slots(from, to)` | Function | Ranks shift time slots by violations per 100 worker-hours for the HSE view |
-| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after its shift end and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app and the 23:00 job |
+| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app, the hourly job and the 23:00 job |
+| 3a | `visit_end(check_in_id)` | Function | The visit's shift end, or the end of an OVERTIME shift of the same person that starts within 4 hours of it (chained). Only overtime extends a visit: a worker has one regular shift a day (V30) |
 | 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the ERP, such as whether a user may read or update a ticket |
 | 5 | `zone_next_code(kind)` | Function | The first free zone code of a kind (V26) |
 | 6 | `shift_label(shift)` | Function | A shift written as "T3 24/11 08:00–17:00" for check-in and check-out notices |

@@ -26,6 +26,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -352,10 +353,10 @@ class SrsTicketRulesTest extends PageTestSupport {
                 Integer.class, hse)).isZero();
     }
 
-    /** SRS 3.2.22 #4: an HSE Officer the Admin asks may read and comment; another may not. */
+    /** SRS 3.2.22 #4: an HSE Officer the Admin asks about a PPE appeal may read and comment; another may not. */
     @Test
     void anAskedHseOfficerReadsAndComments() throws Exception {
-        Long ticket = tickets.create(worker, NewTicket.other(category("Other"), "Wrong record", "My check-in on Monday is wrong")).getId();
+        Long ticket = tickets.openDispute(worker, violation(worker, camera, "NO_VEST"), null, "I wore my vest the whole time").getId();
 
         mvc.perform(get("/tickets/" + ticket).with(as(hse))).andExpect(status().isForbidden());
         mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", hse.toString()).with(as(admin)).with(csrf()))
@@ -367,6 +368,55 @@ class SrsTicketRulesTest extends PageTestSupport {
         mvc.perform(get("/tickets/" + ticket).with(as(otherHse))).andExpect(status().isForbidden());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'ASKED_FOR_FACTS'", Integer.class, hse))
                 .isEqualTo(1);
+    }
+
+    /** SRS (5): only a PPE appeal or an attendance error asks an HSE Officer; a missing check-out doesn't. */
+    @Test
+    void aMissingCheckOutTicketHasNoAskHseAndNoHseFacts() throws Exception {
+        Long shift = pastShift(worker, 1);
+        Long ticket = tickets.create(worker, explanation(visit(worker, shift, true))).getId();
+
+        mvc.perform(get("/tickets/" + ticket).with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Ask an HSE Officer"))))
+                .andExpect(content().string(not(containsString("name=\"hseFacts\""))));
+        mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", hse.toString()).with(as(admin)).with(csrf()))
+                .andExpect(flash().attribute("error", "Only a PPE appeal or an attendance error asks an HSE Officer for the facts"));
+        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(admin)).with(csrf()))
+                .andExpect(flash().attribute("error", "Only a PPE appeal or an attendance error asks an HSE Officer for the facts"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_participant WHERE ticket_id = ?", Integer.class, ticket)).isZero();
+    }
+
+    /** SRS 3.2.22 #4: the HSE Officer on duty when the violation was detected comes first and is chosen already. */
+    @Test
+    void theHseOfficerOnDutyAtTheViolationIsSuggestedFirst() throws Exception {
+        jdbc.update("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() - interval '1 hour', now() + interval '1 hour', ?)""", otherHse, zone, admin);
+        Long ticket = tickets.openDispute(worker, violation(worker, camera, "NO_VEST"), null, "I wore my vest the whole time").getId();
+        String onDuty = textColumn("SELECT full_name FROM app_user WHERE id = ?", otherHse);
+
+        assertThat(tickets.listHseToAsk(admin, ticket).get(0).officer().getId()).isEqualTo(otherHse);
+        mvc.perform(get("/tickets/" + ticket).with(as(admin)))
+                .andExpect(content().string(containsString("selected=\"selected\">" + onDuty + " (on duty at that time)")));
+    }
+
+    /** SRS 1.2.9: for an attendance error, the HSE Officer on duty at the time at the gate comes first. */
+    @Test
+    void anAttendanceErrorSuggestsTheHseOfficerOnDutyAtTheGateTime() throws Exception {
+        Long shift = pastShift(worker, 1);   // the gate time is the shift start, 5 hours ago
+        jdbc.update("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() - interval '6 hours', now() - interval '4 hours', ?)""", otherHse, zone, admin);
+        Long ticket = tickets.create(worker, attendanceError(shift, "gate.jpg")).getId();
+        String onDuty = textColumn("SELECT full_name FROM app_user WHERE id = ?", otherHse);
+
+        assertThat(tickets.listHseToAsk(admin, ticket).get(0).onDuty()).isTrue();
+        mvc.perform(get("/tickets/" + ticket).with(as(admin)))
+                .andExpect(content().string(containsString("Ask an HSE Officer")))
+                .andExpect(content().string(containsString("selected=\"selected\">" + onDuty + " (on duty at that time)")));
+        mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", otherHse.toString()).with(as(admin)).with(csrf()))
+                .andExpect(flash().attribute("success", "The HSE Officer was asked to comment."));
     }
 
     /** BR-62: the creator is told of the decision with the note. */

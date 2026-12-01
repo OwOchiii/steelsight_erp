@@ -22,7 +22,8 @@ import java.util.function.Function;
  *   <li>BR-32: a check-out before the end without approved leave is early leave, paid to the check-out.</li>
  *   <li>BR-33: paid hours = overlap of the visits with the shift after those rules, minus approved leave,
  *       2 decimals. A visit under 10 minutes is ignored; a shift that ended with no visit is Absent.</li>
- *   <li>BR-34: time after the end adds nothing; pending overtime is kept separately.</li>
+ *   <li>BR-34: time after the end adds nothing to the shift; pending overtime (from the shift end, when the
+ *   check-out is more than 20 minutes late) is kept separately.</li>
  *   <li>BR-35, BR-36: an Incomplete visit counts 0 hours until explained; when the explanation period
  *       ends it counts half the shift if the company setting says so, otherwise 0 and To review.</li>
  *   <li>BR-38: an OVERTIME shift's hours are valid overtime = overlap of the visits with it.</li>
@@ -210,10 +211,12 @@ public final class ShiftAttendance {
                 || Duration.between(visit.in(), visit.out()).compareTo(MINIMUM_VISIT) >= 0;
     }
 
-    /** BR-34: the part of a visit after the shift end plus 20 minutes, or null. */
+    /**
+     * BR-34, WF 1.2.11 step 1: with a check-out more than 20 minutes after the shift end, the time from the
+     * shift end to the check-out; otherwise null.
+     */
     public static Duration pendingOvertimeOf(OffsetDateTime shiftEnd, OffsetDateTime checkOut) {
-        OffsetDateTime from = shiftEnd.plus(BUFFER);
-        return checkOut != null && checkOut.isAfter(from) ? Duration.between(from, checkOut) : null;
+        return checkOut != null && checkOut.isAfter(shiftEnd.plus(BUFFER)) ? Duration.between(shiftEnd, checkOut) : null;
     }
 
     public static BigDecimal hoursOf(Duration duration) {
