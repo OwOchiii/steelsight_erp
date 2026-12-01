@@ -335,6 +335,10 @@ public class UserService {
             throw new BusinessRuleException("You cannot deactivate your own account");
         }
         AppUser user = users.require(userId);
+        // One Admin account (V31): an Admin account that was retired stays off until it has another role.
+        if (active && !user.isActive() && ADMIN_ROLE.equals(user.getRole().getRoleName())) {
+            throw new BusinessRuleException("An Admin account can't be activated again; give it another role first");
+        }
         user.setActive(active);
         return user;
     }

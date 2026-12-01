@@ -57,6 +57,20 @@ class OneAdminAccountTest extends PageTestSupport {
     }
 
     @Test
+    void aRetiredAdminCantBeActivatedUntilItHasAnotherRole() {
+        Long retired = userWithRole("OA-OLD", "Retired Admin", "ADMIN");
+        jdbc.update("UPDATE app_user SET is_active = false WHERE id = ?", retired);
+
+        assertThatThrownBy(() -> userService.setActive(admin, retired, true))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("An Admin account can't be activated again; give it another role first");
+
+        userService.changeRole(admin, retired, "WORKER");
+        assertThat(userService.setActive(admin, retired, true).isActive()).isTrue();
+        assertThat(userService.setActive(admin, retired, false).isActive()).isFalse();
+    }
+
+    @Test
     void anAccountCantBeMadeAnAdmin() {
         assertThatThrownBy(() -> userService.changeRole(admin, worker, "ADMIN"))
                 .isInstanceOf(BusinessRuleException.class).hasMessage(MESSAGE);

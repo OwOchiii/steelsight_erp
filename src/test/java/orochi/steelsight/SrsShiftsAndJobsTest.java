@@ -1,5 +1,6 @@
 package orochi.steelsight;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -198,6 +199,23 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
                 Boolean.class, worker)).isTrue();
     }
 
+    /** V34: an overtime shift that starts after the check-out doesn't stretch the visit and hide its overtime. */
+    @Test
+    void br34_anOvertimeShiftAfterTheCheckOutDoesNotHideThePendingOvertime() {
+        Long shift = pastShift(6, 4);
+        visit(shift, "now() - interval '6 hours'", "now() - interval '2 hours 30 minutes'");   // 90 minutes after the end
+        jdbc.update("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, kind, reason, created_by)
+                VALUES (?, ?, now() - interval '2 hours', now() - interval '1 hour', 'OVERTIME', 'Evening concrete pour', ?)""",
+                worker, zone, admin);
+
+        jobs.dayEnd(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("""
+                SELECT round(extract(epoch FROM end_at - start_at) / 60) FROM pending_overtime WHERE user_id = ?""", Integer.class, worker))
+                .isEqualTo(90);
+    }
+
     @Test
     void br34_aCheckOutWithinTwentyMinutesIsNotOvertime() {
         Long shift = pastShift(5, 2);
@@ -324,6 +342,10 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
     /** BR-35: the home roster shows "No check-out" next to the status once the visit is flagged Incomplete. */
     @Test
     void theHomeRosterFlagsAVisitWithNoCheckOut() throws Exception {
+        // The shift must lie inside today's roster, and the database decides "20 minutes after the end" with
+        // its own clock, so in the first hour of the site day no such shift exists yet.
+        Assumptions.assumeTrue(LocalDateTime.now(VN).toLocalTime().isAfter(java.time.LocalTime.of(1, 0)),
+                "needs a shift that started and ended today");
         Long shift = jdbc.queryForObject("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
                 VALUES (?, ?, now() - interval '55 minutes', now() - interval '25 minutes', ?) RETURNING id""",

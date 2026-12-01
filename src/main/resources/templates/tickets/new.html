@@ -21,7 +21,7 @@
 
         <fieldset class="divider" data-for="ATTENDANCE_ERROR LEAVE">
             <label for="shiftId" th:text="#{tickets.dayAndShift}">Day and shift</label>
-            <select id="shiftId" th:field="*{shiftId}">
+            <select id="shiftId" th:field="*{shiftId}" th:data-site-zone="${@siteTime.zoneId().id}">
                 <option value="" th:text="#{tickets.chooseShift}">Choose the shift</option>
                 <option th:each="shift : ${shifts}" th:value="${shift.id}"
                         th:data-starts-at="${shift.startAt}" th:data-start="${@display.time(shift.startAt)}"

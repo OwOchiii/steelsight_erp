@@ -80,15 +80,20 @@ document.addEventListener('change', function (event) {
     }
     var now = new Date();
     var upcoming = now < new Date(shift.getAttribute('data-starts-at'));
-    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    from.value = upcoming ? shift.getAttribute('data-start') : pad(now.getHours()) + ':' + pad(now.getMinutes());
+    // "Now" on the site's clock, not the browser's: the shift times are site times
+    var siteNow = new Intl.DateTimeFormat('en-GB', { timeZone: select.getAttribute('data-site-zone') || undefined,
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+    from.value = upcoming ? shift.getAttribute('data-start') : siteNow;
     to.value = shift.getAttribute('data-end');
 });
 
 // Face photo from a webcam (fragments/face-capture.html). The shot goes into the form's own file input, so
 // the form posts it exactly like an uploaded file and the server checks it the same way. One camera at a time.
 var faceCapture = (function () {
-    var live = null; // { root, stream }
+    var live = null;   // { root, stream }
+    var request = 0;   // the camera request that may still attach; stop() and each start() move it on
+    var session = 0;   // the capture that may still finish; a new start or mode change moves it on
+    var MAX_BYTES = 5242880;
 
     function parts(root) {
         return {
@@ -112,6 +117,7 @@ var faceCapture = (function () {
     }
 
     function stop() {
+        request++;
         if (!live) {
             return;
         }
@@ -146,6 +152,8 @@ var faceCapture = (function () {
 
     function start(root, deviceId) {
         stop();
+        session++;
+        var mine = ++request;
         var p = parts(root);
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             say(root, 'insecure', null, true);
@@ -157,7 +165,7 @@ var faceCapture = (function () {
             video.deviceId = { exact: deviceId };
         }
         navigator.mediaDevices.getUserMedia({ video: video, audio: false }).then(function (stream) {
-            if (root.getAttribute('data-mode') !== 'webcam' || !document.contains(root)) {
+            if (mine !== request || root.getAttribute('data-mode') !== 'webcam' || !document.contains(root)) {
                 stream.getTracks().forEach(function (track) { track.stop(); });
                 return;
             }
@@ -181,7 +189,11 @@ var faceCapture = (function () {
                 });
                 p.select.disabled = cameras.length < 2;
             });
-        }).catch(function (error) { failed(root, error, deviceId); });
+        }).catch(function (error) {
+            if (mine === request) {
+                failed(root, error, deviceId);
+            }
+        });
     }
 
     function capture(root) {
@@ -198,7 +210,15 @@ var faceCapture = (function () {
         p.shot.width = w;
         p.shot.height = h;
         p.shot.getContext('2d').drawImage(p.video, 0, 0, w, h);
+        var mine = session;
         p.shot.toBlob(function (blob) {
+            if (mine !== session || root.getAttribute('data-mode') !== 'webcam' || !document.contains(root)) {
+                return; // the person switched mode, camera or page meanwhile
+            }
+            if (blob && blob.size > MAX_BYTES) {
+                say(root, 'large', null, true);
+                return;
+            }
             if (!blob) {
                 say(root, 'failed', null, true);
                 return;
@@ -220,6 +240,7 @@ var faceCapture = (function () {
     function choose(root, mode) {
         var p = parts(root);
         root.setAttribute('data-mode', mode);
+        session++;
         root.querySelectorAll('[data-source]').forEach(function (button) {
             button.setAttribute('aria-pressed', String(button.getAttribute('data-source') === mode));
         });
