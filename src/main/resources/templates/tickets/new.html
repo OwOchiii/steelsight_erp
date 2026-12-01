@@ -24,6 +24,8 @@
             <select id="shiftId" th:field="*{shiftId}">
                 <option value="" th:text="#{tickets.chooseShift}">Choose the shift</option>
                 <option th:each="shift : ${shifts}" th:value="${shift.id}"
+                        th:data-starts-at="${shift.startAt}" th:data-start="${@display.time(shift.startAt)}"
+                        th:data-end="${@display.time(shift.endAt)}"
                         th:text="|${@display.dateTime(shift.startAt)} - ${@display.time(shift.endAt)} · ${shift.zone.name}|">Shift</option>
             </select>
             <p class="hint" th:text="#{tickets.shiftHint}">For an attendance error, within 2 days after the shift; for leave, before the shift ends.</p>

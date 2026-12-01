@@ -185,7 +185,7 @@ class SrsWorkflowTest extends PageTestSupport {
         String from = "09:30";
         String to = "11:30";
 
-        mvc.perform(post("/tickets").param("categoryId", category("Leave request").toString()).param("shiftId", shift.toString())
+        mvc.perform(post("/tickets").param("categoryId", category("Time off request").toString()).param("shiftId", shift.toString())
                         .param("leaveType", "PAID").param("leaveFrom", from).param("leaveTo", to)
                         .param("subject", "Leave on Friday").param("description", "Family wedding in the afternoon")
                         .with(as(worker)).with(csrf()))

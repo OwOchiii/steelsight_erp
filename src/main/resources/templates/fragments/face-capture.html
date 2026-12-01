@@ -1,0 +1,42 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  A face photo field: upload a file, or take the photo with a webcam. The webcam shot is put into the same
+  file input, so the form posts exactly as an upload does and the server checks it the same way (BR-09).
+  app.js drives it through the data- attributes.
+-->
+<div th:fragment="picker(inputId, label)" class="grow face-capture" data-face-capture
+     th:data-msg-denied="#{webcam.denied}" th:data-msg-missing="#{webcam.missing}"
+     th:data-msg-insecure="#{webcam.insecure}" th:data-msg-failed="#{webcam.failed}"
+     th:data-msg-small="#{webcam.tooSmall}" th:data-msg-take-first="#{webcam.takeFirst}"
+     th:data-msg-taken="#{webcam.taken}" th:data-msg-camera="#{webcam.cameraN}">
+    <div class="segmented" role="group" th:aria-label="#{webcam.source}">
+        <button type="button" data-source="file" aria-pressed="true" th:text="#{webcam.useFile}">Upload a file</button>
+        <button type="button" data-source="webcam" aria-pressed="false" th:text="#{webcam.useWebcam}">Use a webcam</button>
+    </div>
+    <div data-pane="file">
+        <label th:for="${inputId}" th:text="${label}">Upload a photo</label>
+        <input th:id="${inputId}" name="photo" type="file" accept="image/jpeg,image/png" data-max-bytes="5242880"
+               th:data-too-large="#{photo.tooLarge}" required>
+    </div>
+    <div data-pane="webcam" hidden>
+        <label th:for="${inputId} + '-camera'" th:text="#{webcam.camera}">Camera</label>
+        <select th:id="${inputId} + '-camera'" data-camera disabled>
+            <option value="" th:text="#{webcam.starting}">Starting the camera…</option>
+        </select>
+        <div class="webcam-stage">
+            <video data-video playsinline muted></video>
+            <canvas data-shot hidden role="img" th:aria-label="#{webcam.shotAlt}"></canvas>
+            <span class="webcam-guide" aria-hidden="true"></span>
+        </div>
+        <p class="hint" th:text="#{webcam.guideHint}">Face inside the outline, evenly lit, nothing covering it. Use the whole picture; don't crop it.</p>
+        <div class="webcam-actions">
+            <button type="button" class="btn secondary" data-capture disabled th:text="#{webcam.take}">Take photo</button>
+            <button type="button" class="btn secondary" data-retake hidden th:text="#{webcam.retake}">Retake</button>
+        </div>
+        <p class="hint webcam-status" data-status role="status" aria-live="polite"></p>
+    </div>
+</div>
+</body>
+</html>

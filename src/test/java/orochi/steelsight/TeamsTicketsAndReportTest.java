@@ -116,7 +116,7 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
 
     @Test
     void everyTicketGoesToTheAdminIncludingSafetyConcerns() throws Exception {
-        Long leave = ticket(category("Leave request"), worker, "Day off on Friday");
+        Long leave = ticket(category("Time off request"), worker, "Day off on Friday");
         Long boots = ticket(category("Equipment request"), worker, "New boots");
         ticket(category("Safety concern"), worker, "Loose guard rail");
 

@@ -292,7 +292,7 @@ class SrsTicketRulesTest extends PageTestSupport {
         OffsetDateTime start = time(shift, "start_at");
 
         assertThatThrownBy(() -> tickets.create(worker, leave(shift, start, start.plusHours(1))))
-                .isInstanceOf(BusinessRuleException.class).hasMessage("A leave request must be sent before the shift ends.");
+                .isInstanceOf(BusinessRuleException.class).hasMessage("A time off request must be sent before the shift ends.");
     }
 
     /** BR-68, BR-32: approved leave is leave, not early leave. */
@@ -313,6 +313,37 @@ class SrsTicketRulesTest extends PageTestSupport {
 
         assertThat(result.flags()).contains(ShiftAttendance.Flag.PAID_LEAVE).doesNotContain(ShiftAttendance.Flag.EARLY);
         assertThat(result.paidLeaveHours()).isEqualByComparingTo("1.00");
+    }
+
+    /** The face scanner lets a person check out early only with an open or approved time off request. */
+    @Test
+    void theDetectionRoleSeesWhichShiftsHaveATimeOffRequest() {
+        Long open = futureShift(worker);
+        Long approved = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() + interval '6 hours', now() + interval '10 hours', ?) RETURNING id""", Long.class, worker, zone, admin);
+        Long rejected = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() + interval '11 hours', now() + interval '15 hours', ?) RETURNING id""", Long.class, worker, zone, admin);
+        Long none = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() + interval '16 hours', now() + interval '20 hours', ?) RETURNING id""", Long.class, worker, zone, admin);
+        tickets.create(worker, leave(open, time(open, "start_at"), time(open, "end_at")));
+        tickets.decide(admin, tickets.create(worker, leave(approved, time(approved, "start_at"), time(approved, "end_at"))).getId(),
+                TicketOutcome.APPROVED, NOTE);
+        tickets.decide(admin, tickets.create(worker, leave(rejected, time(rejected, "start_at"), time(rejected, "end_at"))).getId(),
+                TicketOutcome.REJECTED, NOTE);
+
+        jdbc.execute("SET LOCAL ROLE steelsight_detection");
+        try {
+            assertThat(jdbc.queryForList("SELECT time_off_shift_ids(?)", Long.class, worker))
+                    .containsExactlyInAnyOrder(open, approved).doesNotContain(rejected, none);
+            assertThat(jdbc.queryForList("SELECT time_off_shift_ids()", Long.class)).contains(open, approved);
+            assertThat(jdbc.queryForObject("SELECT has_table_privilege('ticket', 'SELECT')", Boolean.class))
+                    .as("the scanner still reads no ticket").isFalse();
+        } finally {
+            jdbc.execute("RESET ROLE");
+        }
     }
 
     @Test
@@ -454,7 +485,7 @@ class SrsTicketRulesTest extends PageTestSupport {
     }
 
     private NewTicket leave(Long shift, OffsetDateTime from, OffsetDateTime to) {
-        return new NewTicket(category("Leave request"), "Leave on Friday", "Family wedding in the afternoon",
+        return new NewTicket(category("Time off request"), "Leave on Friday", "Family wedding in the afternoon",
                 null, shift, null, null, null, LeaveType.PAID, from, to);
     }
 

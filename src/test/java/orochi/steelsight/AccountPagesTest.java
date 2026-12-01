@@ -111,7 +111,10 @@ class AccountPagesTest extends PageTestSupport {
         assertThat(textColumn("SELECT status FROM face_embedding WHERE user_id = ?", created)).isEqualTo("PENDING");
         mvc.perform(get("/team/" + created + "/edit").with(as(admin)))
                 .andExpect(content().string(containsString("Waiting for enrolment")))
-                .andExpect(content().string(containsString("/team/" + created + "/face")));
+                .andExpect(content().string(containsString("/team/" + created + "/face")))
+                .andExpect(content().string(containsString("Use a webcam")))
+                .andExpect(content().string(containsString("id=\"photo-camera\"")))
+                .andExpect(content().string(containsString("id=\"photo-left-camera\"")));
         mvc.perform(get("/team/" + created + "/face").with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "image/jpeg"))

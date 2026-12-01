@@ -183,7 +183,7 @@ class PagesIntegrationTest extends PageTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(">Attendance error<")))
                 .andExpect(content().string(containsString(">Missing check-out<")))
-                .andExpect(content().string(containsString(">Leave request<")))
+                .andExpect(content().string(containsString(">Time off request<")))
                 .andExpect(content().string(containsString(">Other<")))
                 .andExpect(content().string(not(containsString(">Safety concern<"))))
                 .andExpect(content().string(not(containsString(">PPE appeal<"))));

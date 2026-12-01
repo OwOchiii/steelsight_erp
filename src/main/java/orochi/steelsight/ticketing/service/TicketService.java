@@ -178,15 +178,15 @@ public class TicketService {
     private void leave(Long actorId, Ticket ticket, NewTicket details) {
         Shift shift = ownShift(actorId, details.shiftId());
         if (details.leaveType() == null) {
-            throw new BusinessRuleException("Choose paid or unpaid leave");
+            throw new BusinessRuleException("Choose paid or unpaid time off");
         }
         if (!OffsetDateTime.now().isBefore(shift.getEndAt())) {
-            throw new BusinessRuleException("A leave request must be sent before the shift ends.");
+            throw new BusinessRuleException("A time off request must be sent before the shift ends.");
         }
         OffsetDateTime from = details.leaveFrom();
         OffsetDateTime to = details.leaveTo();
         if (from == null || to == null || !to.isAfter(from) || from.isBefore(shift.getStartAt()) || to.isAfter(shift.getEndAt())) {
-            throw new BusinessRuleException("The leave must be inside the shift and the end must be after the start.");
+            throw new BusinessRuleException("The time off must be inside the shift and the end must be after the start.");
         }
         ticket.setShift(shift);
         ticket.setLeaveType(details.leaveType());

@@ -52,10 +52,7 @@
                 </div>
             </div>
             <form class="setting" method="post" enctype="multipart/form-data" th:action="@{/team/{id}/face(id=${member.id})}">
-                <div class="grow">
-                    <label for="photo" th:text="${member.faceFilePath == null} ? #{team.uploadPhoto} : #{team.replacePhoto}">Upload photo</label>
-                    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png" data-max-bytes="5242880" th:data-too-large="#{photo.tooLarge}" required>
-                </div>
+                <div th:replace="~{fragments/face-capture :: picker('photo', ${member.faceFilePath == null} ? #{team.uploadPhoto} : #{team.replacePhoto})}"></div>
                 <button type="submit" class="btn secondary" th:text="#{team.savePhoto}">Save photo</button>
             </form>
             <p class="hint" th:text="#{team.facePhotoHint}">A clear photo of their face, looking at the camera. Used for check-in at the gate. JPEG, PNG or WebP, up to 5 MB.</p>
@@ -87,10 +84,7 @@
                     </div>
                     <form class="setting" method="post" enctype="multipart/form-data"
                           th:action="@{/team/{id}/face/{pose}(id=${member.id}, pose=${slug})}">
-                        <div class="grow">
-                            <label th:for="'photo-' + ${slug}" th:text="${row == null} ? #{team.uploadPhoto} : #{team.replacePhoto}">Upload photo</label>
-                            <input th:id="'photo-' + ${slug}" name="photo" type="file" accept="image/jpeg,image/png" data-max-bytes="5242880" th:data-too-large="#{photo.tooLarge}" required>
-                        </div>
+                        <div th:replace="~{fragments/face-capture :: picker('photo-' + ${slug}, ${row == null} ? #{team.uploadPhoto} : #{team.replacePhoto})}"></div>
                         <button type="submit" class="btn secondary" th:text="#{team.savePhoto}">Save photo</button>
                     </form>
                     <form class="mt-2" method="post" th:if="${row != null}"
