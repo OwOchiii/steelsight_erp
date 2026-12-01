@@ -47,6 +47,7 @@ public class UserService {
 
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
+    private static final String ADMIN_ROLE = "ADMIN";
     private static final String MANAGER_ROLE = "MANAGER";
     private static final String WORKER_ROLE = "WORKER";
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+");
@@ -82,6 +83,7 @@ public class UserService {
      */
     public AppUser create(Long actorId, NewUser details) {
         access.require(actorId, Permissions.USER_MANAGE);
+        requireNotAdminRole(details.roleName());
         String code = details.employeeCode() == null ? "" : details.employeeCode().strip().toUpperCase(java.util.Locale.ROOT);
         if (!EMPLOYEE_CODE.matcher(code).matches()) {
             throw new BusinessRuleException("Employee code: 3 to 20 characters, letters A-Z, digits and dashes.");
@@ -108,10 +110,17 @@ public class UserService {
         return saveUnique(user);
     }
 
+    /** The roles an account can be given: every role but Admin, as there is one Admin account (V31). */
     @Transactional(readOnly = true)
     public List<Role> listRoles(Long actorId) {
         access.require(actorId, Permissions.USER_MANAGE);
-        return roles.findAll(Sort.by("id"));
+        return roles.findAll(Sort.by("id")).stream().filter(role -> !ADMIN_ROLE.equals(role.getRoleName())).toList();
+    }
+
+    private static void requireNotAdminRole(String roleName) {
+        if (ADMIN_ROLE.equals(roleName)) {
+            throw new BusinessRuleException("There is only one Admin account; another account can't be made an Admin");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -299,6 +308,7 @@ public class UserService {
         if (actorId.equals(userId)) {
             throw new BusinessRuleException("You cannot change your own role");
         }
+        requireNotAdminRole(roleName);
         AppUser user = users.require(userId);
         if (!MANAGER_ROLE.equals(roleName) && !teams.findAllByManagerId(userId).isEmpty()) {
             throw new BusinessRuleException("Give this user's teams a new manager first");

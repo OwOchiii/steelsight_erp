@@ -8,7 +8,6 @@
 -- Every sample account uses ADMIN's password, so no password is stored here. Dates count from today, so
 -- the data always looks current. It matches the practice site of docs/workflow-tutorial.md, section 0.
 --
---   ADM02          a second Admin (to decide an appeal ADMIN sent, or vice versa)
 --   HSE01, HSE02   HSE officers; HSE01 is on duty 07:00 to 17:00 every day, so violations alert them
 --   MGR01          team leader of Team A (WRK01 to WRK03), which owns Area A
 --   MGR02          team leader of Team B (WRK04 to WRK06), which owns Area B
@@ -70,7 +69,6 @@ INSERT INTO app_user (role_id, employee_code, full_name, email, phone_number, pa
 SELECT r.id, v.code, v.name, v.email, v.phone, (SELECT password_hash FROM app_user WHERE employee_code = 'ADMIN'),
        v.active, v.grp, CASE WHEN v.grp = 'SITE' THEN now() END, v.code = 'WRK07'
 FROM (VALUES
-    ('ADM02', 'Duc Pham',    'duc@example.com',   '0900000020', 'ADMIN',       true,  'OFFICE'),
     ('HSE01', 'Hana Tran',   'hana@example.com',  '0900000001', 'HSE_OFFICER', true,  'OFFICE'),
     ('HSE02', 'Huy Pham',    'huy@example.com',   '0900000002', 'HSE_OFFICER', true,  'OFFICE'),
     ('MGR01', 'Minh Le',     'minh@example.com',  '0900000003', 'MANAGER',     true,  'SITE'),

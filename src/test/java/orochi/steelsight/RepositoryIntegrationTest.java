@@ -39,6 +39,7 @@ import orochi.steelsight.ticketing.repository.TicketCategoryRepository;
 import orochi.steelsight.ticketing.repository.TicketRepository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -355,12 +356,13 @@ class RepositoryIntegrationTest {
     }
 
     @Test
+    /** The Admin holds every permission but TICKET_CREATE: the one Admin opens no tickets (V31). */
     void adminHoldsEveryPermission() {
-        Integer missing = jdbc.queryForObject("""
-                SELECT count(*)::int FROM permission p
-                WHERE NOT has_permission(?, p.code)""", Integer.class, admin.getId());
+        List<String> missing = jdbc.queryForList("""
+                SELECT p.code FROM permission p
+                WHERE NOT has_permission(?, p.code)""", String.class, admin.getId());
 
-        assertThat(missing).isZero();
+        assertThat(missing).containsExactly("TICKET_CREATE");
     }
 
     @Test

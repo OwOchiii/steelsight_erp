@@ -79,7 +79,7 @@ public class TicketController extends PageController {
                         @RequestParam(defaultValue = "0") int page, Model model) {
         TicketStatus shown = status != null ? status : resolved ? TicketStatus.RESOLVED : null;
         model.addAttribute("tickets", tickets.listQueue(user.getUserId(), new TicketService.QueueFilter(categoryId, shown), pageOf(page)));
-        model.addAttribute("categories", tickets.listCategoriesForNewTicket(user.getUserId()));
+        model.addAttribute("categories", tickets.listCategoriesForQueue(user.getUserId()));
         model.addAttribute("appealCategory", tickets.category(CategoryCode.PPE_APPEAL).orElse(null));
         model.addAttribute("categoryId", categoryId);
         model.addAttribute("status", shown);

@@ -399,8 +399,14 @@ class ServiceIntegrationTest {
     /** SRS UC-24 EX-01. */
     @Test
     void anAdminCannotHandleTheirOwnTicket() {
-        Ticket ticket = ticketService.create(admin, category("Other"), "Laptop", "Mine is broken");
+        // V31: the Admin opens no tickets; one opened before that still can't be decided by its creator.
+        assertThatThrownBy(() -> ticketService.create(admin, category("Other"), "Laptop", "Mine is broken"))
+                .isInstanceOf(AccessDeniedException.class);
+        Ticket ticket = ticketService.create(worker, category("Other"), "Laptop", "Mine is broken");
         em.flush();
+        em.createNativeQuery("UPDATE ticket SET created_by = :admin WHERE id = :id")
+                .setParameter("admin", admin).setParameter("id", ticket.getId()).executeUpdate();
+        em.clear();
 
         assertThat(ticketService.canHandle(admin, ticket.getId())).isFalse();
         assertThatThrownBy(() -> ticketService.resolve(admin, ticket.getId())).isInstanceOf(AccessDeniedException.class);
@@ -556,10 +562,10 @@ class ServiceIntegrationTest {
     /** BR-51: an office employee's violation is a reminder, which cannot be appealed. */
     @Test
     void anOfficeEmployeesViolationIsAReminderThatCannotBeAppealed() {
-        Violation own = violation(admin);
+        Violation own = violation(hse);   // office staff; the Admin opens no tickets at all (V31)
 
         assertThat(own.getReviewStatus()).isEqualTo(ReviewStatus.REMINDER);
-        assertThatThrownBy(() -> ticketService.openDispute(admin, own.getId(), null, "I wore my vest the whole time"))
+        assertThatThrownBy(() -> ticketService.openDispute(hse, own.getId(), null, "I wore my vest the whole time"))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("reminder");
     }

@@ -171,22 +171,14 @@ class HsePagesIntegrationTest extends PageTestSupport {
 
     /** SRS UC-24 EX-01: an Admin cannot handle their own ticket; another Admin does. */
     @Test
-    void anAdminCannotDecideTheirOwnAppealButAnotherAdminCan() throws Exception {
-        // An admin who works on site (Site group) can be confirmed and appeal
+    void theAdminCannotAppealTheirOwnViolation() throws Exception {
+        // V31: the one Admin opens no tickets, an appeal included, even when working on site.
         jdbc.update("UPDATE app_user SET staff_group = 'SITE' WHERE id = ?", admin);
         Long own = violation(admin, camera, "NO_VEST");
-        mvc.perform(post("/violations/" + own + "/dispute").param("reason", "Mine, but I wore it").with(as(admin)).with(csrf()));
 
-        mvc.perform(get("/violations/" + own).with(as(admin)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("Decide this appeal"))));
-        mvc.perform(post("/violations/" + own + "/decision").param("decision", "OVERTURNED").param("note", NOTE).param("hseFacts", FACTS).with(as(admin)).with(csrf()))
+        mvc.perform(post("/violations/" + own + "/dispute").param("reason", "Mine, but I wore it").with(as(admin)).with(csrf()))
                 .andExpect(status().isForbidden());
-        assertThat(disputeStatus(own)).isEqualTo("DISPUTED");
-
-        mvc.perform(post("/violations/" + own + "/decision").param("decision", "OVERTURNED").param("note", NOTE).param("hseFacts", FACTS).with(as(otherAdmin)).with(csrf()))
-                .andExpect(flash().attributeExists("success"));
-        assertThat(disputeStatus(own)).isEqualTo("OVERTURNED");
+        assertThat(disputeStatus(own)).isEqualTo("NONE");
     }
 
     @Test

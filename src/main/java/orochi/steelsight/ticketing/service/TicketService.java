@@ -257,6 +257,15 @@ public class TicketService {
 
     // --- reading -------------------------------------------------------------------------------------
 
+    /** The categories the ticket queue can be filtered by, for whoever reads the queue (the Admin). */
+    @Transactional(readOnly = true)
+    public List<TicketCategory> listCategoriesForQueue(Long actorId) {
+        access.requireAny(actorId, Permissions.TICKET_READ_HANDLED, Permissions.TICKET_READ_ALL);
+        return categories.findAllByActiveTrueOrderByIdAsc().stream()
+                .filter(category -> category.getCode() != null && !category.is(CategoryCode.PPE_APPEAL))
+                .toList();
+    }
+
     /** The five categories a new ticket can have, without the appeal, which starts from a violation. */
     @Transactional(readOnly = true)
     public List<TicketCategory> listCategoriesForNewTicket(Long actorId) {
