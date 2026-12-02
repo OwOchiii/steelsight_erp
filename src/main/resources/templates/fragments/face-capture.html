@@ -2,9 +2,9 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--
-  A face photo field: upload a file, or take the photo with a webcam. The webcam shot is put into the same
-  file input, so the form posts exactly as an upload does and the server checks it the same way (BR-09).
-  app.js drives it through the data- attributes.
+  A face photo field: upload a file, or take the photo with a webcam in a pop-up. The webcam shot is put into
+  the same file input once the person presses "Use this photo", so the form posts exactly as an upload does and
+  the server checks it the same way (BR-09). app.js drives it through the data- attributes.
 -->
 <div th:fragment="picker(inputId, label)" class="grow face-capture" data-face-capture
      th:data-msg-denied="#{webcam.denied}" th:data-msg-missing="#{webcam.missing}"
@@ -21,6 +21,19 @@
                th:data-too-large="#{photo.tooLarge}" required>
     </div>
     <div data-pane="webcam" hidden>
+        <div class="webcam-chosen">
+            <canvas data-thumb hidden role="img" th:aria-label="#{webcam.shotAlt}"></canvas>
+            <p class="hint" data-none th:text="#{webcam.none}">No photo yet. Open the camera to take one.</p>
+        </div>
+        <div class="webcam-actions">
+            <button type="button" class="btn secondary" data-open th:text="#{webcam.open}">Open the camera</button>
+            <button type="button" class="btn secondary" data-open data-again hidden th:text="#{webcam.again}">Take another photo</button>
+        </div>
+        <p class="hint webcam-status" data-note role="status" aria-live="polite"></p>
+    </div>
+
+    <dialog class="dialog webcam-dialog" data-webcam-dialog th:aria-labelledby="${inputId} + '-webcam-title'">
+        <h2 th:id="${inputId} + '-webcam-title'" th:text="#{webcam.dialogTitle}">Take the face photo</h2>
         <label th:for="${inputId} + '-camera'" th:text="#{webcam.camera}">Camera</label>
         <select th:id="${inputId} + '-camera'" data-camera disabled>
             <option value="" th:text="#{webcam.starting}">Starting the camera…</option>
@@ -31,12 +44,15 @@
             <span class="webcam-guide" aria-hidden="true"></span>
         </div>
         <p class="hint" th:text="#{webcam.guideHint}">Face inside the outline, evenly lit, nothing covering it. Use the whole picture; don't crop it.</p>
-        <div class="webcam-actions">
+        <p class="hint webcam-status" data-status role="status" aria-live="polite"></p>
+        <div class="actions webcam-dialog-actions">
             <button type="button" class="btn secondary" data-capture disabled th:text="#{webcam.take}">Take photo</button>
             <button type="button" class="btn secondary" data-retake hidden th:text="#{webcam.retake}">Retake</button>
+            <span class="grow"></span>
+            <button type="button" class="btn secondary" data-cancel th:text="#{common.cancel}">Cancel</button>
+            <button type="button" class="btn" data-use disabled th:text="#{webcam.use}">Use this photo</button>
         </div>
-        <p class="hint webcam-status" data-status role="status" aria-live="polite"></p>
-    </div>
+    </dialog>
 </div>
 </body>
 </html>
