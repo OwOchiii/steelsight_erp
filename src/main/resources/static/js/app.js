@@ -87,33 +87,42 @@ document.addEventListener('change', function (event) {
     to.value = shift.getAttribute('data-end');
 });
 
-// Face photo from a webcam (fragments/face-capture.html). The shot goes into the form's own file input, so
-// the form posts it exactly like an uploaded file and the server checks it the same way. One camera at a time.
+// Face photo from a webcam (fragments/face-capture.html). The camera runs in a pop-up <dialog>; "Use this
+// photo" puts the shot into the form's own file input, so the form posts it exactly like an uploaded file and
+// the server checks it the same way. One camera at a time, and closing the pop-up always turns it off.
 var faceCapture = (function () {
     var live = null;   // { root, stream }
     var request = 0;   // the camera request that may still attach; stop() and each start() move it on
-    var session = 0;   // the capture that may still finish; a new start or mode change moves it on
+    var session = 0;   // the capture that may still finish; a new start, mode change or close moves it on
     var MAX_BYTES = 5242880;
 
     function parts(root) {
         return {
             file: root.querySelector('input[type="file"]'),
+            dialog: root.querySelector('[data-webcam-dialog]'),
             select: root.querySelector('[data-camera]'),
             video: root.querySelector('[data-video]'),
             shot: root.querySelector('[data-shot]'),
             stage: root.querySelector('.webcam-stage'),
             take: root.querySelector('[data-capture]'),
             retake: root.querySelector('[data-retake]'),
-            status: root.querySelector('[data-status]')
+            use: root.querySelector('[data-use]'),
+            status: root.querySelector('[data-status]'),
+            note: root.querySelector('[data-note]'),
+            thumb: root.querySelector('[data-thumb]'),
+            none: root.querySelector('[data-none]'),
+            open: root.querySelector('[data-open]:not([data-again])'),
+            again: root.querySelector('[data-again]')
         };
     }
 
-    function say(root, key, args, error) {
+    // In the pop-up (status) or under the thumbnail on the page (note)
+    function say(root, key, args, error, where) {
         var text = key ? root.getAttribute('data-msg-' + key) || '' : '';
         (args || []).forEach(function (value, i) { text = text.replace('{' + i + '}', value); });
-        var status = parts(root).status;
-        status.textContent = text;
-        status.classList.toggle('is-error', !!error);
+        var line = parts(root)[where || 'status'];
+        line.textContent = text;
+        line.classList.toggle('is-error', !!error);
     }
 
     function stop() {
@@ -129,14 +138,26 @@ var faceCapture = (function () {
         live = null;
     }
 
+    // Back to the live view in the pop-up; the photo already chosen on the page stays
     function clearShot(root) {
         var p = parts(root);
-        p.file.value = '';
         p.shot.hidden = true;
         p.video.hidden = false;
         p.stage.classList.remove('has-shot');
         p.take.hidden = false;
         p.retake.hidden = true;
+        p.use.disabled = true;
+    }
+
+    // No photo chosen: an empty input and the "No photo yet" line on the page
+    function clearChosen(root) {
+        var p = parts(root);
+        p.file.value = '';
+        p.thumb.hidden = true;
+        p.none.hidden = false;
+        p.open.hidden = false;
+        p.again.hidden = true;
+        say(root, '', null, false, 'note');
     }
 
     function failed(root, error, deviceId) {
@@ -165,7 +186,7 @@ var faceCapture = (function () {
             video.deviceId = { exact: deviceId };
         }
         navigator.mediaDevices.getUserMedia({ video: video, audio: false }).then(function (stream) {
-            if (mine !== request || root.getAttribute('data-mode') !== 'webcam' || !document.contains(root)) {
+            if (mine !== request || !p.dialog.open || !document.contains(root)) {
                 stream.getTracks().forEach(function (track) { track.stop(); });
                 return;
             }
@@ -196,6 +217,30 @@ var faceCapture = (function () {
         });
     }
 
+    function open(root) {
+        var p = parts(root);
+        if (!p.dialog.showModal) {
+            return;
+        }
+        clearShot(root);
+        if (!p.dialog.open) {
+            p.dialog.showModal();
+        }
+        var saved = null;
+        try { saved = localStorage.getItem('steelsight-webcam'); } catch (e) { /* only a convenience */ }
+        start(root, saved);
+    }
+
+    // Esc, Cancel, or "Use this photo": the camera goes off and an unfinished capture is dropped
+    function closed(root) {
+        session++;
+        if (live && live.root === root) {
+            stop();
+        }
+        parts(root).dialog.pendingBlob = null;
+    }
+
+    // Takes the picture into the pop-up. It reaches the form only with "Use this photo".
     function capture(root) {
         var p = parts(root);
         var w = p.video.videoWidth;
@@ -212,29 +257,48 @@ var faceCapture = (function () {
         p.shot.getContext('2d').drawImage(p.video, 0, 0, w, h);
         var mine = session;
         p.shot.toBlob(function (blob) {
-            if (mine !== session || root.getAttribute('data-mode') !== 'webcam' || !document.contains(root)) {
-                return; // the person switched mode, camera or page meanwhile
-            }
-            if (blob && blob.size > MAX_BYTES) {
-                say(root, 'large', null, true);
-                return;
+            if (mine !== session || !p.dialog.open || !document.contains(root)) {
+                return; // the person changed camera or closed the pop-up meanwhile
             }
             if (!blob) {
                 say(root, 'failed', null, true);
                 return;
             }
-            var transfer = new DataTransfer();
-            transfer.items.add(new File([blob], 'webcam-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
-            p.file.files = transfer.files;
-            p.file.dispatchEvent(new Event('change', { bubbles: true })); // runs the size check above
+            if (blob.size > MAX_BYTES) {
+                say(root, 'large', null, true);
+                return;
+            }
+            p.dialog.pendingBlob = blob;
             p.shot.hidden = false;
             p.video.hidden = true;
             p.stage.classList.add('has-shot');
             p.take.hidden = true;
             p.retake.hidden = false;
+            p.use.disabled = false;
             stop();
-            say(root, 'taken', [w, h]);
+            say(root, '');
         }, 'image/jpeg', 0.92);
+    }
+
+    function use(root) {
+        var p = parts(root);
+        var blob = p.dialog.pendingBlob;
+        if (!blob) {
+            return;
+        }
+        var transfer = new DataTransfer();
+        transfer.items.add(new File([blob], 'webcam-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+        p.file.files = transfer.files;
+        p.file.dispatchEvent(new Event('change', { bubbles: true })); // runs the size check above
+        p.thumb.width = p.shot.width;
+        p.thumb.height = p.shot.height;
+        p.thumb.getContext('2d').drawImage(p.shot, 0, 0);
+        p.thumb.hidden = false;
+        p.none.hidden = true;
+        p.open.hidden = true;
+        p.again.hidden = false;
+        say(root, 'taken', [p.shot.width, p.shot.height], false, 'note');
+        p.dialog.close();
     }
 
     function choose(root, mode) {
@@ -246,18 +310,13 @@ var faceCapture = (function () {
         });
         root.querySelector('[data-pane="file"]').hidden = mode !== 'file';
         root.querySelector('[data-pane="webcam"]').hidden = mode !== 'webcam';
-        clearShot(root);
+        clearChosen(root);
         // A hidden required input would block the form without a message; the submit check below takes over.
         p.file.required = mode === 'file';
         if (mode === 'webcam') {
-            var saved = null;
-            try { saved = localStorage.getItem('steelsight-webcam'); } catch (e) { /* only a convenience */ }
-            start(root, saved);
-        } else {
-            if (live && live.root === root) {
-                stop();
-            }
-            say(root, '');
+            open(root);
+        } else if (p.dialog.open) {
+            p.dialog.close();
         }
     }
 
@@ -269,29 +328,44 @@ var faceCapture = (function () {
         var source = event.target.closest('[data-source]');
         if (source) {
             choose(root, source.getAttribute('data-source'));
+        } else if (event.target.closest('[data-open]')) {
+            open(root);
         } else if (event.target.closest('[data-capture]')) {
             capture(root);
         } else if (event.target.closest('[data-retake]')) {
             clearShot(root);
+            parts(root).dialog.pendingBlob = null;
             start(root, parts(root).select.value || null);
+        } else if (event.target.closest('[data-use]')) {
+            use(root);
+        } else if (event.target.closest('[data-cancel]')) {
+            parts(root).dialog.close();
         }
     });
+
+    // 'close' doesn't bubble, so it is caught on the way down
+    document.addEventListener('close', function (event) {
+        if (event.target.matches && event.target.matches('[data-webcam-dialog]')) {
+            closed(event.target.closest('[data-face-capture]'));
+        }
+    }, true);
 
     document.addEventListener('change', function (event) {
         if (event.target.matches && event.target.matches('[data-face-capture] [data-camera]')) {
             var root = event.target.closest('[data-face-capture]');
             clearShot(root);
+            parts(root).dialog.pendingBlob = null;
             start(root, event.target.value);
         }
     });
 
-    // Webcam chosen but no photo taken: say so instead of sending an empty form.
+    // Webcam chosen but no photo used: say so instead of sending an empty form.
     document.addEventListener('submit', function (event) {
         var root = event.target.querySelector('[data-face-capture][data-mode="webcam"]');
         if (root && !(parts(root).file.files || []).length) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            say(root, 'takeFirst', null, true);
+            say(root, 'takeFirst', null, true, 'note');
         }
     }, true);
 
