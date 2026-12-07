@@ -13,6 +13,8 @@ import orochi.steelsight.attendance.service.ShiftAttendance;
 import orochi.steelsight.exception.BusinessRuleException;
 import orochi.steelsight.ppe.model.DisputeStatus;
 import orochi.steelsight.ppe.service.ViolationService;
+import orochi.steelsight.ppe.repository.ViolationRepository;
+import orochi.steelsight.jobs.SiteJobs;
 import orochi.steelsight.ticketing.model.Direction;
 import orochi.steelsight.ticketing.model.LeaveType;
 import orochi.steelsight.ticketing.model.Ticket;
@@ -21,6 +23,8 @@ import orochi.steelsight.ticketing.service.TicketService;
 import orochi.steelsight.ticketing.service.TicketService.NewTicket;
 
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +55,8 @@ class SrsTicketRulesTest extends PageTestSupport {
     @Autowired TicketService tickets;
     @Autowired ViolationService violations;
     @Autowired AttendanceCalculator calculator;
+    @Autowired ViolationRepository violationRows;
+    @Autowired SiteJobs jobs;
 
     Long worker;
     Long rightPerson;
@@ -104,6 +110,57 @@ class SrsTicketRulesTest extends PageTestSupport {
 
         assertThatThrownBy(() -> tickets.openDispute(worker, id, null, "I wore my vest the whole time"))
                 .isInstanceOf(BusinessRuleException.class).hasMessageContaining("locked");
+    }
+
+    /** BR-64, BR-70: the appeal deadline is 3 working days after the confirmation, but never after the month lock. */
+    @Test
+    void br64_theAppealDeadlineNeverPassesTheMonthLock() {
+        // December 2026 locks on Saturday 02/01/2027 at 23:59.
+        Long early = monthEndViolation("2026-12-28 10:00+07");
+        Long late = monthEndViolation("2026-12-31 10:00+07");
+
+        assertThat(violations.appealDeadline(violationRows.findById(early).orElseThrow()).toInstant())
+                .as("Mon 28/12 + 3 working days, before the lock")
+                .isEqualTo(OffsetDateTime.parse("2026-12-31T23:59+07:00").toInstant());
+        assertThat(violations.appealDeadline(violationRows.findById(late).orElseThrow()).toInstant())
+                .as("Thu 31/12 + 3 working days would be Mon 04/01; the lock comes first")
+                .isEqualTo(OffsetDateTime.parse("2027-01-02T23:59+07:00").toInstant());
+    }
+
+    /** BR-64, BR-70: an appeal still undecided at the month lock is overturned and the points come back. */
+    @Test
+    void br70_anAppealUndecidedAtTheLockIsOverturnedBeforeTheScoreIsFrozen() {
+        Long undecided = violation(worker, camera, "NO_VEST");
+        Long ticket = tickets.openDispute(worker, undecided, null, "I wore my vest the whole time").getId();
+        Long decided = violation(worker, camera, "NO_HARD_HAT");
+        tickets.openDispute(worker, decided, null, "I wore my hard hat the whole time");
+        tickets.decideAppeal(admin, decided, DisputeStatus.UPHELD, FACTS, NOTE, null);
+        flush();
+        assertThat(score(worker)).isEqualTo(90);
+
+        assertThat(jobs.lock(YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh")))).startsWith("overturned=1 ");
+        flush();
+
+        assertThat(textColumn("SELECT dispute_status FROM violation WHERE id = ?", undecided)).isEqualTo("OVERTURNED");
+        assertThat(textColumn("""
+                SELECT r.role_name FROM violation v JOIN app_user u ON u.id = v.appeal_decided_by JOIN role r ON r.id = u.role_id
+                WHERE v.id = ?""", undecided)).as("the Admin is recorded as the decider").isEqualTo("ADMIN");
+        assertThat(textColumn("SELECT dispute_status FROM violation WHERE id = ?", decided)).as("decided in time: unchanged").isEqualTo("UPHELD");
+        assertThat(textColumn("SELECT status || '/' || outcome FROM ticket WHERE id = ?", ticket)).isEqualTo("RESOLVED/OVERTURNED");
+        assertThat(textColumn("SELECT decision_note FROM ticket WHERE id = ?", ticket)).isEqualTo(TicketService.LOCK_OVERTURN_NOTE);
+        assertThat(jdbc.queryForObject("SELECT score FROM monthly_score WHERE user_id = ?", Integer.class, worker))
+                .as("only the upheld violation counts in the frozen score").isEqualTo(95);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'TICKET_DECIDED'", Integer.class, worker))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void theAppealDecisionFormWarnsOfTheMonthLock() throws Exception {
+        Long id = violation(worker, camera, "NO_VEST");
+        tickets.openDispute(worker, id, null, "I wore my vest the whole time");
+
+        mvc.perform(get("/violations/" + id).with(as(admin)))
+                .andExpect(content().string(containsString("Decide before the month lock on")));
     }
 
     @Test
@@ -177,15 +234,17 @@ class SrsTicketRulesTest extends PageTestSupport {
                 .isInstanceOf(BusinessRuleException.class).hasMessage("The period for this request has ended.");
     }
 
-    /** SRS 3.2.22: approving an attendance error opens the Attendance Form; saving it resolves the ticket. */
+    /**
+     * SRS 3.2.22: approving an attendance error opens the Attendance Form; saving it resolves the ticket.
+     * SRS 1.2.9 step 8 asks the HSE Officer only "if needed", so no HSE facts are required.
+     */
     @Test
     void br66_approvingAnAttendanceErrorGoesThroughTheAttendanceForm() throws Exception {
         Long shift = pastShift(worker, 1);
         Long ticket = tickets.create(worker, attendanceError(shift, "gate.jpg")).getId();
 
-        mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("error", "Write what the HSE Officer of that shift said (10 to 1,000 characters)"));
-        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(admin)).with(csrf()));
+        mvc.perform(get("/tickets/" + ticket).with(as(admin)))
+                .andExpect(content().string(containsString("Optional for an attendance error")));
         mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl("/attendance/new?ticket=" + ticket));
         mvc.perform(get("/attendance/new").param("ticket", ticket.toString()).with(as(admin)))
@@ -201,6 +260,19 @@ class SrsTicketRulesTest extends PageTestSupport {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM check_in WHERE user_id = ? AND method = 'MANUAL'", Integer.class, worker)).isEqualTo(1);
     }
 
+    /** SRS 1.2.9 step 13: the Admin may reject an attendance error without asking an HSE Officer. */
+    @Test
+    void anAttendanceErrorCanBeRejectedWithoutHseFacts() throws Exception {
+        Long shift = pastShift(worker, 1);
+        Long ticket = tickets.create(worker, attendanceError(shift, "gate.jpg")).getId();
+
+        mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "REJECTED").param("note", NOTE).with(as(admin)).with(csrf()))
+                .andExpect(redirectedUrl("/tickets/" + ticket));
+
+        assertThat(textColumn("SELECT status || '/' || outcome FROM ticket WHERE id = ?", ticket)).isEqualTo("RESOLVED/REJECTED");
+        assertThat(textColumn("SELECT coalesce(hse_facts, '-') FROM ticket WHERE id = ?", ticket)).isEqualTo("-");
+    }
+
     /**
      * MSG32: when the worker already has a visit at that time (the gate saw them come in but got the way out
      * wrong), approving opens the Correct form for that visit instead of adding a second, overlapping one.
@@ -213,7 +285,6 @@ class SrsTicketRulesTest extends PageTestSupport {
         Long ticket = tickets.create(worker, new NewTicket(category("Attendance error"), "Wrong check-out",
                 "The gate recorded me leaving too early", "gate.jpg", shift, null, Direction.OUT,
                 time(shift, "end_at"), null, null, null)).getId();
-        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(admin)).with(csrf()));
 
         mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl("/attendance/" + visit + "/edit?ticket=" + ticket));
@@ -473,6 +544,15 @@ class SrsTicketRulesTest extends PageTestSupport {
     }
 
     // --- helpers -------------------------------------------------------------------------------
+
+    private Long monthEndViolation(String confirmedAt) {
+        Long id = jdbc.queryForObject("""
+                INSERT INTO violation (camera_id, violation_type, detected_at, snapshot_path)
+                VALUES (?, 'NO_VEST', ?::timestamptz - interval '1 hour', 'e.jpg') RETURNING id""", Long.class, camera, confirmedAt);
+        confirmFor(id, worker);
+        jdbc.update("UPDATE violation SET reviewed_at = ?::timestamptz WHERE id = ?", confirmedAt, id);
+        return id;
+    }
 
     private NewTicket attendanceError(Long shift, String photo) {
         return new NewTicket(category("Attendance error"), "Missing check-in", "The gate did not record my check-in",

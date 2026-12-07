@@ -364,10 +364,15 @@ public class ViolationService {
 
     // --- appeals -------------------------------------------------------------------------------------
 
-    /** BR-64: an appeal is allowed within 3 working days of the confirmation. */
+    /**
+     * BR-64: an appeal is allowed within 3 working days of the confirmation, but never after the month of the
+     * violation is locked (BR-70). The earlier of the two is the deadline the worker is told.
+     */
     public OffsetDateTime appealDeadline(Violation violation) {
         OffsetDateTime confirmed = violation.getReviewedAt() == null ? violation.getDetectedAt() : violation.getReviewedAt();
-        return calendar.deadline(confirmed, appealWorkingDays());
+        OffsetDateTime period = calendar.deadline(confirmed, appealWorkingDays());
+        OffsetDateTime lock = calendar.lockAt(calendar.monthOf(violation.getDetectedAt()));
+        return period.isBefore(lock) ? period : lock;
     }
 
     private int appealWorkingDays() {

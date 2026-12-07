@@ -210,14 +210,15 @@ app_user ||--o{ notification
 notification ||--o| notification_delivery
 app_user ||--o{ schedule_notice
 app_user ||--o{ report_export
+skinparam legendBackgroundColor #FFFFFF
 legend right
-|= Domain |
-<#E3F2FD>| Identity and Access Management |
-<#E8F5E9>| Teams, Zones and Shifts |
-<#FFF8E1>| Attendance |
-<#FFEBEE>| PPE Violations and Safety Score |
-<#F3E5F5>| Tickets |
-<#E0F7FA>| Notifications |
-<#ECEFF1>| Month Closing, Settings and Jobs |
+|= Colour |= Domain |
+|<#E3F2FD>          | Identity and Access Management |
+|<#E8F5E9>          | Teams, Zones and Shifts |
+|<#FFF8E1>          | Attendance |
+|<#FFEBEE>          | PPE Violations and Safety Score |
+|<#F3E5F5>          | Tickets |
+|<#E0F7FA>          | Notifications |
+|<#ECEFF1>          | Month Closing, Settings and Jobs |
 endlegend
 @enduml

@@ -56,7 +56,7 @@ class "ViolationController" as ViolationController <<Controller>> {
   +take(user, id, redirect): String
   +confirm(user, id, personId, stranger, note, version, redirect): String
   +dismiss(user, id, reason, otherReason, version, redirect): String
-  +dispute(user, id, reason, redirect): String
+  +dispute(user, id, reason, photo, redirect): String
   +decide(user, id, decision, hseFacts, note, rightPersonId, redirect): String
 }
 

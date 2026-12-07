@@ -5,7 +5,7 @@ How AI was used on the Steelsight ERP. The full conversations are in the transcr
 | | |
 |---|---|
 | Tool | Claude Code (Opus 5.5) |
-| Dates | 2026-11-04 to 2026-12-02 (two sessions ran past midnight) |
+| Dates | 2026-11-04 to 2026-12-07 (two sessions ran past midnight) |
 | Branch | `feature/erp-backend` |
 
 ## Summary by request
@@ -269,6 +269,16 @@ The session from 21:39 on 1 December continued at 09:59.
 | 10:48 | A script that wipes every violation | `scripts/wipe-violations.sql`: deletes the violations, their appeal tickets (with comments and participants) and the violation notices; frozen scores of locked months kept unless one line is uncommented | Not committed |
 | 11:31 | Defense practice: how the Admin creates an account | The path from `team/new.html` and the Generate button through `TeamController.create`, `PageController.submit`, `UserService.create` (permission, no Admin, code, consent, phone, password, `placeInGroup`) and `saveAndFlush`, with Post/Redirect/Get | None |
 | 11:52 | Today's transcript, then last night's part and this log | `transcript/2-12-2026.md`, last night's part added to `transcript/1-12-2026.md`, this update, and copies in the detection repo | Not committed |
+
+
+### 2026-12-07
+
+| Time | What the developer asked for | What was produced | Commit |
+|---|---|---|---|
+| 15:00 | Review Reports 3 and 4 for business rules that sound absurd and workflows that are unclear, e.g. whether every ticket category needs the HSE Officer | A review of SRS (5) and Report 4 against the code: 15 points (one missed gate scan swaps IN and OUT for the rest of the day, appeals against the month lock, repeated violations from one lapse, no leave after the shift, full shift paid for an explained missing check-out, text that still assumes several Admins or team leader approval, shift closing, HSE attendance rights, unclear BR-30, BR-36, BR-45). HSE on tickets: only PPE appeals and attendance errors show it, as the SRS says, but attendance errors wrongly required the HSE facts | None |
+| 15:10 | Fix the attendance error first, with the docs | HSE facts are optional for an attendance error, as SRS 1.2.9 step 8 ("if needed") and Ticket Detail #9 (not required) say; still required for a PPE appeal (BR-65). `TicketService.decide`, `prepareAttendanceApproval` and `approveAttendanceError` no longer ask for them; Ticket Detail shows a hint in English and Vietnamese; tests updated and one added (reject without facts); `docs/workflow-tutorial.md` updated. SRS and Report 4 already matched and are unchanged | Not committed |
+| 15:30 | One shift a day makes the missed-scan problem moot; WF 1.2.11 is hard to understand. Check it against the code, then rewrite the draft | Checked every step against `PendingOvertimeService`, `ShiftService.makeOvertimeValid`, `SiteJobs` and V30. `Report3_Software_Requirement_Specification (6) DRAFT.docx` made from (5): WF 1.2.11 rewritten (unplanned overtime only, 8 steps, the three terms explained, team leader's note, cancel rules, the 4-hour case) with a redrawn Figure 12; BR-34 and 3.2.15 field 5 count from the shift end as the code does; 3.2.15 says the leader writes a note; 1.1.4 and 1.2.4 say one regular shift a day; a Record of Changes row. The "shift end plus 20 minutes" wording fixed in the Report 4 markdown and `docs/detailed-design.md` | Not committed |
+| 16:00 | Next, the appeal and month lock problem | Shown with December 2026 dates: an appeal sent near the lock could never be decided and stayed DISPUTED with its −5 in the frozen score, and the Zalo deadline could fall after the lock. The developer chose auto-overturn. `ViolationService.appealDeadline` is now the earlier of 3 working days and the lock (`SiteCalendar.lockAt`); the month-lock job first calls `TicketService.overturnUndecidedAppeals` (note "Not decided before the month lock…", the Admin as decider, the worker told), then freezes the scores. Warnings on the appeal decision form and in the month-end reminder (English and Vietnamese). 3 new tests. SRS (6) draft: BR-64, BR-69, BR-70, WF 1.2.7, 1.2.8, 1.2.13, UC-12, UC-13, 3.2.20, 3.2.22, 3.2.38, 3.2.40, MSG38. Report 4: appeal and month state diagrams, the month-lock job row; the diagram generator's stale `UserService.create` overload fixed, 8 diagrams re-rendered, Report 4 markdown rebuilt from `docs/` | Not committed |
 
 ## Decisions made by the developer
 

@@ -365,7 +365,8 @@ from the HSE officer.
    appeal ticket, and click **Go to the decision**.
 4. To hear the HSE officer, on the ticket choose them under **Ask an HSE Officer for the facts** and
    click **Ask**. The officer on duty when the violation was detected is listed first, marked "(on duty
-   at that time)", and already chosen. An attendance error has the same, for the time at the gate. They are told, open the ticket and write **What the HSE Officer of that shift said**.
+   at that time)", and already chosen. They are told and may comment on the ticket; the Admin writes what
+   they said in **What the HSE Officer of that shift said**.
 5. On the violation, under **Decide this appeal**, fill in **What the HSE Officer of that shift said**,
    the **Note to the employee (10 to 500 characters)**, and, if it was someone else, **If overturned,
    the right person**. Choose **Uphold: the violation stands** or **Overturn: the detection was wrong**
@@ -378,11 +379,13 @@ from the HSE officer.
 | Try | Expected result |
 | --- | --- |
 | Appeal after the appeal period (3 working days by default) | The appeal box is gone and the page says why |
+| A violation confirmed near the month end | "Appeal until" shows the month lock when it comes before the 3 working days (BR-64) |
+| Open **Decide this appeal** as the Admin | "Decide before the month lock on …. An appeal still open then is overturned automatically and the 5 points are given back." |
 | Appeal the same violation twice | The second time the appeal box is gone |
 | Appeal a Reminder (Office employee) | Not possible: reminders can't be appealed |
 | Open someone else's violation by address | Refused |
 | Admin decides without a note, or with a 5-character note | "Write a note for the employee (10 to 500 characters)." |
-| Admin decides without the HSE facts | "Write what the HSE Officer of that shift said (10 to 1,000 characters)" |
+| Admin decides an appeal without the HSE facts | "Write what the HSE Officer of that shift said (10 to 1,000 characters)" |
 | The Admin who sent the appeal tries to decide it | "You cannot decide your own request. Another Admin will handle it." |
 | Decide a violation that isn't disputed | "Only a disputed violation can be decided" |
 | Open an appeal from **New ticket** | Not offered: "To appeal a PPE violation, open it from My violations and press Send appeal." |
@@ -398,10 +401,12 @@ from the HSE officer.
    **Direction** ("IN: check-in missing or wrong" or "OUT: check-out missing or wrong"), the **Time at
    the gate**, and attach a **Photo** of the gate screen (required). Type a **Subject** and **Details**,
    then click **Send ticket**: "Your ticket was sent."
-3. The Admin opens the ticket in the **Ticket queue** and clicks **Take**. Under **Ask an HSE Officer for
-   the facts**, the officer on duty at the time at the gate is already chosen; click **Ask**, then write
-   **What the HSE Officer of that shift said** and **Save**. Without it, Approve and Reject answer "Write
-   what the HSE Officer of that shift said (10 to 1,000 characters)". Then click **Approve**. The
+3. The Admin opens the ticket in the **Ticket queue** and clicks **Take**, then compares the photo with
+   the gate log. Asking the HSE Officer is optional here (SRS 1.2.9 step 8, "if needed"): only when the
+   gate log and the photo don't settle it, choose the officer under **Ask an HSE Officer for the facts**
+   (the one on duty at the time at the gate is already chosen), click **Ask**, and write **What the HSE
+   Officer of that shift said** and **Save**. For office staff, or when nobody was on duty, skip it.
+   Then write the **Note to the employee** and click **Approve**. The
    **Attendance** form opens with the change; "This change answers ticket #…; saving it approves the
    ticket." Clicking **Save correction** corrects the visit and resolves the ticket. Or **Reject** with a
    note.
@@ -417,6 +422,7 @@ from the HSE officer.
 | Subject of 3 characters, or details of 5 | "A subject must have 5 to 100 characters" / "The details must have 10 to 2000 characters" |
 | A second open ticket for the same shift and category | "You already have an open request for this. Open it to add more details." |
 | Cancel your open ticket with **Cancel this ticket** | It shows Cancelled; a resolved one: "Only an open ticket can be cancelled" |
+| Admin approves or rejects without asking an HSE Officer | Allowed: the HSE facts are optional for an attendance error |
 
 ---
 
@@ -508,9 +514,12 @@ site.
    **Violations** shows the score, the **Bonus level** (Level 0 full bonus; Level 1 −2% at 80 or below;
    Level 2 −4% at 70; Level 3 −6% at 60) and the confirmed violations (BR-58). A worse level is
    announced.
-2. On the last working day the Admins are reminded of open tickets and HSE of overdue violations.
-3. At 23:59 of the 2nd working day of the next month, the month is **locked**: scores are frozen and
-   nothing in that month can change (BR-70).
+2. On the last working day the Admins are reminded of open tickets and HSE of overdue violations. The
+   reminder warns that appeals not decided before the lock are overturned automatically.
+3. At 23:59 of the 2nd working day of the next month, the month is **locked**. Any appeal of that month
+   that is still undecided is first **overturned** with the note "Not decided before the month lock, so
+   the appeal is overturned and the 5 points are given back.", and the worker is told. Then the scores
+   are frozen and nothing in that month can change (BR-64, BR-70).
 4. To export, open **Monthly report**, choose the **Month** and, for the Admin, the **Scope** (Whole site
    or a team), and click **Export**. A team leader can also use **Download Excel** on **Team**. The Excel file has the
    sheets Site summary, Office summary, Violations, Attendance and Absences. Before the lock it's marked
@@ -527,6 +536,7 @@ site.
 | A team leader exports another team | Only their own team is offered |
 | A worker or HSE officer opens **Monthly report** | Not in their menu; refused by address |
 | Change a shift or a visit of a locked month | Refused: the month is locked |
+| Leave an appeal undecided until the lock | It is overturned automatically; the frozen score has the 5 points back |
 
 ---
 
@@ -571,7 +581,7 @@ site.
 | Dismiss reason Other | 10 to 500 characters | "Choose the reason. For Other, write the reason (10 to 500 characters)." |
 | Ticket subject / details | 5 to 100 / 10 to 2,000 characters | "A subject must have 5 to 100 characters" / "The details must have 10 to 2000 characters" |
 | Comment | at most 1,000 characters | "A comment can be at most 1000 characters" |
-| HSE facts | 10 to 1,000 characters | "Write what the HSE Officer of that shift said (10 to 1,000 characters)" |
+| HSE facts | 10 to 1,000 characters; required to decide an appeal, optional for an attendance error | "Write what the HSE Officer of that shift said (10 to 1,000 characters)" |
 | Decision note | 10 to 500 characters | "Write a note for the employee (10 to 500 characters)." |
 | Zone name | 2 to 50 characters, unique | "A zone name has 2 to 50 characters" / "A zone with this name already exists." |
 | Camera code | 2 to 50 letters, digits, dots, dashes or underscores | "A camera code has 2 to 50 letters, digits, dots, dashes or underscores" |

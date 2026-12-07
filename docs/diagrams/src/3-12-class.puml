@@ -79,7 +79,7 @@ class "PhotoFormat" as PhotoFormat <<Component>> {
 }
 
 class "TeamController" as TeamController <<Controller>> {
-  +create(user, form, binding, photo, model, response, redirect): String
+  +create(user, form, binding, model, response, redirect): String
 }
 
 class "TicketController" as TicketController <<Controller>> {

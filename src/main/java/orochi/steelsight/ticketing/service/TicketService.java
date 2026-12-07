@@ -504,9 +504,6 @@ public class TicketService {
         }
         String decisionNote = note(note);
         CategoryCode code = ticket.getCategory().getCode();
-        if (code == CategoryCode.ATTENDANCE_ERROR) {
-            requireFacts(ticket);
-        }
         if (outcome == TicketOutcome.APPROVED && code != null) {
             switch (code) {
                 case ATTENDANCE_ERROR -> throw new BusinessRuleException("Approve an attendance error by correcting the attendance");
@@ -525,7 +522,6 @@ public class TicketService {
         if (!ticket.getCategory().is(CategoryCode.ATTENDANCE_ERROR)) {
             throw new BusinessRuleException("This ticket is not an attendance error");
         }
-        requireFacts(ticket);
         return finish(actorId, ticket, TicketOutcome.APPROVED, note(note == null || note.isBlank() ? ticket.getDecisionNote() : note));
     }
 
@@ -533,7 +529,6 @@ public class TicketService {
     public Ticket prepareAttendanceApproval(Long actorId, Long ticketId, String note) {
         access.requireCanUpdateTicket(actorId, ticketId);
         Ticket ticket = open(ticketId);
-        requireFacts(ticket);
         ticket.setDecisionNote(note(note));
         if (ticket.getStatus() == TicketStatus.OPEN) {
             ticket.assignTo(users.require(actorId));
@@ -559,6 +554,44 @@ public class TicketService {
         Violation violation = violationService.decideAppeal(actorId, violations.require(violationId), decision, rightPersonId);
         finish(actorId, ticket, decision == DisputeStatus.UPHELD ? TicketOutcome.UPHELD : TicketOutcome.OVERTURNED, decisionNote);
         return violation;
+    }
+
+    /** The note an appeal gets when the month lock overturns it. */
+    public static final String LOCK_OVERTURN_NOTE =
+            "Not decided before the month lock, so the appeal is overturned and the 5 points are given back.";
+
+    /**
+     * BR-64, BR-70: an appeal still undecided when its month is locked is overturned, so the points come back
+     * before the score is frozen; the violation never stays DISPUTED. Called by the month-lock job just before
+     * the lock. The single Admin is recorded as the decider, because the decision was theirs to make in time.
+     *
+     * @param from start of the month, site time
+     * @param to   start of the next month, site time
+     * @return how many appeals were overturned
+     */
+    public int overturnUndecidedAppeals(OffsetDateTime from, OffsetDateTime to) {
+        List<Long> ids = jdbc.queryForList("""
+                SELECT t.id FROM ticket t JOIN violation v ON v.id = t.violation_id
+                WHERE t.status IN ('OPEN', 'IN_PROGRESS') AND t.deleted_at IS NULL
+                  AND v.dispute_status = 'DISPUTED' AND v.detected_at >= ? AND v.detected_at < ?
+                ORDER BY t.id""", Long.class, from, to);
+        if (ids.isEmpty()) {
+            return 0;
+        }
+        List<Long> admins = activeAdmins();
+        if (admins.isEmpty()) {
+            throw new IllegalStateException("No active Admin to record the overturned appeals");
+        }
+        AppUser admin = users.require(admins.get(0));
+        OffsetDateTime now = OffsetDateTime.now();
+        for (Long id : ids) {
+            Ticket ticket = tickets.require(id);
+            Violation violation = ticket.getViolation();
+            violation.recordAppealDecision(DisputeStatus.OVERTURNED, admin, now);
+            violations.saveAndFlush(violation);
+            finish(admin.getId(), ticket, TicketOutcome.OVERTURNED, LOCK_OVERTURN_NOTE);
+        }
+        return ids.size();
     }
 
     /** The creator withdraws a ticket that is still OPEN (BR-62). An appeal's violation is no longer disputed. */
@@ -679,6 +712,11 @@ public class TicketService {
         }
     }
 
+    /**
+     * BR-65: an appeal is decided only with the HSE facts. An attendance error does not need them: the Admin
+     * asks the HSE Officer only "if needed" (SRS 1.2.9 step 8, Ticket Detail #9 not required), for example
+     * not for office staff, nor when nobody was on duty, nor when the gate log already settles it.
+     */
     private void requireFacts(Ticket ticket) {
         if (ticket.getHseFacts() == null || ticket.getHseFacts().isBlank()) {
             throw new BusinessRuleException("Write what the HSE Officer of that shift said (10 to 1,000 characters)");
@@ -714,7 +752,7 @@ public class TicketService {
     private List<Long> activeAdmins() {
         return new java.util.ArrayList<>(jdbc.queryForList("""
                 SELECT u.id FROM app_user u JOIN role r ON r.id = u.role_id
-                WHERE r.role_name = 'ADMIN' AND u.is_active AND u.deleted_at IS NULL""", Long.class));
+                WHERE r.role_name = 'ADMIN' AND u.is_active AND u.deleted_at IS NULL ORDER BY u.id""", Long.class));
     }
 
     private Specification<Ticket> live() {

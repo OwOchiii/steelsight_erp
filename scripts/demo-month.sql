@@ -3,7 +3,8 @@
 --
 -- Run it in the Supabase SQL editor (paste the whole file and click Run), or with psql:
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/demo-month.sql
--- It runs in one transaction: if anything fails, nothing changes. Running it again first removes its own
+-- If Supabase asks about Row Level Security, choose "Run without RLS": the tables it sees are temporary.
+-- The work is one DO block: if anything fails, nothing changes. Running it again first removes its own
 -- earlier data, then loads it again. To remove everything: scripts/demo-month-remove.sql
 --
 -- THE MONTH is last month. To choose another, change the one line marked "THE MONTH" below. For the current
@@ -20,7 +21,8 @@
 -- LOCKED MONTH (BR-70): a locked month reads frozen scores, so the script then also writes the frozen scores
 -- of the RPT- people (only theirs). Before the lock the file says "Provisional"; afterwards it doesn't.
 
-BEGIN;
+DO $demo$
+BEGIN
 
 CREATE TEMP TABLE cfg ON COMMIT DROP AS
 SELECT date_trunc('month', m.chosen)::date AS month
@@ -28,29 +30,26 @@ FROM (SELECT
     (now() AT TIME ZONE 'Asia/Ho_Chi_Minh') - interval '1 month'   -- THE MONTH, or for example: date '2026-11-01'
     AS chosen) m;
 
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM app_user WHERE employee_code = 'ADMIN' AND deleted_at IS NULL) THEN
-        RAISE EXCEPTION 'No ADMIN account: start the app once first, so it creates ADMIN';
-    END IF;
-    IF (SELECT max(version::int) FROM flyway_schema_history WHERE success AND version ~ '^[0-9]+$') < 33 THEN
-        RAISE EXCEPTION 'The database is older than V33: deploy the app and start it once first';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM camera WHERE role = 'ATTENDANCE')
-       OR NOT EXISTS (SELECT 1 FROM camera c JOIN zone z ON z.id = c.zone_id WHERE c.role = 'PPE' AND z.kind = 'WORK_AREA') THEN
-        RAISE EXCEPTION 'Add an ATTENDANCE camera and a PPE camera in a work area first (Zones page)';
-    END IF;
-    IF (SELECT month FROM cfg) > (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date THEN
-        RAISE EXCEPTION 'That month has not started yet';
-    END IF;
-END $$;
+IF NOT EXISTS (SELECT 1 FROM app_user WHERE employee_code = 'ADMIN' AND deleted_at IS NULL) THEN
+    RAISE EXCEPTION 'No ADMIN account: start the app once first, so it creates ADMIN';
+END IF;
+IF (SELECT max(version::int) FROM flyway_schema_history WHERE success AND version ~ '^[0-9]+$') < 33 THEN
+    RAISE EXCEPTION 'The database is older than V33: deploy the app and start it once first';
+END IF;
+IF NOT EXISTS (SELECT 1 FROM camera WHERE role = 'ATTENDANCE')
+   OR NOT EXISTS (SELECT 1 FROM camera c JOIN zone z ON z.id = c.zone_id WHERE c.role = 'PPE' AND z.kind = 'WORK_AREA') THEN
+    RAISE EXCEPTION 'Add an ATTENDANCE camera and a PPE camera in a work area first (Zones page)';
+END IF;
+IF (SELECT month FROM cfg) > (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date THEN
+    RAISE EXCEPTION 'That month has not started yet';
+END IF;
 
-CREATE FUNCTION pg_temp.person(p_code text) RETURNS bigint AS $$
+CREATE OR REPLACE FUNCTION pg_temp.person(p_code text) RETURNS bigint AS $$
     SELECT id FROM app_user WHERE employee_code = p_code;
 $$ LANGUAGE sql STABLE;
 
 -- A number from p_from to p_to that looks random but is the same on every run
-CREATE FUNCTION pg_temp.pick(p_seed text, p_from int, p_to int) RETURNS int AS $$
+CREATE OR REPLACE FUNCTION pg_temp.pick(p_seed text, p_from int, p_to int) RETURNS int AS $$
     SELECT p_from + (('x' || substr(md5(p_seed), 1, 7))::bit(28)::int % (p_to - p_from + 1));
 $$ LANGUAGE sql IMMUTABLE;
 
@@ -285,13 +284,15 @@ FROM cfg CROSS JOIN safety_policy p CROSS JOIN LATERAL (
     GROUP BY u.id) s
 WHERE EXISTS (SELECT 1 FROM month_lock l WHERE l.month = cfg.month);
 
+DROP FUNCTION pg_temp.person(text);
+DROP FUNCTION pg_temp.pick(text, int, int);
+
+END $demo$;
+
 -- What was loaded
-SELECT to_char(cfg.month, 'MM/YYYY') AS report_month,
-       EXISTS (SELECT 1 FROM month_lock l WHERE l.month = cfg.month) AS locked,
+SELECT (SELECT to_char(min(s.start_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'MM/YYYY')
+        FROM shift s JOIN app_user u ON u.id = s.user_id WHERE u.employee_code LIKE 'RPT-%') AS report_month,
        (SELECT count(*) FROM app_user WHERE employee_code LIKE 'RPT-%') AS people,
        (SELECT count(*) FROM shift s JOIN app_user u ON u.id = s.user_id WHERE u.employee_code LIKE 'RPT-%') AS shifts,
        (SELECT count(*) FROM check_in c JOIN app_user u ON u.id = c.user_id WHERE u.employee_code LIKE 'RPT-%') AS visits,
-       (SELECT count(*) FROM violation WHERE snapshot_path LIKE 'demo-month/%') AS violations
-FROM cfg;
-
-COMMIT;
+       (SELECT count(*) FROM violation WHERE snapshot_path LIKE 'demo-month/%') AS violations;

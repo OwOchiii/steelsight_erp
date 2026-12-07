@@ -110,6 +110,7 @@
     <!-- BR-65: the Admin decides the appeal with the facts of the HSE Officer of that shift -->
     <form class="sheet mb-4" method="post" th:if="${canDecide}" th:action="@{/violations/{id}/decision(id=${violation.id})}">
         <h2 th:text="#{violations.decide}">Decide this appeal</h2>
+        <p class="hint" th:text="#{violations.decideBeforeLock(${@display.dateTime(lockAt)})}">Decide before the month lock; otherwise the appeal is overturned and the points are given back.</p>
         <label for="hseFacts" th:text="#{tickets.hseFacts}">What the HSE Officer of that shift said</label>
         <textarea id="hseFacts" name="hseFacts" rows="3" minlength="10" maxlength="1000" required th:text="${disputeTicket.hseFacts}"></textarea>
         <label for="decisionNote" th:text="#{tickets.decisionNote}">Note to the employee</label>

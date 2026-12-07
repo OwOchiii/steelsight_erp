@@ -40,6 +40,7 @@ entity check_in {
   * auto_closed : boolean
   * incomplete : boolean
   incomplete_at : timestamptz
+  incomplete_notified_at : timestamptz
   event_id : uuid
   * version : bigint
   * created_at : timestamptz

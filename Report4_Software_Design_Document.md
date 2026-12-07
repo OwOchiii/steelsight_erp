@@ -557,10 +557,11 @@ the person still open from an earlier day.
 | 13 | auto_closed | boolean | 1 byte |  | No | No | True when the system closed the visit because nobody checked out; its check_out_at is only the moment of closing and is never paid (BR-35). Defaults to false |
 | 14 | incomplete | boolean | 1 byte |  | No | No | True for Incomplete attendance: no check-out 20 minutes after the shift end (BR-35). Defaults to false |
 | 15 | incomplete_at | timestamptz | 8 bytes |  | Yes | No | When the visit was flagged Incomplete; set exactly when incomplete is true |
-| 16 | event_id | uuid | 16 bytes |  | Yes | Yes | Outbox event ID from the detection app; makes retries safe (BR-74) |
-| 17 | version | bigint | 8 bytes |  | No | No | Optimistic lock, so a stale correction fails; a trigger also counts changes made with plain SQL. Defaults to 0 |
-| 18 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
-| 19 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
+| 16 | incomplete_notified_at | timestamptz | 8 bytes |  | Yes | No | When the 23:00 job told the person of the Incomplete visit; each visit is told once (SRS 1.2.10) |
+| 17 | event_id | uuid | 16 bytes |  | Yes | Yes | Outbox event ID from the detection app; makes retries safe (BR-74) |
+| 18 | version | bigint | 8 bytes |  | No | No | Optimistic lock, so a stale correction fails; a trigger also counts changes made with plain SQL. Defaults to 0 |
+| 19 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
+| 20 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
 
 *Table 19: check_in*
 
@@ -588,7 +589,7 @@ What one hand correction of a visit changed (BR-39). Rows are only ever added.
 
 ##### 2.2.3.4 pending_overtime
 
-Time worked after the shift end plus 20 minutes without an overtime shift (BR-34). It is paid at 0%
+Time worked after the shift end, when the check-out is more than 20 minutes late, without an overtime shift (BR-34, WF 1.2.11). It is paid at 0%
 until the Admin adds an OVERTIME shift that covers it; it is cancelled after 48 hours or on the 2nd of
 the next month, whichever is first (BR-37).
 
@@ -598,7 +599,7 @@ the next month, whichever is first (BR-37).
 | 2 | check_in_id | bigint | 8 bytes | FK → check_in(id) | No | Yes | The visit that ran over; one row per visit |
 | 3 | user_id | bigint | 8 bytes | FK → app_user(id) | No | No | The person |
 | 4 | shift_id | bigint | 8 bytes | FK → shift(id) | No | No | The shift that was overrun |
-| 5 | start_at | timestamptz | 8 bytes |  | No | No | Start of the extra time: the shift end plus 20 minutes |
+| 5 | start_at | timestamptz | 8 bytes |  | No | No | Start of the extra time: the shift end (`visit_end`, so the end of an overtime shift the visit ran on into) |
 | 6 | end_at | timestamptz | 8 bytes |  | No | No | End of the extra time: the check-out; after start_at |
 | 7 | status | text | Variable |  | No | No | PENDING (default), VALID or CANCELLED |
 | 8 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
@@ -701,8 +702,8 @@ a later change can't alter it (BR-58, BR-70). An open month is worked out live b
 
 Every ticket goes to the Admin (BR-61): each category's handler role is ADMIN, and an Admin can't
 handle a ticket they opened. The team leader of the person who opened a ticket can read it and comment,
-but not decide it. The Admin can ask an HSE Officer for the facts of a shift, who can then read and
-comment on that ticket (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
+but not decide it. For a PPE appeal or an attendance error, the Admin can ask the HSE Officer of that
+shift for the facts, who can then read and comment on that ticket (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
 decides the appeal in the same transaction.
 
 ![Figure 12: Entity relationship diagram: Tickets](docs/diagrams/png/2-5-erd.png)
@@ -920,7 +921,8 @@ asleep on Render's free tier.
 | --- | --- | --- | --- |
 | 1 | `safety_scores(at)` | Function | Score, bonus level and counted violations of each scored employee for the month of `at`: live for an open month, the frozen `monthly_score` rows for a locked one |
 | 2 | `safety_time_slots(from, to)` | Function | Ranks shift time slots by violations per 100 worker-hours for the HSE view |
-| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after its shift end and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app and the 23:00 job |
+| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app, the hourly job and the 23:00 job |
+| 3a | `visit_end(check_in_id)` | Function | The visit's shift end, or the end of an OVERTIME shift of the same person that starts within 4 hours of it (chained). Only overtime extends a visit: a worker has one regular shift a day (V30) |
 | 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the ERP, such as whether a user may read or update a ticket |
 | 5 | `zone_next_code(kind)` | Function | The first free zone code of a kind (V26) |
 | 6 | `shift_label(shift)` | Function | A shift written as "T3 24/11 08:00–17:00" for check-in and check-out notices |
@@ -1218,8 +1220,9 @@ to the person's shift if it starts at most 60 minutes before (BR-30). The ERP ju
 its shift: late after 5 minutes, early leave, paid hours by the shift frame, visits under 10 minutes
 ignored (BR-31 to BR-33). A visit with no check-out 20 minutes after the shift is flagged Incomplete and
 closed 4 hours after, with no guessed time (BR-35). An HSE Officer, or the Admin, records or corrects a
-visit by hand with a reason, and each correction is kept (BR-39). Time after the shift end plus 20
-minutes becomes pending overtime until the Admin adds an overtime shift (BR-34, BR-37).
+visit by hand with a reason, and each correction is kept (BR-39). With a check-out more
+than 20 minutes late, the time from the shift end becomes pending overtime until the Admin adds an
+overtime shift (BR-34, BR-37).
 
 #### 3.5.1 Class Diagram
 
@@ -1391,8 +1394,10 @@ then 1, 2 and 3 at 80, 70 and 60 and below, which reduce the monthly safety bonu
 
 Anyone can open a ticket in one of five categories: PPE appeal, attendance error, missing check-out,
 leave request and other (BR-60). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
-ticket they opened. The team leader of the author can read and comment. The Admin can ask an HSE
-Officer for the facts of a shift, who can then read and comment. The author can cancel an open ticket.
+ticket they opened. The team leader of the author can read and comment. For a PPE appeal or an attendance
+error, the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
+officer on duty at that time (the detection time, or the time at the gate) is listed first and already
+chosen. The author can cancel an open ticket.
 The Admin decides: APPROVED or REJECTED, or UPHELD or OVERTURNED for an appeal. Approving an attendance
 error or a missing check-out corrects the visit, and the correction names the ticket.
 
@@ -1501,13 +1506,13 @@ Render slept runs once on the next tick (CR-12).
 | Job | When | What `SiteJobs` does |
 | --- | --- | --- |
 | hourly | Every hour | Cancels pending overtime past its 48 hours, closes visits open 4 hours after their shift, marks ended shifts COMPLETED |
-| day-end | 23:00 | Flags Incomplete attendance and closes stale visits (BR-35), splits time after the shift end plus 20 minutes into pending overtime (BR-34), sets the day's PENDING_REVIEW violations to OVERDUE (BR-53) |
+| day-end | 23:00 | Flags Incomplete attendance and closes stale visits (BR-35), turns a check-out more than 20 minutes late into pending overtime from the shift end (BR-34), and tells each person with a flagged visit once, sets the day's PENDING_REVIEW violations to OVERDUE (BR-53) |
 | morning | 07:00 | Tells the Admins how many violations are overdue and how much overtime is pending, and each team leader their team's pending overtime |
 | old-tickets | 08:00 | Tells the Admins how many tickets have been open too long |
 | weekly-schedule | Saturday 18:00 | Sends next week's schedule to everyone (BR-18) |
 | month-end | Last working day | Tells the Admins the open tickets and the HSE Officers the overdue violations, before the month is locked |
 | cancel-last-month-overtime | 2nd of the month, after midnight | Cancels last month's pending overtime (BR-37) |
-| month-lock | 23:59 of the 2nd working day | Locks last month and freezes every SITE employee's score and bonus level in `monthly_score` (BR-70) |
+| month-lock | 23:59 of the 2nd working day | Overturns last month's appeals that are still undecided (`TicketService.overturnUndecidedAppeals`, BR-64), then locks the month and freezes every SITE employee's score and bonus level in `monthly_score` (BR-70) |
 
 *Table 48: Scheduled Jobs and Month Closing*
 

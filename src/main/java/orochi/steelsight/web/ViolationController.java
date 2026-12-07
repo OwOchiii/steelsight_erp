@@ -113,6 +113,7 @@ public class ViolationController extends PageController {
         boolean canReview = user.can(Permissions.VIOLATION_REVIEW) && violation.isOpen() && !locks.isLocked(violation.getDetectedAt());
         model.addAttribute("violation", violation);
         model.addAttribute("disputeTicket", appeal);
+        model.addAttribute("lockAt", locks.lockAt(violation.getDetectedAt()));
         model.addAttribute("suggestion", violations.suggestion(violation).orElse(null));
         model.addAttribute("reviewList", user.can(Permissions.VIOLATION_READ_ALL));
         model.addAttribute("canReview", canReview);

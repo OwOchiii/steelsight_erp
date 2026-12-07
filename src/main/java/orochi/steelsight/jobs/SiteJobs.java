@@ -13,6 +13,7 @@ import orochi.steelsight.notification.service.Notices;
 import orochi.steelsight.scheduling.model.Shift;
 import orochi.steelsight.scheduling.model.ShiftStatus;
 import orochi.steelsight.scheduling.repository.ShiftRepository;
+import orochi.steelsight.ticketing.service.TicketService;
 import orochi.steelsight.web.SiteTime;
 
 import java.time.LocalDate;
@@ -38,6 +39,7 @@ public class SiteJobs {
     private final NotificationService notifications;
     private final Notices notices;
     private final ShiftRepository shifts;
+    private final TicketService tickets;
     private final SiteTime siteTime;
 
     /**
@@ -165,7 +167,8 @@ public class SiteJobs {
 
     /**
      * 23:59 of the 2nd working day: locks last month and freezes every Site employee's score and bonus
-     * level (BR-70). The scores are read before the lock row exists, so they come from the live rules.
+     * level (BR-70). Appeals still undecided are overturned first, so their points come back (BR-64).
+     * The scores are read before the lock row exists, so they come from the live rules.
      */
     @Transactional
     public String lockMonth(LocalDateTime scheduledFor) {
@@ -176,13 +179,14 @@ public class SiteJobs {
     @Transactional
     public String lock(YearMonth month) {
         OffsetDateTime inMonth = siteTime.startOf(month.atDay(1));
+        int overturned = tickets.overturnUndecidedAppeals(inMonth, siteTime.startOf(month.plusMonths(1).atDay(1)));
         int frozen = jdbc.update("""
                 INSERT INTO monthly_score (user_id, month, violations, score, level)
                 SELECT user_id, ?, violations, score, level FROM safety_scores(?)
                 ON CONFLICT (user_id, month) DO NOTHING""", month.atDay(1), inMonth);
         jdbc.update("INSERT INTO month_lock (month) VALUES (?) ON CONFLICT (month) DO NOTHING", month.atDay(1));
-        log.info("Month {} locked, {} scores frozen", month, frozen);
-        return "frozen=" + frozen;
+        log.info("Month {} locked, {} appeals overturned, {} scores frozen", month, overturned, frozen);
+        return "overturned=" + overturned + " frozen=" + frozen;
     }
 
     private long count(String sql) {
