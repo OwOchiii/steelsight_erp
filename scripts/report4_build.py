@@ -158,6 +158,8 @@ source), and rendered to `docs/diagrams/png` by `scripts/render-diagrams.sh`.
 | 25/11/2026 | M | Claude Code (AI-assisted) | Rewrite every section from the code after V26 and Report 3 of 23/11/2026: feature packages; the detection app as a Windows desktop app with no vest numbers, burst alerts or licensing; 27 tables in 7 domains with zone codes; 13 features; the current routes, Zalo bot, authorization matrix and report sheets. |
 | 25/11/2026 | M | Claude Code (AI-assisted) | V27: team leaders see and appeal their own violations (SRS 3.1.3). |
 | 25/11/2026 | M | Claude Code (AI-assisted) | Rebuild the report around 61 PlantUML figures: architecture, layers, packages, deployment, an ERD per domain, and a class diagram, sequence diagrams and state diagrams for each feature. |
+| 07/12/2026 | M | Claude Code (AI-assisted) | Pending overtime counts from the shift end (BR-34). Appeals and the month lock: the appeal deadline is never after the lock and an appeal still undecided at the lock is overturned (appeal and month state diagrams, month-lock job). |
+| 08/12/2026 | M | Claude Code (AI-assisted) | V35, SRS 1.2.12: day off requests from one day to another (`ticket.day_from`, `day_to`, BR-68) and leave early requests with no clock times (category LEAVE_EARLY, BR-77); six ticket categories; ticket ERD and class diagram updated. |
 
 \\*A - Added M - Modified D - Deleted
 

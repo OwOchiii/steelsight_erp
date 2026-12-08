@@ -9,7 +9,7 @@ How to use the Steelsight ERP, for each role. The labels below are the English o
 | **Admin** | Creates and changes every account and team, handles every ticket, decides PPE disputes, can plan any shift, and exports the monthly report for every worker |
 | **Team leader** (Manager) | Plans shifts for their own team, sees their team's attendance, reads and comments on their team's tickets, exports their team's monthly report for accounting, and, like a worker, sees their own violations and safety score and can appeal |
 | **HSE officer** | Reviews PPE violations, names the worker on unidentified ones, gives the admin the facts of a shift when asked, records check-ins by hand, and watches safety by shift |
-| **Worker** | Sees their timetable, violations and safety score, disputes a wrong violation, and opens tickets such as time off requests |
+| **Worker** | Sees their timetable, violations and safety score, disputes a wrong violation, and opens tickets such as day off and leave early requests |
 
 Everyone signs in with an **employee code** and a password. The sidebar only shows what your role can use.
 
@@ -121,7 +121,9 @@ You can't handle a ticket you opened yourself. Another admin handles it.
 2. Optionally write a **Note to the worker**.
 3. Click **Uphold: the violation stands** or **Overturn: the detection was wrong**. Overturning gives the worker their points back. Either way, the dispute ticket is resolved.
 
-**Decide a time off request:** check the work plan and the team leader's comment, then approve or reject it within 3 working days. Approving applies it to the shift: the time off counts as paid or unpaid time off instead of **Left early, not approved**, and a whole shift off isn't counted as absent. Don't cancel the shift. If you reject it and the person leaves before the shift ends anyway, it counts as **Left early, not approved**. The gate scanner only checks someone out before the shift ends if they have a time off request on that shift that is waiting or approved. So someone who leaves without one gets no check-out, and later sends a **Missing check-out** explanation. Approving that sets the check-out to the shift end, so reject it if they really left early.
+**Decide a day off request:** check the work plan and the team leader's comment, then approve or reject it within 3 working days, and before the first day if you can. Approving covers every shift of that person on those days, also shifts you plan later: each counts as paid or unpaid time off, not absent. Don't cancel the shifts. If the person comes in anyway, the time on site is paid as usual.
+
+**Decide a leave early request:** the person sends it before leaving today's shift, so they may already have left when you read it. Approving makes the time from their real check-out to the shift end paid or unpaid time off instead of **Left early, not approved**. Rejecting leaves it as **Left early, not approved**. The gate scanner only checks someone out before the shift ends if they have a leave early request on that shift (or a day off on that day) that is waiting or approved. So someone who leaves without one gets no check-out, and later sends a **Missing check-out** explanation. Approving that sets the check-out to the shift end, so reject it if they really left early. If they had sent a leave early request for that shift, approving sets the check-out to the time they sent it instead. A shift can have only one leave early request: after you reject one, the person can't send another for the same shift.
 
 ### 3.5 Other admin pages
 An admin can also use every team leader page in section 4 for any team, and the monthly report covers every worker.
@@ -184,7 +186,7 @@ confirmed against you, your score and your bonus level, and appeal a wrong one, 
 see other people's violations or the review pages.
 
 ### 4.8 Tickets
-Team leaders don't decide tickets. Under **My tickets**, **My team's tickets** lists the tickets your team has opened. You can open them and add a comment, for example to confirm a time off request ("agreed, the team can finish without them"); the admin decides. You can still open your own tickets, as in 6.4.
+Team leaders don't decide tickets. Under **My tickets**, **My team's tickets** lists the tickets your team has opened. You can open them and add a comment, for example to confirm a day off or leave early request ("agreed, the team can finish without them"); the admin decides. You can still open your own tickets, as in 6.4.
 
 ## 5. HSE officer
 
@@ -235,36 +237,44 @@ are: every violation waits for an HSE officer to confirm the person, mark a stra
 3. The Admin decides with the facts from the HSE officer of that shift. If it's overturned, you get the
    5 points back.
 
-### 6.4 Tickets, such as time off
+### 6.4 Tickets, such as days off
 1. Open **Tickets** and click **New ticket**.
 2. Choose a category. Every ticket goes to the Admin; your team leader can read it and comment.
    - **Attendance error**: the gate camera missed a scan. Add the day, shift, IN or OUT, the time you
      were at the gate, and a photo of the gate screen. Send it within 48 hours after the shift ends.
    - **Missing check-out**: explain a visit flagged *Incomplete attendance*, within 3 working days.
-   - **Time off request**: paid or unpaid time off for part or all of one shift, sent before that shift
-     ends. See 6.5.
+   - **Day off request**: paid or unpaid days off, from one day to another. See 6.5.
+   - **Leave early request**: you need to leave today's shift before it ends. See 6.5.
    - **Other**: anything else.
 3. Click **Send ticket**. You can follow it under **Tickets**, and cancel it while it's still open.
 
 To appeal a PPE violation, use **Send appeal** on the violation itself.
 
-### 6.5 Time off and leaving early
-Ask for time off when you need to leave before your shift ends, or need part or all of a shift off. One
-request covers one shift.
-1. Open **My attendance** and click **Ask for time off** on the shift. The button shows on today's and
-   future shifts, not on overtime shifts.
-2. The times are filled in for you:
-   - today's shift: **Time off from** is now, **Time off until** is the end of the shift
-   - a future shift: the whole shift
-   Change them if you need to. They must be inside the shift.
+### 6.5 Days off and leaving early
+There are two kinds of request. Both are **paid** or **unpaid**, and both go to the Admin. Also tell your
+team leader.
+
+**A day off, or several days off.** For example, a wedding in your home town.
+1. Open **My attendance** and click **Day off** on the first shift you'll miss, or open **New ticket** and
+   choose **Day off request**.
+2. Pick the **First day off** and the **Last day off**. One request covers every shift of yours on those
+   days, up to 31 days.
 3. Choose **Paid time off** or **Unpaid time off**, write the reason, and click **Send ticket**. Send it
-   before the shift ends. Also tell your team leader.
-4. Then check out at the gate scanner. Once you've sent the request, it checks you out even before the
-   shift ends; you don't have to wait for the approval. If you scan before sending it, the scanner says
-   when your shift ends. Send the request and scan again.
+   before the shift of the first day ends.
+
+**Leaving early today.** For example, your child is sick and you need to go now.
+1. Open **My attendance** and click **Leave early** on today's shift.
+2. Choose **Paid time off** or **Unpaid time off**, write the reason, and click **Send ticket**. There are
+   no times to fill in. You can send only one leave early request per shift, so if it's rejected you can't
+   ask again for that shift.
+3. Check out at the gate scanner. Once you've sent the request, it checks you out even before the shift
+   ends; you don't have to wait for the approval. If you scan before sending it, the scanner says when
+   your shift ends. Send the request and scan again.
 
 The Admin decides within 3 working days, and you get the decision on Zalo:
-- **Approved:** that time is paid or unpaid time off. Your paid hours stop where the time off starts.
+- **Day off approved:** those days are paid or unpaid time off, not absent.
+- **Leave early approved:** the time from your check-out to the end of the shift is paid or unpaid time
+  off. You are paid as usual for the time you were on site.
 - **Rejected:** nothing changes. If you checked out before the shift ended, it counts as **Left early,
   not approved**, with the minutes you missed.
 
@@ -273,7 +283,7 @@ Leaving before the shift ends without an approved request is always **Left early
 ### 6.6 Checking in
 You check in and out by face at the gate (CAM-01), not in this app. The first scan of the day is a
 check-in; a scan at least 5 minutes after it is a check-out. Before your shift ends, the scanner only
-checks you out if you've asked for time off on that shift (see 6.5). The gate screen shows your name and
+checks you out if you've sent a leave early request for that shift, or have a day off that day (see 6.5). The gate screen shows your name and
 time once it's saved. If the camera misses you, send an **Attendance error** ticket. A check-in up to 5
 minutes after your shift starts counts as on time.
 

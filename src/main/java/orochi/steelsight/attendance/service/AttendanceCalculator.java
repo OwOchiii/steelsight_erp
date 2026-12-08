@@ -8,6 +8,7 @@ import orochi.steelsight.calendar.SiteCalendar;
 import orochi.steelsight.ticketing.model.LeaveType;
 
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -68,15 +69,41 @@ public class AttendanceCalculator {
                     time(row.getTimestamp(7)), row.getBoolean(8)));
         }, (Object) shiftIds);
 
+        // Approved time off: older leave tickets with clock times and leave early requests by their shift,
+        // day off requests by the days they cover (BR-68, BR-77)
         Map<Long, List<ShiftAttendance.Leave>> leaves = new HashMap<>();
         jdbc.query("""
-                SELECT t.shift_id, t.leave_type, t.leave_from, t.leave_to
+                SELECT t.shift_id, t.leave_type, t.leave_from, t.leave_to, c.code
                 FROM ticket t JOIN ticket_category c ON c.id = t.category_id
-                WHERE t.shift_id = ANY (?) AND c.code = 'LEAVE' AND t.status = 'RESOLVED' AND t.outcome = 'APPROVED'
-                  AND t.deleted_at IS NULL""", row -> {
-            leaves.computeIfAbsent(row.getLong(1), k -> new ArrayList<>()).add(new ShiftAttendance.Leave(
-                    LeaveType.valueOf(row.getString(2)), time(row.getTimestamp(3)), time(row.getTimestamp(4))));
+                WHERE t.shift_id = ANY (?) AND c.code IN ('LEAVE', 'LEAVE_EARLY') AND t.status = 'RESOLVED'
+                  AND t.outcome = 'APPROVED' AND t.deleted_at IS NULL AND t.leave_type IS NOT NULL
+                  AND (c.code = 'LEAVE_EARLY' OR t.leave_from IS NOT NULL)""", row -> {
+            LeaveType type = LeaveType.valueOf(row.getString(2));
+            leaves.computeIfAbsent(row.getLong(1), k -> new ArrayList<>()).add("LEAVE_EARLY".equals(row.getString(5))
+                    ? ShiftAttendance.Leave.leaveEarly(type)
+                    : new ShiftAttendance.Leave(type, time(row.getTimestamp(3)), time(row.getTimestamp(4))));
         }, (Object) shiftIds);
+        record DayOff(long userId, LeaveType type, LocalDate from, LocalDate to) {
+        }
+        List<DayOff> daysOff = jdbc.query("""
+                SELECT t.created_by, t.leave_type, t.day_from, t.day_to
+                FROM ticket t JOIN ticket_category c ON c.id = t.category_id
+                WHERE t.created_by = ANY (?) AND c.code = 'LEAVE' AND t.status = 'RESOLVED' AND t.outcome = 'APPROVED'
+                  AND t.deleted_at IS NULL AND t.day_from IS NOT NULL AND t.leave_type IS NOT NULL
+                  AND t.day_from <= ? AND t.day_to >= ?""", (row, n) -> new DayOff(row.getLong(1),
+                LeaveType.valueOf(row.getString(2)), row.getObject(3, LocalDate.class), row.getObject(4, LocalDate.class)),
+                ids, calendar.dateOf(to).plusDays(1), calendar.dateOf(from).minusDays(1));
+        for (ShiftLine line : shifts) {
+            if ("OVERTIME".equals(line.kind())) {
+                continue;
+            }
+            LocalDate day = calendar.dateOf(line.start());
+            for (DayOff off : daysOff) {
+                if (off.userId() == line.userId() && !day.isBefore(off.from()) && !day.isAfter(off.to())) {
+                    leaves.computeIfAbsent(line.id(), k -> new ArrayList<>()).add(ShiftAttendance.Leave.dayOff(off.type()));
+                }
+            }
+        }
 
         Map<Long, List<ShiftAttendance.PendingOvertime>> pending = new HashMap<>();
         jdbc.query("""

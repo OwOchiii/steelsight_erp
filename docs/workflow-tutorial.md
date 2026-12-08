@@ -23,7 +23,7 @@ quoted message is what the server says if the value gets past the browser.
 - [9. Attendance error report (WF 1.2.9)](#9-attendance-error-report-wf-129)
 - [10. Missing check-out explanation (WF 1.2.10)](#10-missing-check-out-explanation-wf-1210)
 - [11. Pending overtime (WF 1.2.11)](#11-pending-overtime-wf-1211)
-- [12. Leave and early leave request (WF 1.2.12)](#12-leave-and-early-leave-request-wf-1212)
+- [12. Day off and leave early request (WF 1.2.12)](#12-day-off-and-leave-early-request-wf-1212)
 - [13. Monthly safety score, bonus level and report (WF 1.2.13)](#13-monthly-safety-score-bonus-level-and-report-wf-1213)
 - [14. Offline queue and notification delivery (WF 1.2.14)](#14-offline-queue-and-notification-delivery-wf-1214)
 - [15. Quick reference: rules and their messages](#15-quick-reference-rules-and-their-messages)
@@ -479,29 +479,42 @@ from the HSE officer.
 
 ---
 
-## 12. Leave and early leave request (WF 1.2.12)
+## 12. Day off and leave early request (WF 1.2.12)
 
 **Who:** the employee asks; their team leader can comment; the Admin decides.
 
-1. Open **My attendance** and click **Request leave** on the shift (or **Tickets** → **New ticket** with
-   category **Leave request**).
-2. Choose the **Day and shift**, the **Leave type** (Paid leave or Unpaid leave), **Leave from** and
-   **Leave to** inside the shift (for early leave, from the time you leave to the shift end), a
-   **Subject** and **Details**, and click **Send ticket**.
-3. The team leader sees it under **My team's tickets** and can **Post comment** (for example to
-   confirm), but can't decide.
+**A day off (one or several days, BR-68)**
+1. Open **My attendance** and click **Day off** on a coming shift (or **Tickets** → **New ticket** with
+   category **Day off request**).
+2. Pick the **First day off** and the **Last day off** (at most 31 days), **Paid time off** or **Unpaid
+   time off**, a **Subject** and **Details**, and click **Send ticket**. My attendance shows **Request
+   sent** on every shift of those days.
+3. The team leader sees it under **My team's tickets** and can **Post comment**, but can't decide.
 4. The Admin opens it, clicks **Take**, then **Approve** or **Reject** with a **Note to the employee**.
-   Approved leave shows as **Paid leave** or **Unpaid leave** hours, not as early leave (BR-68).
+   Approved, every regular shift on those days shows **Paid time off** or **Unpaid time off**, not
+   **Absent**, including shifts planned after the approval.
+
+**Leaving early today (BR-77)**
+1. On today's shift, click **Leave early** on **My attendance**. Choose paid or unpaid and write the reason.
+   There are no times to fill in.
+2. Scan out at the gate: the scanner now lets you out before the shift ends.
+3. The Admin approves or rejects. Approved, the time from the real check-out to the shift end is time off;
+   rejected, it is **Left early, not approved** (BR-32).
 
 **Try this**
 
 | Try | Expected result |
 | --- | --- |
-| No leave type | "Choose paid or unpaid leave" |
-| Leave from 18:00 on a 08:00-17:00 shift, or an end before the start | "The leave must be inside the shift and the end must be after the start." |
-| Ask after the shift ended | "A leave request must be sent before the shift ends." |
+| No time off type | "Choose paid or unpaid time off" |
+| Last day before the first day | "Enter the first and the last day off; the last day can't be before the first." |
+| 32 days | "A day off request covers at most 31 days." |
+| First day yesterday | "A day off request must be sent before the shift of the first day ends." |
+| A second day off that shares a day with an open one | "You already have an open request for this. Open it to add more details." |
+| Leave early on a shift that has ended | "A leave early request must be sent before the shift ends." |
+| Leave early on tomorrow's shift | "Leave early is for today's shift. For a later day, send a day off request." |
+| A second leave early request for the same shift, even after the first was rejected | "A shift can have only one leave early request." |
+| Leave early on a day you already asked to have off | "You already have a day off request for this day." |
 | A team leader tries to decide | No decision buttons; by address it's refused |
-| A comment over 1,000 characters | "A comment can be at most 1000 characters" |
 
 ---
 

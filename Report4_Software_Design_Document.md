@@ -21,6 +21,8 @@ source), and rendered to `docs/diagrams/png` by `scripts/render-diagrams.sh`.
 | 25/11/2026 | M | Claude Code (AI-assisted) | Rewrite every section from the code after V26 and Report 3 of 23/11/2026: feature packages; the detection app as a Windows desktop app with no vest numbers, burst alerts or licensing; 27 tables in 7 domains with zone codes; 13 features; the current routes, Zalo bot, authorization matrix and report sheets. |
 | 25/11/2026 | M | Claude Code (AI-assisted) | V27: team leaders see and appeal their own violations (SRS 3.1.3). |
 | 25/11/2026 | M | Claude Code (AI-assisted) | Rebuild the report around 61 PlantUML figures: architecture, layers, packages, deployment, an ERD per domain, and a class diagram, sequence diagrams and state diagrams for each feature. |
+| 07/12/2026 | M | Claude Code (AI-assisted) | Pending overtime counts from the shift end (BR-34). Appeals and the month lock: the appeal deadline is never after the lock and an appeal still undecided at the lock is overturned (appeal and month state diagrams, month-lock job). |
+| 08/12/2026 | M | Claude Code (AI-assisted) | V35, SRS 1.2.12: day off requests from one day to another (`ticket.day_from`, `day_to`, BR-68) and leave early requests with no clock times (category LEAVE_EARLY, BR-77); six ticket categories; ticket ERD and class diagram updated. |
 
 *Table 1: Record of Changes*
 
@@ -713,8 +715,8 @@ decides the appeal in the same transaction.
 
 ##### 2.2.5.1 ticket_category
 
-A kind of ticket. The five categories of BR-60 have a code: PPE appeal, Attendance error, Missing
-check-out, Leave request and Other. Older categories stay for the tickets that use them, but can't be
+A kind of ticket. The six categories of BR-60 have a code: PPE appeal, Attendance error, Missing
+check-out, Day off request (code LEAVE), Leave early request (LEAVE_EARLY) and Other. Older categories stay for the tickets that use them, but can't be
 chosen for a new ticket.
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
@@ -745,21 +747,23 @@ One request to the Admin. Which of the extra columns are filled depends on the c
 | 10 | decision_note | text | Variable |  | Yes | No | The Admin's reason for the decision |
 | 11 | hse_facts | text | Variable |  | Yes | No | What the HSE Officer of that shift said, up to 1,000 characters |
 | 12 | violation_id | bigint | 8 bytes | FK → violation(id) | Yes | Partial | The appealed violation; unique among tickets not soft-deleted, so one live appeal per violation |
-| 13 | shift_id | bigint | 8 bytes | FK → shift(id) | Yes | Partial | The shift of an attendance error, missing check-out or leave request; one open ticket per shift and category (MSG45) |
+| 13 | shift_id | bigint | 8 bytes | FK → shift(id) | Yes | Partial | The shift of an attendance error, missing check-out, leave early request or an older leave ticket; one open ticket per shift and category (MSG45) |
 | 14 | check_in_id | bigint | 8 bytes | FK → check_in(id) | Yes | No | The visit of a missing check-out |
 | 15 | direction | text | Variable |  | Yes | No | IN or OUT: which gate scan an attendance error is about |
 | 16 | gate_time | timestamptz | 8 bytes |  | Yes | No | The time the person says they passed the gate |
-| 17 | leave_type | text | Variable |  | Yes | No | PAID or UNPAID for a leave request |
-| 18 | leave_from | timestamptz | 8 bytes |  | Yes | No | Start of the leave |
-| 19 | leave_to | timestamptz | 8 bytes |  | Yes | No | End of the leave; required with leave_from, and after it |
-| 20 | zone_id | bigint | 8 bytes | FK → zone(id) | Yes | No | Where the problem is |
-| 21 | photo_path | text | Variable |  | Yes | No | A photo in the private ticket photo bucket |
-| 22 | resolved_at | timestamptz | 8 bytes |  | Yes | No | When it was decided; set exactly when RESOLVED |
-| 23 | cancelled_at | timestamptz | 8 bytes |  | Yes | No | When the author cancelled it; set exactly when CANCELLED |
-| 24 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
-| 25 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
-| 26 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
-| 27 | deleted_at | timestamptz | 8 bytes |  | Yes | No | When the ticket was soft-deleted |
+| 17 | leave_type | text | Variable |  | Yes | No | PAID or UNPAID for a day off or leave early request |
+| 18 | leave_from | timestamptz | 8 bytes |  | Yes | No | Start of the leave, on older leave tickets only (before V35) |
+| 19 | leave_to | timestamptz | 8 bytes |  | Yes | No | End of the leave on older leave tickets; required with leave_from, and after it |
+| 20 | day_from | date | 4 bytes |  | Yes | No | First day of a day off request (BR-68) |
+| 21 | day_to | date | 4 bytes |  | Yes | No | Last day of a day off request; required with day_from, and not before it |
+| 22 | zone_id | bigint | 8 bytes | FK → zone(id) | Yes | No | Where the problem is |
+| 23 | photo_path | text | Variable |  | Yes | No | A photo in the private ticket photo bucket |
+| 24 | resolved_at | timestamptz | 8 bytes |  | Yes | No | When it was decided; set exactly when RESOLVED |
+| 25 | cancelled_at | timestamptz | 8 bytes |  | Yes | No | When the author cancelled it; set exactly when CANCELLED |
+| 26 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
+| 27 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
+| 28 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
+| 29 | deleted_at | timestamptz | 8 bytes |  | Yes | No | When the ticket was soft-deleted |
 
 *Table 26: ticket*
 
@@ -1392,8 +1396,10 @@ then 1, 2 and 3 at 80, 70 and 60 and below, which reduce the monthly safety bonu
 
 ### 3.8 Tickets
 
-Anyone can open a ticket in one of five categories: PPE appeal, attendance error, missing check-out,
-leave request and other (BR-60). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
+Anyone can open a ticket in one of six categories: PPE appeal, attendance error, missing check-out,
+day off request, leave early request and other (BR-60). A day off covers every regular shift of the
+person from one day to another (BR-68); a leave early request has no clock times and counts from the
+real check-out to the shift end (BR-77). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
 ticket they opened. The team leader of the author can read and comment. For a PPE appeal or an attendance
 error, the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
 officer on duty at that time (the detection time, or the time at the gate) is listed first and already

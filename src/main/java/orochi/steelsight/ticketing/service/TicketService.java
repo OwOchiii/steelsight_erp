@@ -45,7 +45,10 @@ import orochi.steelsight.ticketing.repository.TicketRepository;
 import orochi.steelsight.validation.Text;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -85,16 +88,20 @@ public class TicketService {
 
     /**
      * What a new ticket says. The fields after description are filled by category: shiftId for an
-     * attendance error and a leave request, checkInId for a missing check-out (SRS 3.2.20).
+     * attendance error and a leave early request, checkInId for a missing check-out, dayFrom and dayTo for
+     * a day off request; leaveType for both kinds of time off (SRS 3.2.20).
      */
     public record NewTicket(Long categoryId, String subject, String description, String photoPath, Long shiftId,
                             Long checkInId, Direction direction, OffsetDateTime gateTime, LeaveType leaveType,
-                            OffsetDateTime leaveFrom, OffsetDateTime leaveTo) {
+                            LocalDate dayFrom, LocalDate dayTo) {
 
         public static NewTicket other(Long categoryId, String subject, String description) {
             return new NewTicket(categoryId, subject, description, null, null, null, null, null, null, null, null);
         }
     }
+
+    /** BR-68: a day off request covers at most this many days. */
+    static final int MAX_DAYS_OFF = 31;
 
     /** A filter of the Ticket Queue or My Tickets. status null means unresolved. */
     public record QueueFilter(Long categoryId, TicketStatus status) {
@@ -106,7 +113,7 @@ public class TicketService {
         return create(actorId, NewTicket.other(categoryId, subject, description));
     }
 
-    /** Opens a ticket of one of the five categories; a PPE appeal starts from its violation instead. */
+    /** Opens a ticket of one of the six categories; a PPE appeal starts from its violation instead. */
     public Ticket create(Long actorId, NewTicket details) {
         access.require(actorId, Permissions.TICKET_CREATE);
         if (details.categoryId() == null) {
@@ -125,7 +132,8 @@ public class TicketService {
         switch (category.getCode()) {
             case ATTENDANCE_ERROR -> attendanceError(actorId, ticket, details);
             case MISSING_CHECK_OUT -> missingCheckOut(actorId, ticket, details);
-            case LEAVE -> leave(actorId, ticket, details);
+            case LEAVE -> dayOff(actorId, ticket, details);
+            case LEAVE_EARLY -> leaveEarly(actorId, ticket, details);
             default -> { }
         }
         return saveNew(ticket);
@@ -174,24 +182,81 @@ public class TicketService {
         ticket.setShift(visit.getShift());
     }
 
-    /** BR-68: paid or unpaid, inside the shift, sent before the shift ends. */
-    private void leave(Long actorId, Ticket ticket, NewTicket details) {
+    /**
+     * BR-68: paid or unpaid, from one day to another (at most 31 days), not in the past; when it starts
+     * today, today's shift must not have ended. It covers every regular shift of the person on those
+     * days, so it has no shift. Two live day off requests of one person can't share a day.
+     */
+    private void dayOff(Long actorId, Ticket ticket, NewTicket details) {
+        if (details.leaveType() == null) {
+            throw new BusinessRuleException("Choose paid or unpaid time off");
+        }
+        LocalDate from = details.dayFrom();
+        LocalDate to = details.dayTo();
+        if (from == null || to == null || to.isBefore(from)) {
+            throw new BusinessRuleException("Enter the first and the last day off; the last day can't be before the first.");
+        }
+        if (ChronoUnit.DAYS.between(from, to) >= MAX_DAYS_OFF) {
+            throw new BusinessRuleException("A day off request covers at most 31 days.");
+        }
+        LocalDate today = calendar.today();
+        boolean todayEnded = from.equals(today) && Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM shift s WHERE s.user_id = ? AND s.kind <> 'OVERTIME' AND s.status <> 'CANCELLED'
+                               AND s.start_at >= ? AND s.start_at < ? AND s.end_at <= now())""", Boolean.class,
+                actorId, calendar.startOfDay(today), calendar.startOfDay(today.plusDays(1))));
+        if (from.isBefore(today) || todayEnded) {
+            throw new BusinessRuleException("A day off request must be sent before the shift of the first day ends.");
+        }
+        Integer overlapping = jdbc.queryForObject("""
+                SELECT count(*) FROM ticket t JOIN ticket_category c ON c.id = t.category_id
+                WHERE t.created_by = ? AND c.code = 'LEAVE' AND t.deleted_at IS NULL AND t.day_from IS NOT NULL
+                  AND (t.status IN ('OPEN', 'IN_PROGRESS') OR (t.status = 'RESOLVED' AND t.outcome = 'APPROVED'))
+                  AND t.day_from <= ? AND t.day_to >= ?""", Integer.class, actorId, to, from);
+        if (overlapping != null && overlapping > 0) {
+            throw new BusinessRuleException("You already have an open request for this. Open it to add more details.");
+        }
+        ticket.setLeaveType(details.leaveType());
+        ticket.setDayFrom(from);
+        ticket.setDayTo(to);
+    }
+
+    /**
+     * BR-77: today's regular shift, sent before the shift ends, on a day no live day off covers; one request per
+     * shift, even after a rejection (a cancelled one doesn't count); no clock times. It lets the face scanner
+     * check the person out early; approved, the time from the real check-out to the shift end is time off.
+     */
+    private void leaveEarly(Long actorId, Ticket ticket, NewTicket details) {
         Shift shift = ownShift(actorId, details.shiftId());
         if (details.leaveType() == null) {
             throw new BusinessRuleException("Choose paid or unpaid time off");
         }
-        if (!OffsetDateTime.now().isBefore(shift.getEndAt())) {
-            throw new BusinessRuleException("A time off request must be sent before the shift ends.");
+        if (shift.isOvertime()) {
+            throw new BusinessRuleException("Leaving an overtime shift early needs no request.");
         }
-        OffsetDateTime from = details.leaveFrom();
-        OffsetDateTime to = details.leaveTo();
-        if (from == null || to == null || !to.isAfter(from) || from.isBefore(shift.getStartAt()) || to.isAfter(shift.getEndAt())) {
-            throw new BusinessRuleException("The time off must be inside the shift and the end must be after the start.");
+        OffsetDateTime now = OffsetDateTime.now();
+        if (!now.isBefore(shift.getEndAt())) {
+            throw new BusinessRuleException("A leave early request must be sent before the shift ends.");
+        }
+        if (calendar.dateOf(shift.getStartAt()).isAfter(calendar.today())) {
+            throw new BusinessRuleException("Leave early is for today's shift. For a later day, send a day off request.");
+        }
+        Integer dayOff = jdbc.queryForObject("""
+                SELECT count(*) FROM ticket t JOIN ticket_category c ON c.id = t.category_id
+                WHERE t.created_by = ? AND c.code = 'LEAVE' AND t.deleted_at IS NULL AND t.day_from IS NOT NULL
+                  AND (t.status IN ('OPEN', 'IN_PROGRESS') OR (t.status = 'RESOLVED' AND t.outcome = 'APPROVED'))
+                  AND ? BETWEEN t.day_from AND t.day_to""", Integer.class, actorId, calendar.dateOf(shift.getStartAt()));
+        if (dayOff != null && dayOff > 0) {
+            throw new BusinessRuleException("You already have a day off request for this day.");
+        }
+        Integer sent = jdbc.queryForObject("""
+                SELECT count(*) FROM ticket t JOIN ticket_category c ON c.id = t.category_id
+                WHERE t.shift_id = ? AND c.code = 'LEAVE_EARLY' AND t.status <> 'CANCELLED' AND t.deleted_at IS NULL""",
+                Integer.class, shift.getId());
+        if (sent != null && sent > 0) {
+            throw new BusinessRuleException("A shift can have only one leave early request.");
         }
         ticket.setShift(shift);
         ticket.setLeaveType(details.leaveType());
-        ticket.setLeaveFrom(from);
-        ticket.setLeaveTo(to);
     }
 
     /**
@@ -490,7 +555,7 @@ public class TicketService {
 
     /**
      * Decides a request: Approve or Reject (SRS 3.2.22). Approving a missing check-out sets the
-     * check-out to the shift end and removes the flag; approving a leave request makes the time leave.
+     * check-out to the shift end and removes the flag; approving time off makes it count as paid or unpaid time off.
      * An attendance error is approved from the Attendance Form, which corrects the visit with this ticket.
      */
     public Ticket decide(Long actorId, Long ticketId, TicketOutcome outcome, String note) {
@@ -508,11 +573,25 @@ public class TicketService {
             switch (code) {
                 case ATTENDANCE_ERROR -> throw new BusinessRuleException("Approve an attendance error by correcting the attendance");
                 case MISSING_CHECK_OUT -> approveMissingCheckOut(actorId, ticket);
-                case LEAVE -> locks.requireOpen(ticket.getShift().getStartAt());
+                case LEAVE -> requireDaysOpen(ticket);
+                case LEAVE_EARLY -> locks.requireOpen(ticket.getShift().getStartAt());
                 default -> { }
             }
         }
         return finish(actorId, ticket, outcome, decisionNote);
+    }
+
+    /** A day off can be approved only while every month it touches is open; an older one by its shift. */
+    private void requireDaysOpen(Ticket ticket) {
+        if (ticket.getDayFrom() == null) {
+            locks.requireOpen(ticket.getShift().getStartAt());
+            return;
+        }
+        for (YearMonth month = YearMonth.from(ticket.getDayFrom()); !month.isAfter(YearMonth.from(ticket.getDayTo()));
+             month = month.plusMonths(1)) {
+            LocalDate day = month.atDay(1).isBefore(ticket.getDayFrom()) ? ticket.getDayFrom() : month.atDay(1);
+            locks.requireOpen(calendar.startOfDay(day));
+        }
     }
 
     /** Called by the Attendance Form after it saved the correction an attendance error asked for. */
@@ -671,18 +750,33 @@ public class TicketService {
             throw new BusinessRuleException("This visit has no shift, so correct it on the Attendance Form");
         }
         locks.requireOpen(visit.getCheckInAt());
+        OffsetDateTime checkOut = leaveEarlySentAt(shift, visit.getCheckInAt()).orElse(shift.getEndAt());
         AppUser admin = users.require(actorId);
-        CheckInCorrection correction = CheckInCorrection.of(visit, admin, visit.getCheckInAt(), shift.getEndAt(),
+        CheckInCorrection correction = CheckInCorrection.of(visit, admin, visit.getCheckInAt(), checkOut,
                 "Missing check-out explained in a ticket");
         correction.setTicket(ticket);
-        if (!shift.getEndAt().isAfter(visit.getCheckInAt())) {
+        if (!checkOut.isAfter(visit.getCheckInAt())) {
             throw new BusinessRuleException("Check-out must be after check-in");
         }
-        visit.setCheckOutAt(shift.getEndAt());
+        visit.setCheckOutAt(checkOut);
         visit.setAutoClosed(false);
         visit.clearIncomplete();
         checkIns.saveAndFlush(visit);
         corrections.save(correction);
+    }
+
+    /**
+     * BR-67, BR-77: when the person sent a leave early request for the shift after checking in, the time it was
+     * sent is the latest moment they are known to be leaving, so an explained missing check-out is set there
+     * instead of at the shift end. A cancelled request doesn't count.
+     */
+    private Optional<OffsetDateTime> leaveEarlySentAt(Shift shift, OffsetDateTime checkIn) {
+        return jdbc.query("""
+                SELECT min(t.created_at) FROM ticket t JOIN ticket_category c ON c.id = t.category_id
+                WHERE t.shift_id = ? AND c.code = 'LEAVE_EARLY' AND t.status <> 'CANCELLED' AND t.deleted_at IS NULL
+                  AND t.created_at > ? AND t.created_at < ?""",
+                (row, n) -> row.getObject(1, OffsetDateTime.class), shift.getId(), checkIn, shift.getEndAt())
+                .stream().filter(java.util.Objects::nonNull).findFirst();
     }
 
     private Ticket finish(Long actorId, Ticket ticket, TicketOutcome outcome, String note) {

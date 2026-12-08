@@ -666,6 +666,8 @@ erDiagram
         text leave_type
         timestamptz leave_from
         timestamptz leave_to
+        date day_from
+        date day_to
         bigint zone_id FK
         text photo_path
         timestamptz resolved_at
@@ -692,8 +694,8 @@ erDiagram
 
 #### 2.5.1 ticket_category
 
-A kind of ticket. The five categories of BR-60 have a code: PPE appeal, Attendance error, Missing
-check-out, Leave request and Other. Older categories stay for the tickets that use them, but can't be
+A kind of ticket. The six categories of BR-60 have a code: PPE appeal, Attendance error, Missing
+check-out, Day off request (code LEAVE), Leave early request (LEAVE_EARLY) and Other. Older categories stay for the tickets that use them, but can't be
 chosen for a new ticket.
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
@@ -722,21 +724,23 @@ One request to the Admin. Which of the extra columns are filled depends on the c
 | 10 | decision_note | text | Variable |  | Yes | No | The Admin's reason for the decision |
 | 11 | hse_facts | text | Variable |  | Yes | No | What the HSE Officer of that shift said, up to 1,000 characters |
 | 12 | violation_id | bigint | 8 bytes | FK → violation(id) | Yes | Partial | The appealed violation; unique among tickets not soft-deleted, so one live appeal per violation |
-| 13 | shift_id | bigint | 8 bytes | FK → shift(id) | Yes | Partial | The shift of an attendance error, missing check-out or leave request; one open ticket per shift and category (MSG45) |
+| 13 | shift_id | bigint | 8 bytes | FK → shift(id) | Yes | Partial | The shift of an attendance error, missing check-out, leave early request or an older leave ticket; one open ticket per shift and category (MSG45) |
 | 14 | check_in_id | bigint | 8 bytes | FK → check_in(id) | Yes | No | The visit of a missing check-out |
 | 15 | direction | text | Variable |  | Yes | No | IN or OUT: which gate scan an attendance error is about |
 | 16 | gate_time | timestamptz | 8 bytes |  | Yes | No | The time the person says they passed the gate |
-| 17 | leave_type | text | Variable |  | Yes | No | PAID or UNPAID for a leave request |
-| 18 | leave_from | timestamptz | 8 bytes |  | Yes | No | Start of the leave |
-| 19 | leave_to | timestamptz | 8 bytes |  | Yes | No | End of the leave; required with leave_from, and after it |
-| 20 | zone_id | bigint | 8 bytes | FK → zone(id) | Yes | No | Where the problem is |
-| 21 | photo_path | text | Variable |  | Yes | No | A photo in the private ticket photo bucket |
-| 22 | resolved_at | timestamptz | 8 bytes |  | Yes | No | When it was decided; set exactly when RESOLVED |
-| 23 | cancelled_at | timestamptz | 8 bytes |  | Yes | No | When the author cancelled it; set exactly when CANCELLED |
-| 24 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
-| 25 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
-| 26 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
-| 27 | deleted_at | timestamptz | 8 bytes |  | Yes | No | When the ticket was soft-deleted |
+| 17 | leave_type | text | Variable |  | Yes | No | PAID or UNPAID for a day off or leave early request |
+| 18 | leave_from | timestamptz | 8 bytes |  | Yes | No | Start of the leave, on older leave tickets only (before V35) |
+| 19 | leave_to | timestamptz | 8 bytes |  | Yes | No | End of the leave on older leave tickets; required with leave_from, and after it |
+| 20 | day_from | date | 4 bytes |  | Yes | No | First day of a day off request (BR-68) |
+| 21 | day_to | date | 4 bytes |  | Yes | No | Last day of a day off request; required with day_from, and not before it |
+| 22 | zone_id | bigint | 8 bytes | FK → zone(id) | Yes | No | Where the problem is |
+| 23 | photo_path | text | Variable |  | Yes | No | A photo in the private ticket photo bucket |
+| 24 | resolved_at | timestamptz | 8 bytes |  | Yes | No | When it was decided; set exactly when RESOLVED |
+| 25 | cancelled_at | timestamptz | 8 bytes |  | Yes | No | When the author cancelled it; set exactly when CANCELLED |
+| 26 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
+| 27 | created_at | timestamptz | 8 bytes |  | No | No | When the row was created |
+| 28 | updated_at | timestamptz | 8 bytes |  | No | No | When the row last changed |
+| 29 | deleted_at | timestamptz | 8 bytes |  | Yes | No | When the ticket was soft-deleted |
 
 #### 2.5.3 ticket_comment
 

@@ -37,7 +37,6 @@ import orochi.steelsight.ticketing.service.TicketService;
 
 import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -101,12 +100,13 @@ public class TicketController extends PageController {
         }
         form.setShiftId(shiftId);
         form.setCheckInId(checkInId);
-        if (category == CategoryCode.LEAVE && shiftId != null) {
-            Shift shift = shifts.getOwn(user.getUserId(), shiftId);
-            LeaveTimes times = LeaveTimes.suggest(siteTime.toLocal(shift.getStartAt()), siteTime.toLocal(shift.getEndAt()),
-                    LocalDateTime.now(siteTime.zoneId()));
-            form.setLeaveFrom(times.from());
-            form.setLeaveTo(times.to());
+        if (category == CategoryCode.LEAVE) {
+            // From My Attendance the day off starts on the day of that shift; otherwise tomorrow
+            LocalDate day = shiftId != null ? siteTime.dateOf(shifts.getOwn(user.getUserId(), shiftId).getStartAt())
+                    : siteTime.today().plusDays(1);
+            form.setShiftId(null);
+            form.setDayFrom(day);
+            form.setDayTo(day);
         }
         model.addAttribute("form", form);
         return showForm(user, model);
@@ -236,24 +236,20 @@ public class TicketController extends PageController {
 
     private TicketService.NewTicket details(AuthenticatedUser user, TicketForm form, String photo) {
         OffsetDateTime gate = null;
-        OffsetDateTime from = null;
-        OffsetDateTime to = null;
-        if (form.getShiftId() != null && (form.getGateTime() != null || form.getLeaveFrom() != null || form.getLeaveTo() != null)) {
+        if (form.getShiftId() != null && form.getGateTime() != null) {
             Shift shift = shifts.getOwn(user.getUserId(), form.getShiftId());
-            LocalDate day = siteTime.dateOf(shift.getStartAt());
-            gate = at(day, form.getGateTime());
-            from = at(day, form.getLeaveFrom());
-            to = at(day, form.getLeaveTo());
+            gate = at(siteTime.dateOf(shift.getStartAt()), form.getGateTime());
         }
         return new TicketService.NewTicket(form.getCategoryId(), form.getSubject(), form.getDescription(), photo,
-                form.getShiftId(), form.getCheckInId(), form.getDirection(), gate, form.getLeaveType(), from, to);
+                form.getShiftId(), form.getCheckInId(), form.getDirection(), gate, form.getLeaveType(),
+                form.getDayFrom(), form.getDayTo());
     }
 
     private OffsetDateTime at(LocalDate day, LocalTime time) {
         return time == null ? null : siteTime.toInstant(day.atTime(time));
     }
 
-    /** The own shifts a request can be about: from 2 days ago (attendance error) to 2 weeks ahead (leave). */
+    /** The own shifts a request can be about: from 2 days ago (attendance error) to 2 weeks ahead. */
     private String showForm(AuthenticatedUser user, Model model) {
         List<TicketCategory> categories = tickets.listCategoriesForNewTicket(user.getUserId());
         model.addAttribute("categories", categories);

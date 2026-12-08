@@ -116,7 +116,7 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
 
     @Test
     void everyTicketGoesToTheAdminIncludingSafetyConcerns() throws Exception {
-        Long leave = ticket(category("Time off request"), worker, "Day off on Friday");
+        Long leave = ticket(category("Day off request"), worker, "Day off on Friday");
         Long boots = ticket(category("Equipment request"), worker, "New boots");
         ticket(category("Safety concern"), worker, "Loose guard rail");
 
@@ -134,13 +134,13 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
         mvc.perform(get("/tickets/" + boots).with(as(otherLeader))).andExpect(status().isForbidden());
     }
 
-    /** BR-60: five categories, all handled by the Admin; the older ones stay for their tickets but can't be chosen. */
+    /** BR-60: six categories, all handled by the Admin; the older ones stay for their tickets but can't be chosen. */
     @Test
-    void theFiveSrsCategoriesAreOfferedAndGoToAdmin() throws Exception {
+    void theSixSrsCategoriesAreOfferedAndGoToAdmin() throws Exception {
         assertThat(jdbc.queryForList("""
                 SELECT c.code FROM ticket_category c JOIN role r ON r.id = c.handler_role_id
                 WHERE r.role_name = 'ADMIN' AND c.active AND c.code IS NOT NULL""", String.class))
-                .containsExactlyInAnyOrder("PPE_APPEAL", "ATTENDANCE_ERROR", "MISSING_CHECK_OUT", "LEAVE", "OTHER");
+                .containsExactlyInAnyOrder("PPE_APPEAL", "ATTENDANCE_ERROR", "MISSING_CHECK_OUT", "LEAVE", "LEAVE_EARLY", "OTHER");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_category WHERE active AND code IS NULL", Integer.class)).isZero();
 
         Long fix = ticket(category("Other"), worker, "Missed my check-out on Monday");

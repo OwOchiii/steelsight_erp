@@ -68,7 +68,7 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-55 | Alert text with zone name | `SrsViolationReviewTest.br55_…` |
 | BR-56–BR-58 | Score 100 − 5N, Site group, levels 0–3 | `SafetyScoreTest` |
 | BR-59 | Score notice, worse level said | `SrsViolationReviewTest.br59_…`, `WorkerAccessPagesTest.aWorkerWhoseLevelGetsWorse…` |
-| BR-60 | Five categories | `TeamsTicketsAndReportTest.theFiveSrsCategories…`, `PagesIntegrationTest.newTicketForm…` |
+| BR-60 | Six categories | `TeamsTicketsAndReportTest.theSixSrsCategories…`, `PagesIntegrationTest.newTicketForm…` |
 | BR-61 | Admin handles all; no self-decision; leader comments | `SrsTicketRulesTest.br61_…`, `HsePagesIntegrationTest` |
 | BR-62 | Status, cancel, decision notice | `SrsTicketRulesTest.br62_…` (2) |
 | BR-63 | Working days Mon–Sat | `SrsTicketRulesTest.br69_…` |
@@ -76,11 +76,12 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-65 | Appeal decision, right person | `SrsTicketRulesTest.br65_…` (3) |
 | BR-66 | Attendance error | `SrsTicketRulesTest.msg41_…`, `msg42_…`, `br66_…` |
 | BR-67 | Missing check-out explanation | `SrsTicketRulesTest.br67_…`, `msg42_…`, `SrsWorkflowTest.workflow1210_…` |
-| BR-68 | Leave request | `SrsTicketRulesTest.msg43_…`, `msg44_…`, `br68_…` |
+| BR-68 | Day off request | `SrsTicketRulesTest.msg43_…`, `msg44_aDayOff…`, `msg45_twoLiveDayOff…`, `br68_…`; `srs/ShiftAttendanceTest.br68_…` |
 | BR-69 | Age in working days; month-end list | `SrsTicketRulesTest.br69_…`, `SrsShiftsAndJobsTest` |
 | BR-70 | Month lock freezes scores, blocks changes | `SafetyScoreTest.br70_…`, `SrsShiftsAndJobsTest.br70_…`, `SrsViolationReviewTest.msg33_…` |
 | BR-71 | Report sheets, provisional, export log | `TeamsTicketsAndReportTest` |
 | BR-72–BR-76 | Desktop texts, login, offline queue, camera offline, evidence retention | *Desktop*: `steelsight-demo` `test_srs_desktop.py`, `test_outbox.py`, `test_sync.py`; Zalo texts in Vietnamese: `ZaloNoticesTest` |
+| BR-77 | Leave early request; the scanner lets the person out early | `SrsTicketRulesTest.br77_…`, `msg44_leaveEarly…`, `br77_aShiftHasOnlyOneLeaveEarlyRequest`, `br67_anExplainedCheckOutAfterALeaveEarlyRequest…`, `msg45_leaveEarlyIsRefusedOnADayThatAlreadyHasADayOff`, `theDetectionRoleSeesWhichShiftsHaveTimeOff`; `srs/ShiftAttendanceTest.br77_…`, `br68_br77_overlappingTimeOffIsCountedOnce` |
 
 ## Change requests (SRS 5.5)
 
@@ -105,7 +106,7 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | CR-17 Attendance rules | Done in both; the detection app attaches within 60 min, like the ERP trigger |
 | CR-18 Incomplete flag, 4 h close, explanation, half day | Done |
 | CR-19 Pending overtime | Done |
-| CR-20 Leave requests | Done |
+| CR-20 Day off and leave early requests | Done |
 | CR-21 Month lock, report, export log | Done |
 | 1.2.4 Check-in and check-out notices on Zalo | Done (V23 triggers on writes by the detection role; hours from `CheckOutHours`): `ZaloNoticesTest.aGateCheckIn…`, `aGateCheckOut…`, `aCheckOutGoesToZaloOnlyOnceItsHoursAreFilled`, `aCheckOutWhoseHoursCantBeWorkedOut…`, `erpWritesAndAutomaticCloses…` |
 | CR-22 Clock on gate screen | *Desktop*: shown on `/gate` |
@@ -134,6 +135,6 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | 1.2.9 Attendance error | `SrsTicketRulesTest.br66_…` |
 | 1.2.10 Missing check-out | `SrsWorkflowTest.workflow1210_…` |
 | 1.2.11 Pending overtime | `SrsWorkflowTest.workflow1211_…`, `SrsShiftsAndJobsTest.br37_…` |
-| 1.2.12 Leave | `SrsWorkflowTest.workflow1212_…` |
+| 1.2.12 Day off and leave early | `SrsWorkflowTest.workflow1212_…` |
 | 1.2.13 Score, bonus, report | `SrsWorkflowTest.workflow1213_…`, `SafetyScoreTest`, `TeamsTicketsAndReportTest` |
 | 1.2.14 Offline queue and notifications | Notifications: `ZaloNoticesTest`; event-ID retries: `schema_checks.sql`; offline queue: *Desktop* |

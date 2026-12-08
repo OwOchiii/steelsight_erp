@@ -1,11 +1,11 @@
 # AI usage log
 
-How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md) and [2 December](../transcript/2-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
+How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md), [2 December](../transcript/2-12-2026.md) and [8 December](../transcript/8-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
 
 | | |
 |---|---|
 | Tool | Claude Code (Opus 5.5) |
-| Dates | 2026-11-04 to 2026-12-07 (two sessions ran past midnight) |
+| Dates | 2026-11-04 to 2026-12-08 (two sessions ran past midnight) |
 | Branch | `feature/erp-backend` |
 
 ## Summary by request
@@ -280,6 +280,17 @@ The session from 21:39 on 1 December continued at 09:59.
 | 15:30 | One shift a day makes the missed-scan problem moot; WF 1.2.11 is hard to understand. Check it against the code, then rewrite the draft | Checked every step against `PendingOvertimeService`, `ShiftService.makeOvertimeValid`, `SiteJobs` and V30. `Report3_Software_Requirement_Specification (6) DRAFT.docx` made from (5): WF 1.2.11 rewritten (unplanned overtime only, 8 steps, the three terms explained, team leader's note, cancel rules, the 4-hour case) with a redrawn Figure 12; BR-34 and 3.2.15 field 5 count from the shift end as the code does; 3.2.15 says the leader writes a note; 1.1.4 and 1.2.4 say one regular shift a day; a Record of Changes row. The "shift end plus 20 minutes" wording fixed in the Report 4 markdown and `docs/detailed-design.md` | Not committed |
 | 16:00 | Next, the appeal and month lock problem | Shown with December 2026 dates: an appeal sent near the lock could never be decided and stayed DISPUTED with its −5 in the frozen score, and the Zalo deadline could fall after the lock. The developer chose auto-overturn. `ViolationService.appealDeadline` is now the earlier of 3 working days and the lock (`SiteCalendar.lockAt`); the month-lock job first calls `TicketService.overturnUndecidedAppeals` (note "Not decided before the month lock…", the Admin as decider, the worker told), then freezes the scores. Warnings on the appeal decision form and in the month-end reminder (English and Vietnamese). 3 new tests. SRS (6) draft: BR-64, BR-69, BR-70, WF 1.2.7, 1.2.8, 1.2.13, UC-12, UC-13, 3.2.20, 3.2.22, 3.2.38, 3.2.40, MSG38. Report 4: appeal and month state diagrams, the month-lock job row; the diagram generator's stale `UserService.create` overload fixed, 8 diagrams re-rendered, Report 4 markdown rebuilt from `docs/` | Not committed |
 
+### 2026-12-08
+
+| Time | What the developer asked for | What was produced | Commit |
+|---|---|---|---|
+| 14:45 | Check the Report 6 reference and prepare ours, but first SRS 1.2.12: the time off request is more like a day off | Planned in plan mode; one question with two parts (how a request works, and what happens to leaving early). The developer chose a day off request for a range of days and a separate leave early request with no time fields | None |
+| 14:52 | (Plan approved) | V35: `ticket.day_from`/`day_to`, category LEAVE renamed "Day off request", new LEAVE_EARLY "Leave early request", `time_off_shift_ids()` rewritten with the same signature. `TicketService`: `dayOff()` (at most 31 days, first day not over, no overlapping live day off) and `leaveEarly()` (today's regular shift, not ended, not overtime); approval checks every month of a day off is open. `ShiftAttendance.Leave` kinds TIMES, WHOLE_SHIFT and FROM_CHECK_OUT, which never cover time on site; the calculator loads approved days off by date. New Ticket form, My Attendance buttons (Day off, Leave early), ticket detail, English and Vietnamese messages; `LeaveTimes` and its JavaScript removed. Tests rewritten and added. User guide, workflow tutorial, detection contract, database design, two diagrams re-rendered, Report 4 rebuilt, traceability, seed script. SRS (6) draft: 1.2.12 rewritten with a redrawn Figure 13, UC-18, UC-24, 1.1, actors, screens, New Ticket fields, BR-29, BR-32, BR-60, BR-68, new BR-77, MSG43 to MSG45, CR-09, CR-20, data model notes and a Record of Changes row. Report 6 reference read: chapter VI (deliverable package, installation guide, user manual by workflow); an outline for ours suggested | Not committed |
+| 15:19 | Git-ignore `docs/demo-accounts.xlsx` | Added to `.gitignore` and removed from the index (the file stays on disk); the next commit shows it deleted, older commits still have it | Not committed |
+| 15:24 | Add these changes to the record of changes, and write today's transcript and logs | Report 4's Record of Changes (07/12 and 08/12 rows) through `scripts/report4_build.py`, `transcript/8-12-2026.md` and this update. The SRS (6) draft already had its 08/12 row; the `.gitignore` change belongs to no report and is logged here only | Not committed |
+| 15:30 | Recheck that the 1.2.12 logic is correct | Each step walked through against the code. One bug: a day off and a leave early request on the same shift counted the time after the check-out twice (3.00 h instead of 1.50 h, shown by a failing test). `ShiftAttendance.withoutOverlap` now counts overlapping time off once, and leave early is refused on a day an open or approved day off covers. SRS (6) draft: step 2, BR-77 and UC-18 EX-02. Tutorial and traceability updated; 2 tests added; full suite 453 of 453 | Not committed |
+| 15:45 | Fix the two open points: leaving without scanning out after a leave early request, and one leave early request per shift | Approving a missing check-out explanation now sets the check-out to when a leave early request for that shift was sent (after the check-in), not the shift end (`TicketService.leaveEarlySentAt`). A shift can have only one leave early request, also after a rejection; a cancelled one doesn't count. Future days off in the month summary left as they are. SRS (6) draft: WF 1.2.10 step 6, 1.2.12 step 2, BR-67, BR-77 and the ticket decision line. User guide, tutorial, traceability; 2 tests replace 1 | Not committed |
+
 ## Decisions made by the developer
 
 ### 2026-11-04
@@ -391,6 +402,12 @@ The session from 21:39 on 1 December continued at 09:59.
 - Demo accounts for the defense, with a team leader and a team, listed in a spreadsheet.
 - A script that removes every violation from the database.
 
+### 2026-12-08
+
+- WF 1.2.12 becomes two requests: a day off request from one day to another, covering every regular shift on those days, and a leave early request for today's shift.
+- Leave early has no "time off from" and "time off until": sending it lets the face scanner check the person out early, and the time off runs from the real check-out.
+- `docs/demo-accounts.xlsx` stays out of git.
+
 ## Decisions suggested by Claude and accepted by the developer
 
 ### 2026-11-04
@@ -469,6 +486,10 @@ From the deployment plan the developer approved on 6 November:
 - Pre-filled time off: the shift start or now, until the shift end.
 - The names "Time off" and "Left early, not approved" (the recommended option).
 - No manual cropping of face photos.
+
+### 2026-12-08
+
+- The day off request is the option recommended first in the question (a date range); the separate leave early category followed the developer's own answer.
 
 ## Decisions made by Claude and reported to the developer
 
@@ -624,6 +645,16 @@ These came from the request to check every user error, and the developer hasn't 
 - The violation wipe deletes appeal tickets first, since they point at violations; it finds violation notices by kind and by their `/violations/` link, and keeps frozen scores of locked months, which are final for pay.
 - The spreadsheet was built in a temporary Python environment in the scratchpad, rather than installing a package into the system Python.
 
+### 2026-12-08
+
+- The day off keeps the category code `LEAVE`, so old tickets and the scanner function keep working; old tickets with clock times are still counted.
+- A day off has no shift, so it also covers shifts planned after the approval; at most 31 days.
+- Time off never covers time on site: on a day off the visit is paid and the rest is time off, and coming in late is not late. Leave early covers nothing while the person is on site or if they never came.
+- An explained missing check-out after a leave early request is set to the time the request was sent, the latest moment the person is known to be leaving, and only when it was sent after the check-in; a rejected request still counts, a cancelled one doesn't.
+- The new rule is BR-77, after BR-76, because BR-71 is the monthly report; nothing is renumbered.
+- `time_off_shift_ids()` keeps its signature, so the detection app needs no change; overtime shifts never count for a day off.
+- Figure 13 drawn with Pillow in Figure 12's style; Pillow, pypdf and lxml installed only in the scratchpad. The docx edited through its XML, with duplicate paragraph IDs made unique.
+
 ## How the work was checked
 
 ### 2026-11-04
@@ -747,6 +778,13 @@ These came from the request to check every user error, and the developer hasn't 
 - Demo accounts: run twice on the local database (V33): the first run created all six accounts and the team, the second changed nothing. The team got no work area locally, because every local area already belonged to Team A or B. Spring's `BCryptPasswordEncoder` 7.0.0 accepted the hash for `Demo@2026` and refused a wrong password. The spreadsheet was read back.
 - Violation wipe: run twice on the local database: 11 violations, 1 appeal ticket and 33 notices removed, then nothing; 5 other tickets, 89 shifts and 27 visits left.
 - Not checked: either script on Supabase, and signing in with a demo account in the app.
+
+### 2026-12-08
+
+- Full suite 448 of 448 after the change, then 451 of 451 with three new `ShiftAttendanceTest` cases (a day off with and without a visit, leave early).
+- The SRS draft's text read back and compared with the previous version: only the intended paragraphs and rows changed; the zip tested.
+- The diagram generator changed only the two ticket diagrams; Report 4's diff was only the ticket table.
+- Not checked: the forms and buttons in a browser, V35 on Supabase, the scanner with a real camera, and the SRS draft opened in Word.
 
 ## Problems during the work
 
@@ -916,19 +954,29 @@ These came from the request to check every user error, and the developer hasn't 
 | The scratchpad's transcript script had been cleared | Written again |
 | A few progress lines aren't in the session record | Left out of the transcript, as its header says |
 
+### 2026-12-08
+
+| Problem | Outcome |
+|---|---|
+| `JAVA_HOME` wasn't set for the Maven wrapper | Set to the system JDK 17 for each run |
+| No PDF reader, image library or XML library in the system Python | Installed into the scratchpad only |
+| The new test's 1-minute shift broke the 30-minute shift length rule | Made 1 hour |
+| BR-71 was already the monthly report | The new rule is BR-77 |
+| The plan-mode messages before the question aren't in the session record as text | Summarized in the transcript header |
+
 ## Open items
 
-- Run `scripts/demo-accounts.sql` on Supabase after the reset, add face photos for the demo workers, and delete or deactivate the demo accounts after the defense. Keep `docs/demo-accounts.xlsx` out of git if the GitHub repository is public, since it holds the shared password.
+- Run `scripts/demo-accounts.sql` on Supabase after the reset, add face photos for the demo workers, and delete or deactivate the demo accounts after the defense. `docs/demo-accounts.xlsx` is git-ignored since 8 December, but earlier commits still hold it and its shared password.
 - Before running `scripts/wipe-violations.sql`, clear the detection app's failed and pending violations; afterwards empty the `evidence-photos` bucket (and appeal photos in `ticket-photos`).
 - ADR-023 and `docs/deployment.md` still describe Render's free tier, though the service has been on Starter since 29 November.
 - The local `steelsight-local-db` container is running again: `docker stop steelsight-local-db`.
 - Push, so Render runs V32 to V34. Then run `scripts/reset-and-seed-test-data.sql` (or only its reset part) in the Supabase SQL editor, and empty the `face-photos`, `ticket-photos` and `evidence-photos` buckets, keeping ADMIN's photo. After a reset without the test data, create team leaders, then teams, then workers.
 - The detection app's scanner rule and ADR-124 aren't committed, and the same files have the developer's earlier uncommitted changes.
-- A worker who leaves early with no time off request gets no check-out. If the Admin approves their Missing check-out explanation, the check-out is set to the shift end and they are paid in full. The user guide tells the Admin to reject it, but nothing enforces this.
+- A worker who leaves early with no time off request gets no check-out. If the Admin approves their Missing check-out explanation, the check-out is set to the shift end and they are paid in full. The user guide tells the Admin to reject it, but nothing enforces this. (Since 8 December, someone who did send a leave early request is set to the time they sent it.)
 - Decide who resolves tickets that the retired Admins created or had in progress (review comment on V31); a V35 could apply the rule.
-- Check in a browser and on a phone: the time off form and its pre-filled times, the "Left early (not approved)" column header on team attendance, and the webcam with a real camera.
+- Check in a browser: the "Left early (not approved)" column header on team attendance, and the webcam with a real camera.
 - `docs/user-guide.md` (line 64) still offers Admin as a role when creating an account.
-- The SRS still says "leave request" and "early leave", by choice; the Timetable has no Request leave button (1.2.12 step 1), and `TicketService.leave()` accepts an overtime shift.
+- Check in a browser and on a phone: the Day off and Leave early forms and buttons. Push so Render runs V35, then re-run the seed script if wanted. `demo-month.sql` and `dev-sample-data.sql` still insert old-style leave tickets. Open the SRS (6) draft in Word once to check the layout and refresh the table of contents.
 - The local `steelsight-local-db` container may still be running: `docker stop steelsight-local-db`.
 - On deploy, V31 (`73ad687`) deactivates every Admin account but ADMIN; the reset script then deletes them. V30 and the ticket changes (`51ec280`) deploy with it.
 - Update the SRS (5) draft for one Admin account (it says "Another Admin will handle it" and lets the Admin open requests), the team leader frame rule (3.2.10), and the 1.2.11 Zalo message, which sends a count rather than a list.

@@ -8,6 +8,7 @@ import orochi.steelsight.model.SoftDeletableModel;
 import orochi.steelsight.ppe.model.Violation;
 import orochi.steelsight.scheduling.model.Zone;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 @Getter
@@ -102,6 +103,13 @@ public class Ticket extends SoftDeletableModel {
 
     @Column(name = "leave_to")
     private OffsetDateTime leaveTo;
+
+    /** Day off request (BR-68): the first and the last day off. Older leave tickets use leaveFrom/leaveTo. */
+    @Column(name = "day_from")
+    private LocalDate dayFrom;
+
+    @Column(name = "day_to")
+    private LocalDate dayTo;
 
     public boolean isCancelled() {
         return status == TicketStatus.CANCELLED;

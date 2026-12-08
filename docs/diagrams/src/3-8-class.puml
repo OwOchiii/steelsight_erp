@@ -111,6 +111,8 @@ class "Ticket" as Ticket <<Entity>> {
   -leaveType: LeaveType
   -leaveFrom: OffsetDateTime
   -leaveTo: OffsetDateTime
+  -dayFrom: LocalDate
+  -dayTo: LocalDate
   --
   +decide(decided, note, by, at): void
   +cancel(at): void

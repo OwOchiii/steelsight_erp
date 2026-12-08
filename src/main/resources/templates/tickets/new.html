@@ -19,7 +19,7 @@
         <label for="description" th:text="#{field.details}">Details</label>
         <textarea id="description" th:field="*{description}" rows="5" minlength="10" maxlength="2000" required></textarea>
 
-        <fieldset class="divider" data-for="ATTENDANCE_ERROR LEAVE">
+        <fieldset class="divider" data-for="ATTENDANCE_ERROR LEAVE_EARLY">
             <label for="shiftId" th:text="#{tickets.dayAndShift}">Day and shift</label>
             <select id="shiftId" th:field="*{shiftId}" th:data-site-zone="${@siteTime.zoneId().id}">
                 <option value="" th:text="#{tickets.chooseShift}">Choose the shift</option>
@@ -28,7 +28,7 @@
                         th:data-end="${@display.time(shift.endAt)}"
                         th:text="|${@display.dateTime(shift.startAt)} - ${@display.time(shift.endAt)} · ${shift.zone.name}|">Shift</option>
             </select>
-            <p class="hint" th:text="#{tickets.shiftHint}">For an attendance error, within 2 days after the shift; for leave, before the shift ends.</p>
+            <p class="hint" th:text="#{tickets.shiftHint}">For an attendance error, within 2 days after the shift; to leave early, today's shift before it ends.</p>
         </fieldset>
 
         <fieldset class="divider" data-for="ATTENDANCE_ERROR">
@@ -56,23 +56,29 @@
         </fieldset>
 
         <fieldset class="divider" data-for="LEAVE">
-            <div class="grid gap-x-4 sm:grid-cols-3">
+            <div class="grid gap-x-4 sm:grid-cols-2">
                 <div>
-                    <label for="leaveType" th:text="#{tickets.leaveType}">Leave type</label>
-                    <select id="leaveType" th:field="*{leaveType}">
-                        <option value="" th:text="#{tickets.chooseLeaveType}">Paid or unpaid</option>
-                        <option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${@display.label(t)}">Paid</option>
-                    </select>
+                    <label for="dayFrom" th:text="#{tickets.dayFrom}">First day off</label>
+                    <input id="dayFrom" type="date" th:field="*{dayFrom}">
                 </div>
                 <div>
-                    <label for="leaveFrom" th:text="#{tickets.leaveFrom}">Leave from</label>
-                    <input id="leaveFrom" type="time" th:field="*{leaveFrom}">
-                </div>
-                <div>
-                    <label for="leaveTo" th:text="#{tickets.leaveTo}">Leave to</label>
-                    <input id="leaveTo" type="time" th:field="*{leaveTo}">
+                    <label for="dayTo" th:text="#{tickets.dayTo}">Last day off</label>
+                    <input id="dayTo" type="date" th:field="*{dayTo}">
                 </div>
             </div>
+            <p class="hint" th:text="#{tickets.dayOffHint}">Covers every shift of yours on these days, at most 31 days.</p>
+        </fieldset>
+
+        <fieldset class="divider" data-for="LEAVE_EARLY">
+            <p class="hint" th:text="#{tickets.leaveEarlyHint}">Send it before you leave. The gate scanner will then check you out before the shift ends. If the Admin approves, the time from your check-out to the end of the shift is time off.</p>
+        </fieldset>
+
+        <fieldset class="divider" data-for="LEAVE LEAVE_EARLY">
+            <label for="leaveType" th:text="#{tickets.leaveType}">Time off type</label>
+            <select id="leaveType" th:field="*{leaveType}">
+                <option value="" th:text="#{tickets.chooseLeaveType}">Paid or unpaid</option>
+                <option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${@display.label(t)}">Paid</option>
+            </select>
         </fieldset>
 
         <label for="photo"><span th:text="#{field.photo}">Photo</span> <span class="optional" th:text="#{tickets.photoRequiredForError}">required for an attendance error</span></label>

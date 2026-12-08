@@ -180,8 +180,10 @@ Diagrams: PPE §5 and RPT §5 show the older warning and danger levels.
 
 ## 3.8 Tickets
 
-Anyone can open a ticket in one of five categories: PPE appeal, attendance error, missing check-out,
-leave request and other (BR-60). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
+Anyone can open a ticket in one of six categories: PPE appeal, attendance error, missing check-out,
+day off request, leave early request and other (BR-60). A day off covers every regular shift of the
+person from one day to another (BR-68); a leave early request has no clock times and counts from the
+real check-out to the shift end (BR-77). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
 ticket they opened. The team leader of the author can read and comment. For a PPE appeal or an attendance
 error, the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
 officer on duty at that time (the detection time, or the time at the gate) is listed first and already
