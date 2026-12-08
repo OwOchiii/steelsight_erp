@@ -72,6 +72,53 @@ class ShiftAttendanceTest {
     }
 
     @Test
+    void br68_aDayOffWithNoVisitIsTheWholeShiftOffNotAbsent() {
+        Result result = ShiftAttendance.of(MORNING, List.of(), List.of(Leave.dayOff(LeaveType.PAID)), List.of(), NOW, d -> d, false);
+
+        assertThat(result.flags()).contains(Flag.PAID_LEAVE).doesNotContain(Flag.ABSENT);
+        assertThat(result.paidLeaveHours()).isEqualByComparingTo("4.50");
+    }
+
+    /** BR-68: on a day off the person came in anyway: the visit is paid, time off covers only the rest. */
+    @Test
+    void br68_aDayOffNeverTakesAwayHoursOnSiteAndIsNotLate() {
+        Result result = ShiftAttendance.of(MORNING, List.of(visit("09:00", "10:30")), List.of(Leave.dayOff(LeaveType.UNPAID)),
+                List.of(), NOW, d -> d, false);
+
+        assertThat(result.flags()).contains(Flag.UNPAID_LEAVE).doesNotContain(Flag.LATE, Flag.EARLY);
+        assertThat(result.paidHours()).isEqualByComparingTo("1.50");
+        assertThat(result.unpaidLeaveHours()).isEqualByComparingTo("3.00");   // 07:00-09:00 and 10:30-11:30
+    }
+
+    /** BR-77: leave early runs from the real check-out; while on site it covers nothing yet. */
+    @Test
+    void br77_leaveEarlyCountsFromTheRealCheckOut() {
+        Result left = ShiftAttendance.of(MORNING, List.of(visit("07:00", "10:10")), List.of(Leave.leaveEarly(LeaveType.PAID)),
+                List.of(), NOW, d -> d, false);
+        assertThat(left.flags()).contains(Flag.PAID_LEAVE, Flag.ON_TIME).doesNotContain(Flag.EARLY);
+        assertThat(left.paidLeaveHours()).isEqualByComparingTo("1.33");
+        assertThat(left.paidHours()).isEqualByComparingTo("3.17");
+
+        Result onSite = ShiftAttendance.of(MORNING, List.of(visit("07:00", null)), List.of(Leave.leaveEarly(LeaveType.PAID)),
+                List.of(), at("2026-11-02T09:00"), d -> d, false);
+        assertThat(onSite.paidLeaveHours()).isEqualByComparingTo("0.00");
+
+        Result neverCame = ShiftAttendance.of(MORNING, List.of(), List.of(Leave.leaveEarly(LeaveType.PAID)), List.of(), NOW, d -> d, false);
+        assertThat(neverCame.flags()).contains(Flag.ABSENT);
+    }
+
+    /** A day off and a leave early request on the same shift don't count the same time twice. */
+    @Test
+    void br68_br77_overlappingTimeOffIsCountedOnce() {
+        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "10:00")),
+                List.of(Leave.dayOff(LeaveType.PAID), Leave.leaveEarly(LeaveType.PAID)), List.of(), NOW, d -> d, false);
+
+        assertThat(result.paidLeaveHours()).isEqualByComparingTo("1.50");
+        assertThat(result.paidHours()).isEqualByComparingTo("3.00");
+        assertThat(result.flags()).doesNotContain(Flag.EARLY);
+    }
+
+    @Test
     void br33_paidHoursSubtractApprovedLeaveInsideTheVisit() {
         Leave leave = new Leave(LeaveType.UNPAID, at("2026-11-02T09:00"), at("2026-11-02T10:00"));
         Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "11:30")), List.of(leave), List.of(), NOW, d -> d, false);
@@ -228,7 +275,7 @@ class ShiftAttendanceTest {
     }
 
     private static Visit visit(String in, String out) {
-        return new Visit(9, at("2026-11-02T" + in), at("2026-11-02T" + out), false, false, null, false);
+        return new Visit(9, at("2026-11-02T" + in), out == null ? null : at("2026-11-02T" + out), false, false, null, false);
     }
 
     private static OffsetDateTime at(String local) {

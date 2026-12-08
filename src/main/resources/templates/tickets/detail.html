@@ -23,7 +23,9 @@
                     <th:block th:if="${ticket.direction}"><dt th:text="#{tickets.direction}">Direction</dt><dd th:text="#{${'enum.DIRECTION_' + ticket.direction.name()}}">IN</dd></th:block>
                     <th:block th:if="${ticket.gateTime}"><dt th:text="#{tickets.gateTime}">Time at the gate</dt><dd th:text="${@display.time(ticket.gateTime)}">09:00</dd></th:block>
                     <th:block th:if="${ticket.checkIn}"><dt th:text="#{tickets.visitToExplain}">Visit</dt><dd th:text="${@display.dateTime(ticket.checkIn.checkInAt)}">Visit</dd></th:block>
-                    <th:block th:if="${ticket.leaveType}"><dt th:text="#{tickets.leaveType}">Leave</dt><dd th:text="|${@display.label(ticket.leaveType)}, ${@display.time(ticket.leaveFrom)} - ${@display.time(ticket.leaveTo)}|">Leave</dd></th:block>
+                    <th:block th:if="${ticket.leaveType}"><dt th:text="#{tickets.leaveType}">Time off</dt><dd>
+                        <span th:text="${@display.label(ticket.leaveType)}">Paid</span><span th:if="${ticket.dayFrom}" th:text="|, ${@display.date(ticket.dayFrom)} - ${@display.date(ticket.dayTo)}|">, days</span><span th:if="${ticket.leaveFrom}" th:text="|, ${@display.time(ticket.leaveFrom)} - ${@display.time(ticket.leaveTo)}|">, times</span><span th:if="${ticket.category.code != null and ticket.category.code.name() == 'LEAVE_EARLY'}" th:text="#{tickets.leaveEarlyDetail}">, from the check-out to the shift end</span>
+                    </dd></th:block>
                     <th:block th:if="${ticket.zone}"><dt th:text="#{field.zone}">Zone</dt><dd th:text="${ticket.zone.name}">Zone</dd></th:block>
                     <th:block th:if="${ticket.assignee}"><dt th:text="#{field.assignedTo}">Assigned to</dt><dd th:text="${ticket.assignee.fullName}">Name</dd></th:block>
                     <th:block th:if="${ticket.violation}"><dt th:text="#{field.violation}">Violation</dt><dd><a th:href="@{/violations/{id}(id=${ticket.violation.id})}" th:text="#{tickets.viewViolation}">View the violation</a></dd></th:block>
@@ -76,6 +78,7 @@
                 <form class="divider" method="post" th:action="@{/tickets/{id}/facts(id=${ticket.id})}">
                     <label class="mt-0!" for="hseFacts" th:text="#{tickets.hseFacts}">What the HSE Officer of that shift said</label>
                     <textarea id="hseFacts" name="hseFacts" rows="3" minlength="10" maxlength="1000" required th:text="${ticket.hseFacts}"></textarea>
+                    <p class="hint" th:unless="${ticket.appeal}" th:text="#{tickets.hseFactsOptional}">Optional for an attendance error.</p>
                     <div class="actions"><button type="submit" class="btn secondary" th:text="#{common.save}">Save</button></div>
                 </form>
                 </th:block>

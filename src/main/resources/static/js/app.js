@@ -63,28 +63,16 @@ document.addEventListener('change', function (event) {
     }
 });
 
-// On a leave request, picking another shift refills the times the way the server does (LeaveTimes):
-// a future shift is taken off whole, today's shift is left from now until its end.
+// On a day off request, a last day before the first day follows the first day.
 document.addEventListener('change', function (event) {
-    var select = event.target;
-    if (select.id !== 'shiftId' || !select.form) {
+    var input = event.target;
+    if (input.id !== 'dayFrom' || !input.form) {
         return;
     }
-    var category = select.form.querySelector('#categoryId');
-    var chosen = category && category.selectedOptions[0];
-    var shift = select.selectedOptions[0];
-    var from = select.form.querySelector('#leaveFrom');
-    var to = select.form.querySelector('#leaveTo');
-    if (!chosen || chosen.getAttribute('data-code') !== 'LEAVE' || !shift || !shift.getAttribute('data-end') || !from || !to) {
-        return;
+    var to = input.form.querySelector('#dayTo');
+    if (to && input.value && (!to.value || to.value < input.value)) {
+        to.value = input.value;
     }
-    var now = new Date();
-    var upcoming = now < new Date(shift.getAttribute('data-starts-at'));
-    // "Now" on the site's clock, not the browser's: the shift times are site times
-    var siteNow = new Intl.DateTimeFormat('en-GB', { timeZone: select.getAttribute('data-site-zone') || undefined,
-        hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
-    from.value = upcoming ? shift.getAttribute('data-start') : siteNow;
-    to.value = shift.getAttribute('data-end');
 });
 
 // Face photo from a webcam (fragments/face-capture.html). The camera runs in a pop-up <dialog>; "Use this

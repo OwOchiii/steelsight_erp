@@ -48,7 +48,7 @@ skinparam class<<Python>> {
 hide empty members
 title Teams, Zones and Cameras
 class "TeamController" as TeamController <<Controller>> {
-  +list(user, page, model): String
+  +list(user, q, role, teamId, page, model): String
   +createTeam(user, name, managerId, redirect): String
   +changeLeader(user, id, managerId, redirect): String
   +deleteTeam(user, id, redirect): String

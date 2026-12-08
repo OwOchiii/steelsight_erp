@@ -744,7 +744,7 @@ state Active {
 add("3-2-class", "Class diagram for Accounts, Face Photos and Zalo Link", "class", classdiagram("Accounts, Face Photos and Zalo Link", [
     cls("Controller", "TeamController", "web/TeamController", ["newAccount", "suggestCode", "create", "update", "changeRole", "changeTeam", "deactivate", "newZaloCode"]),
     cls("Controller", "ZaloController", "web/ZaloController", ["link", "unlink", "webhook"]),
-    cls("Service", "UserService", "identity/service/UserService", ["create#2", "updateProfile", "changeRole", "assignTeam", "changeGroup",
+    cls("Service", "UserService", "identity/service/UserService", ["create", "updateProfile", "changeRole", "assignTeam", "changeGroup",
                                                                    "changeFacePhoto", "changeFaceAngle", "removeFaceAngle", "resetPassword", "setActive", "softDelete"]),
     cls("Service", "EmployeeCodes", "identity/service/EmployeeCodes", ["suggest"], extra=["MAX_TRIES = 50"]),
     cls("Service", "AccessPolicy", "identity/service/AccessPolicy", ["has", "require", "canUpdateUser"]),
@@ -1225,6 +1225,7 @@ add("3-6-state-dispute", "Appeal lifecycle", "state", state("Appeal (dispute_sta
 NONE --> DISPUTED : the employee appeals within\n3 working days (once)
 DISPUTED --> UPHELD : Admin upholds\n(the violation stands)
 DISPUTED --> OVERTURNED : Admin overturns\n(5 points back)
+DISPUTED --> OVERTURNED : still undecided at the\nmonth lock (automatic)
 UPHELD --> [*]
 OVERTURNED --> [*]
 '''), "3.6")
@@ -1447,7 +1448,7 @@ end
 add("3-10-state-month", "Month lifecycle", "state", state("Month lifecycle", r'''
 [*] --> Open
 Open --> Open : scores live from violations;\nreports marked Provisional
-Open --> Locked : 23:59 of the 2nd working day of\nthe next month (scores frozen)
+Open --> Locked : 23:59 of the 2nd working day of\nthe next month (undecided appeals\noverturned, then scores frozen)
 Locked : shifts, visits, violations and scores\nof the month no longer change (BR-70)
 Locked --> [*]
 '''), "3.10")

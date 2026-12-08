@@ -176,14 +176,15 @@ class PagesIntegrationTest extends PageTestSupport {
                 .isEqualTo("NONE");
     }
 
-    /** BR-60: the five categories; an appeal starts from its violation, so it isn't offered here. */
+    /** BR-60: the six categories; an appeal starts from its violation, so it isn't offered here. */
     @Test
     void newTicketFormOffersTheSrsCategoriesWithoutTheAppeal() throws Exception {
         mvc.perform(get("/tickets/new").with(as(worker)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(">Attendance error<")))
                 .andExpect(content().string(containsString(">Missing check-out<")))
-                .andExpect(content().string(containsString(">Time off request<")))
+                .andExpect(content().string(containsString(">Day off request<")))
+                .andExpect(content().string(containsString(">Leave early request<")))
                 .andExpect(content().string(containsString(">Other<")))
                 .andExpect(content().string(not(containsString(">Safety concern<"))))
                 .andExpect(content().string(not(containsString(">PPE appeal<"))));

@@ -174,25 +174,29 @@ class SrsWorkflowTest extends PageTestSupport {
         mvc.perform(get("/overtime").with(as(leader))).andExpect(status().isForbidden());
     }
 
-    /** 1.2.12: a leave request for a coming shift, approved by the Admin, read by the team leader. */
+    /**
+     * 1.2.12: a day off request for the next two days, read by the team leader, approved by the Admin; the
+     * shifts on those days then count as time off. A leave early request for today's shift needs no times.
+     */
     @Test
-    void workflow1212_aLeaveRequestIsSentReadByTheLeaderAndApproved() throws Exception {
-        // Tomorrow's morning frame, 07:00 to 11:30; leave for the last two hours
+    void workflow1212_aDayOffRequestIsSentReadByTheLeaderAndApproved() throws Exception {
         java.time.LocalDate tomorrow = java.time.LocalDate.now(VN).plusDays(1);
         Long shift = jdbc.queryForObject("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by) VALUES (?, ?, ?, ?, ?) RETURNING id""", Long.class,
                 worker, workZone, tomorrow.atTime(7, 0).atZone(VN).toOffsetDateTime(), tomorrow.atTime(11, 30).atZone(VN).toOffsetDateTime(), leader);
-        String from = "09:30";
-        String to = "11:30";
 
-        mvc.perform(post("/tickets").param("categoryId", category("Time off request").toString()).param("shiftId", shift.toString())
-                        .param("leaveType", "PAID").param("leaveFrom", from).param("leaveTo", to)
-                        .param("subject", "Leave on Friday").param("description", "Family wedding in the afternoon")
+        mvc.perform(get("/tickets/new").param("category", "LEAVE").param("shiftId", shift.toString()).with(as(worker)))
+                .andExpect(content().string(containsString("value=\"" + tomorrow + "\"")));
+        mvc.perform(post("/tickets").param("categoryId", category("Day off request").toString())
+                        .param("dayFrom", tomorrow.toString()).param("dayTo", tomorrow.plusDays(1).toString()).param("leaveType", "PAID")
+                        .param("subject", "Days off for a wedding").param("description", "Family wedding in my home town")
                         .with(as(worker)).with(csrf()))
                 .andExpect(flash().attribute("success", "Your ticket was sent."));
-        Long ticket = jdbc.queryForObject("SELECT id FROM ticket WHERE shift_id = ?", Long.class, shift);
+        Long ticket = jdbc.queryForObject("SELECT id FROM ticket WHERE created_by = ? AND day_from = ?", Long.class, worker, tomorrow);
+        mvc.perform(get("/attendance/mine").with(as(worker)))
+                .andExpect(content().string(containsString("/tickets/" + ticket)));
 
-        mvc.perform(get("/tickets").param("team", "true").with(as(leader))).andExpect(content().string(containsString("Leave on Friday")));
+        mvc.perform(get("/tickets").param("team", "true").with(as(leader))).andExpect(content().string(containsString("Days off for a wedding")));
         mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", "Approved, enjoy the wedding.")
                         .with(as(leader)).with(csrf()))
                 .andExpect(status().isForbidden());
@@ -200,6 +204,21 @@ class SrsWorkflowTest extends PageTestSupport {
                         .with(as(admin)).with(csrf()))
                 .andExpect(flash().attribute("success", "The ticket was resolved."));
         assertThat(textColumn("SELECT outcome FROM ticket WHERE id = ?", ticket)).isEqualTo("APPROVED");
+        assertThat(jdbc.queryForObject("SELECT shift_id FROM ticket WHERE id = ?", Long.class, ticket)).isNull();
+    }
+
+    @Test
+    void workflow1212_aLeaveEarlyRequestNeedsNoTimes() throws Exception {
+        Long shift = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() - interval '1 hour', now() + interval '3 hours', ?) RETURNING id""", Long.class, worker, workZone, leader);
+
+        mvc.perform(post("/tickets").param("categoryId", category("Leave early request").toString()).param("shiftId", shift.toString())
+                        .param("leaveType", "UNPAID").param("subject", "Leave early today").param("description", "My child is sick at school")
+                        .with(as(worker)).with(csrf()))
+                .andExpect(flash().attribute("success", "Your ticket was sent."));
+
+        assertThat(textColumn("SELECT leave_type FROM ticket WHERE shift_id = ?", shift)).isEqualTo("UNPAID");
     }
 
     /** 1.2.13: after the lock the score is frozen and the monthly file is no longer provisional. */

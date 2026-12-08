@@ -10,9 +10,12 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import orochi.steelsight.attendance.service.AttendanceCalculator;
 import orochi.steelsight.attendance.service.ShiftAttendance;
+import orochi.steelsight.calendar.SiteCalendar;
 import orochi.steelsight.exception.BusinessRuleException;
 import orochi.steelsight.ppe.model.DisputeStatus;
 import orochi.steelsight.ppe.service.ViolationService;
+import orochi.steelsight.ppe.repository.ViolationRepository;
+import orochi.steelsight.jobs.SiteJobs;
 import orochi.steelsight.ticketing.model.Direction;
 import orochi.steelsight.ticketing.model.LeaveType;
 import orochi.steelsight.ticketing.model.Ticket;
@@ -20,7 +23,10 @@ import orochi.steelsight.ticketing.model.TicketOutcome;
 import orochi.steelsight.ticketing.service.TicketService;
 import orochi.steelsight.ticketing.service.TicketService.NewTicket;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * SRS workflows 1.2.8 to 1.2.12 and the ticket rules BR-61 to BR-69 (MSG38 to MSG47): appeals, attendance
- * errors, missing check-out explanations, leave requests, cancel, Ask HSE Officer.
+ * errors, missing check-out explanations, day off and leave early requests, cancel, Ask HSE Officer.
  */
 @SpringBootTest(properties = "steelsight.storage.dir=target/test-uploads")
 @AutoConfigureMockMvc
@@ -51,6 +57,9 @@ class SrsTicketRulesTest extends PageTestSupport {
     @Autowired TicketService tickets;
     @Autowired ViolationService violations;
     @Autowired AttendanceCalculator calculator;
+    @Autowired ViolationRepository violationRows;
+    @Autowired SiteJobs jobs;
+    @Autowired SiteCalendar siteCalendar;
 
     Long worker;
     Long rightPerson;
@@ -104,6 +113,57 @@ class SrsTicketRulesTest extends PageTestSupport {
 
         assertThatThrownBy(() -> tickets.openDispute(worker, id, null, "I wore my vest the whole time"))
                 .isInstanceOf(BusinessRuleException.class).hasMessageContaining("locked");
+    }
+
+    /** BR-64, BR-70: the appeal deadline is 3 working days after the confirmation, but never after the month lock. */
+    @Test
+    void br64_theAppealDeadlineNeverPassesTheMonthLock() {
+        // December 2026 locks on Saturday 02/01/2027 at 23:59.
+        Long early = monthEndViolation("2026-12-28 10:00+07");
+        Long late = monthEndViolation("2026-12-31 10:00+07");
+
+        assertThat(violations.appealDeadline(violationRows.findById(early).orElseThrow()).toInstant())
+                .as("Mon 28/12 + 3 working days, before the lock")
+                .isEqualTo(OffsetDateTime.parse("2026-12-31T23:59+07:00").toInstant());
+        assertThat(violations.appealDeadline(violationRows.findById(late).orElseThrow()).toInstant())
+                .as("Thu 31/12 + 3 working days would be Mon 04/01; the lock comes first")
+                .isEqualTo(OffsetDateTime.parse("2027-01-02T23:59+07:00").toInstant());
+    }
+
+    /** BR-64, BR-70: an appeal still undecided at the month lock is overturned and the points come back. */
+    @Test
+    void br70_anAppealUndecidedAtTheLockIsOverturnedBeforeTheScoreIsFrozen() {
+        Long undecided = violation(worker, camera, "NO_VEST");
+        Long ticket = tickets.openDispute(worker, undecided, null, "I wore my vest the whole time").getId();
+        Long decided = violation(worker, camera, "NO_HARD_HAT");
+        tickets.openDispute(worker, decided, null, "I wore my hard hat the whole time");
+        tickets.decideAppeal(admin, decided, DisputeStatus.UPHELD, FACTS, NOTE, null);
+        flush();
+        assertThat(score(worker)).isEqualTo(90);
+
+        assertThat(jobs.lock(YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh")))).startsWith("overturned=1 ");
+        flush();
+
+        assertThat(textColumn("SELECT dispute_status FROM violation WHERE id = ?", undecided)).isEqualTo("OVERTURNED");
+        assertThat(textColumn("""
+                SELECT r.role_name FROM violation v JOIN app_user u ON u.id = v.appeal_decided_by JOIN role r ON r.id = u.role_id
+                WHERE v.id = ?""", undecided)).as("the Admin is recorded as the decider").isEqualTo("ADMIN");
+        assertThat(textColumn("SELECT dispute_status FROM violation WHERE id = ?", decided)).as("decided in time: unchanged").isEqualTo("UPHELD");
+        assertThat(textColumn("SELECT status || '/' || outcome FROM ticket WHERE id = ?", ticket)).isEqualTo("RESOLVED/OVERTURNED");
+        assertThat(textColumn("SELECT decision_note FROM ticket WHERE id = ?", ticket)).isEqualTo(TicketService.LOCK_OVERTURN_NOTE);
+        assertThat(jdbc.queryForObject("SELECT score FROM monthly_score WHERE user_id = ?", Integer.class, worker))
+                .as("only the upheld violation counts in the frozen score").isEqualTo(95);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'TICKET_DECIDED'", Integer.class, worker))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void theAppealDecisionFormWarnsOfTheMonthLock() throws Exception {
+        Long id = violation(worker, camera, "NO_VEST");
+        tickets.openDispute(worker, id, null, "I wore my vest the whole time");
+
+        mvc.perform(get("/violations/" + id).with(as(admin)))
+                .andExpect(content().string(containsString("Decide before the month lock on")));
     }
 
     @Test
@@ -177,15 +237,17 @@ class SrsTicketRulesTest extends PageTestSupport {
                 .isInstanceOf(BusinessRuleException.class).hasMessage("The period for this request has ended.");
     }
 
-    /** SRS 3.2.22: approving an attendance error opens the Attendance Form; saving it resolves the ticket. */
+    /**
+     * SRS 3.2.22: approving an attendance error opens the Attendance Form; saving it resolves the ticket.
+     * SRS 1.2.9 step 8 asks the HSE Officer only "if needed", so no HSE facts are required.
+     */
     @Test
     void br66_approvingAnAttendanceErrorGoesThroughTheAttendanceForm() throws Exception {
         Long shift = pastShift(worker, 1);
         Long ticket = tickets.create(worker, attendanceError(shift, "gate.jpg")).getId();
 
-        mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("error", "Write what the HSE Officer of that shift said (10 to 1,000 characters)"));
-        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(admin)).with(csrf()));
+        mvc.perform(get("/tickets/" + ticket).with(as(admin)))
+                .andExpect(content().string(containsString("Optional for an attendance error")));
         mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl("/attendance/new?ticket=" + ticket));
         mvc.perform(get("/attendance/new").param("ticket", ticket.toString()).with(as(admin)))
@@ -201,6 +263,19 @@ class SrsTicketRulesTest extends PageTestSupport {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM check_in WHERE user_id = ? AND method = 'MANUAL'", Integer.class, worker)).isEqualTo(1);
     }
 
+    /** SRS 1.2.9 step 13: the Admin may reject an attendance error without asking an HSE Officer. */
+    @Test
+    void anAttendanceErrorCanBeRejectedWithoutHseFacts() throws Exception {
+        Long shift = pastShift(worker, 1);
+        Long ticket = tickets.create(worker, attendanceError(shift, "gate.jpg")).getId();
+
+        mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "REJECTED").param("note", NOTE).with(as(admin)).with(csrf()))
+                .andExpect(redirectedUrl("/tickets/" + ticket));
+
+        assertThat(textColumn("SELECT status || '/' || outcome FROM ticket WHERE id = ?", ticket)).isEqualTo("RESOLVED/REJECTED");
+        assertThat(textColumn("SELECT coalesce(hse_facts, '-') FROM ticket WHERE id = ?", ticket)).isEqualTo("-");
+    }
+
     /**
      * MSG32: when the worker already has a visit at that time (the gate saw them come in but got the way out
      * wrong), approving opens the Correct form for that visit instead of adding a second, overlapping one.
@@ -213,7 +288,6 @@ class SrsTicketRulesTest extends PageTestSupport {
         Long ticket = tickets.create(worker, new NewTicket(category("Attendance error"), "Wrong check-out",
                 "The gate recorded me leaving too early", "gate.jpg", shift, null, Direction.OUT,
                 time(shift, "end_at"), null, null, null)).getId();
-        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(admin)).with(csrf()));
 
         mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl("/attendance/" + visit + "/edit?ticket=" + ticket));
@@ -273,88 +347,214 @@ class SrsTicketRulesTest extends PageTestSupport {
                 .isInstanceOf(BusinessRuleException.class).hasMessage("The period for this request has ended.");
     }
 
-    // --- leave (BR-68) -------------------------------------------------------------------------
+    // --- day off (BR-68) and leave early (BR-77) ------------------------------------------------
 
     @Test
-    void msg43_leaveMustBeInsideTheShift() {
-        Long shift = futureShift(worker);
-        OffsetDateTime start = time(shift, "start_at");
+    void msg43_aDayOffNeedsTheFirstDayNotAfterTheLastAndAtMost31Days() {
+        LocalDate tomorrow = siteCalendar.today().plusDays(1);
 
-        assertThatThrownBy(() -> tickets.create(worker, leave(shift, start.minusMinutes(30), start.plusHours(1))))
-                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("inside the shift");
-        assertThatThrownBy(() -> tickets.create(worker, leave(shift, start.plusHours(2), start.plusHours(1))))
-                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("inside the shift");
+        assertThatThrownBy(() -> tickets.create(worker, dayOff(tomorrow.plusDays(2), tomorrow)))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("can't be before the first");
+        assertThatThrownBy(() -> tickets.create(worker, dayOff(tomorrow, null)))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("first and the last day off");
+        assertThatThrownBy(() -> tickets.create(worker, dayOff(tomorrow, tomorrow.plusDays(31))))
+                .isInstanceOf(BusinessRuleException.class).hasMessage("A day off request covers at most 31 days.");
+        assertThat(tickets.create(worker, dayOff(tomorrow, tomorrow.plusDays(30))).getShift())
+                .as("a day off has no shift").isNull();
     }
 
     @Test
-    void msg44_leaveMustBeSentBeforeTheShiftEnds() {
-        Long shift = pastShift(worker, 1);
-        OffsetDateTime start = time(shift, "start_at");
+    void msg44_aDayOffCanNotStartOnADayThatIsOver() {
+        LocalDate yesterday = siteCalendar.today().minusDays(1);
 
-        assertThatThrownBy(() -> tickets.create(worker, leave(shift, start, start.plusHours(1))))
-                .isInstanceOf(BusinessRuleException.class).hasMessage("A time off request must be sent before the shift ends.");
+        assertThatThrownBy(() -> tickets.create(worker, dayOff(yesterday, yesterday.plusDays(2))))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("A day off request must be sent before the shift of the first day ends.");
     }
 
-    /** BR-68, BR-32: approved leave is leave, not early leave. */
     @Test
-    void br68_approvedLeaveIsCountedAsLeaveNotEarlyLeave() {
-        Long shift = futureShift(worker);
-        OffsetDateTime end = time(shift, "end_at");
-        Long ticket = tickets.create(worker, leave(shift, end.minusHours(1), end)).getId();
+    void msg44_aDayOffFromTodayIsRefusedOnceTodaysShiftHasEnded() {
+        LocalDate today = siteCalendar.today();
+        Long shift = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, ?, ?, ?) RETURNING id""", Long.class, worker, zone,
+                siteCalendar.startOfDay(today), siteCalendar.startOfDay(today).plusHours(1), admin);
+        org.junit.jupiter.api.Assumptions.assumeTrue(time(shift, "end_at").isBefore(OffsetDateTime.now()));
+
+        assertThatThrownBy(() -> tickets.create(worker, dayOff(today, today)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("A day off request must be sent before the shift of the first day ends.");
+    }
+
+    @Test
+    void msg45_twoLiveDayOffRequestsCanNotShareADay() {
+        LocalDate tomorrow = siteCalendar.today().plusDays(1);
+        tickets.create(worker, dayOff(tomorrow, tomorrow.plusDays(2)));
+
+        assertThatThrownBy(() -> tickets.create(worker, dayOff(tomorrow.plusDays(2), tomorrow.plusDays(4))))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("You already have an open request for this. Open it to add more details.");
+        assertThat(tickets.create(worker, dayOff(tomorrow.plusDays(3), tomorrow.plusDays(4))).getId()).isNotNull();
+        assertThat(tickets.create(rightPerson, dayOff(tomorrow, tomorrow)).getId()).as("another person").isNotNull();
+    }
+
+    /** BR-68: one approved day off covers every regular shift on those days; they are time off, not Absent. */
+    @Test
+    void br68_anApprovedDayOffCoversEveryShiftOnThoseDays() {
+        LocalDate today = siteCalendar.today();
+        Long ticket = tickets.create(worker, dayOff(today.plusDays(1), today.plusDays(2))).getId();
         tickets.decide(admin, ticket, TicketOutcome.APPROVED, NOTE);
-        // The shift then happens: worked from the start, left an hour early as agreed
+        // The days then go by: move the request onto three days ago and two days ago
+        jdbc.update("UPDATE ticket SET day_from = ?, day_to = ? WHERE id = ?", today.minusDays(3), today.minusDays(2), ticket);
+        Long first = shiftOn(worker, today.minusDays(3));
+        Long second = shiftOn(worker, today.minusDays(2));
+        Long after = shiftOn(worker, today.minusDays(1));
+
+        List<AttendanceCalculator.Row> rows = calculator.rows(List.of(worker),
+                siteCalendar.startOfDay(today.minusDays(4)), siteCalendar.startOfDay(today));
+
+        assertThat(rows).hasSize(3);
+        for (AttendanceCalculator.Row row : rows) {
+            ShiftAttendance.Result result = row.result();
+            if (result.shift().id() == after) {
+                assertThat(result.flags()).contains(ShiftAttendance.Flag.ABSENT).doesNotContain(ShiftAttendance.Flag.PAID_LEAVE);
+            } else {
+                assertThat(List.of(first, second)).contains(result.shift().id());
+                assertThat(result.flags()).contains(ShiftAttendance.Flag.PAID_LEAVE).doesNotContain(ShiftAttendance.Flag.ABSENT);
+                assertThat(result.paidLeaveHours()).isEqualByComparingTo("4.00");
+            }
+        }
+    }
+
+    /** BR-77: approved, the time from the real check-out to the shift end is time off, not early leave. */
+    @Test
+    void br77_anApprovedLeaveEarlyRequestCountsFromTheRealCheckOut() {
+        Long shift = currentShift(worker);
+        Long ticket = tickets.create(worker, leaveEarly(shift)).getId();
+        tickets.decide(admin, ticket, TicketOutcome.APPROVED, NOTE);
+        // The shift then ends: worked from the start, left 90 minutes before the end
         jdbc.update("UPDATE shift SET start_at = now() - interval '5 hours', end_at = now() - interval '1 hour' WHERE id = ?", shift);
-        jdbc.update("UPDATE ticket SET leave_from = now() - interval '2 hours', leave_to = now() - interval '1 hour' WHERE id = ?", ticket);
+        jdbc.update("""
+                INSERT INTO check_in (user_id, shift_id, check_in_at, check_out_at, method, recorded_by)
+                VALUES (?, ?, now() - interval '5 hours', now() - interval '150 minutes', 'MANUAL', ?)""", worker, shift, admin);
+
+        ShiftAttendance.Result result = calculator.rows(List.of(worker), OffsetDateTime.now().minusDays(1), OffsetDateTime.now()).get(0).result();
+
+        assertThat(result.flags()).contains(ShiftAttendance.Flag.PAID_LEAVE).doesNotContain(ShiftAttendance.Flag.EARLY);
+        assertThat(result.paidLeaveHours()).isEqualByComparingTo("1.50");
+        assertThat(result.paidHours()).isEqualByComparingTo("2.50");
+    }
+
+    /** BR-77, BR-32: rejected, leaving before the end is Left early, not approved. */
+    @Test
+    void br77_aRejectedLeaveEarlyRequestIsEarlyLeave() {
+        Long shift = currentShift(worker);
+        tickets.decide(admin, tickets.create(worker, leaveEarly(shift)).getId(), TicketOutcome.REJECTED, NOTE);
+        jdbc.update("UPDATE shift SET start_at = now() - interval '5 hours', end_at = now() - interval '1 hour' WHERE id = ?", shift);
         jdbc.update("""
                 INSERT INTO check_in (user_id, shift_id, check_in_at, check_out_at, method, recorded_by)
                 VALUES (?, ?, now() - interval '5 hours', now() - interval '2 hours', 'MANUAL', ?)""", worker, shift, admin);
 
         ShiftAttendance.Result result = calculator.rows(List.of(worker), OffsetDateTime.now().minusDays(1), OffsetDateTime.now()).get(0).result();
 
-        assertThat(result.flags()).contains(ShiftAttendance.Flag.PAID_LEAVE).doesNotContain(ShiftAttendance.Flag.EARLY);
-        assertThat(result.paidLeaveHours()).isEqualByComparingTo("1.00");
+        assertThat(result.flags()).contains(ShiftAttendance.Flag.EARLY).doesNotContain(ShiftAttendance.Flag.PAID_LEAVE);
+        assertThat(result.minutesEarly()).isEqualTo(60);
     }
 
-    /** The face scanner lets a person check out early only with an open or approved time off request. */
     @Test
-    void theDetectionRoleSeesWhichShiftsHaveATimeOffRequest() {
-        Long open = futureShift(worker);
-        Long approved = jdbc.queryForObject("""
+    void msg44_leaveEarlyIsForTodaysShiftBeforeItEnds() {
+        Long ended = pastShift(worker, 1);
+        assertThatThrownBy(() -> tickets.create(worker, leaveEarly(ended)))
+                .isInstanceOf(BusinessRuleException.class).hasMessage("A leave early request must be sent before the shift ends.");
+
+        Long later = shiftOn(worker, siteCalendar.today().plusDays(2));
+        assertThatThrownBy(() -> tickets.create(worker, leaveEarly(later)))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("send a day off request");
+    }
+
+    @Test
+    void msg45_leaveEarlyIsRefusedOnADayThatAlreadyHasADayOff() {
+        Long shift = currentShift(worker);
+        LocalDate day = siteCalendar.dateOf(time(shift, "start_at"));
+        tickets.create(worker, dayOff(day, day));
+
+        assertThatThrownBy(() -> tickets.create(worker, leaveEarly(shift)))
+                .isInstanceOf(BusinessRuleException.class).hasMessage("You already have a day off request for this day.");
+    }
+
+    /** BR-77: one leave early request per shift, also after a rejection; a cancelled one doesn't count. */
+    @Test
+    void br77_aShiftHasOnlyOneLeaveEarlyRequest() {
+        Long shift = currentShift(worker);
+        Long first = tickets.create(worker, leaveEarly(shift)).getId();
+        assertThatThrownBy(() -> tickets.create(worker, leaveEarly(shift)))
+                .isInstanceOf(BusinessRuleException.class).hasMessage("A shift can have only one leave early request.");
+
+        tickets.decide(admin, first, TicketOutcome.REJECTED, NOTE);
+        assertThatThrownBy(() -> tickets.create(worker, leaveEarly(shift)))
+                .as("not again after a rejection")
+                .isInstanceOf(BusinessRuleException.class).hasMessage("A shift can have only one leave early request.");
+
+        Long other = currentShift(rightPerson);
+        tickets.cancel(rightPerson, tickets.create(rightPerson, leaveEarly(other)).getId());
+        assertThat(tickets.create(rightPerson, leaveEarly(other)).getId()).as("again after cancelling").isNotNull();
+    }
+
+    /**
+     * BR-67, BR-77: someone who sent a leave early request and then left without scanning out is not paid to the
+     * shift end: the explained check-out is set to when the request was sent.
+     */
+    @Test
+    void br67_anExplainedCheckOutAfterALeaveEarlyRequestIsWhenTheRequestWasSent() {
+        Long shift = currentShift(worker);
+        Long visit = visit(worker, shift, true);
+        Long leave = tickets.create(worker, leaveEarly(shift)).getId();
+        flush();
+        Long ticket = tickets.create(worker, explanation(visit)).getId();
+
+        tickets.decide(admin, ticket, TicketOutcome.APPROVED, NOTE);
+        flush();
+
+        assertThat(jdbc.queryForObject("""
+                SELECT c.check_out_at = t.created_at AND NOT c.incomplete
+                FROM check_in c, ticket t WHERE c.id = ? AND t.id = ?""", Boolean.class, visit, leave)).isTrue();
+    }
+
+
+    /**
+     * BR-77: the face scanner checks a person out early only on a shift with a live leave early request
+     * or a live day off covering its day; never through a rejected request or for an overtime shift.
+     */
+    @Test
+    void theDetectionRoleSeesWhichShiftsHaveTimeOff() {
+        Long leaving = currentShift(worker);
+        tickets.create(worker, leaveEarly(leaving));
+        Long dayOffShift = jdbc.queryForObject("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
-                VALUES (?, ?, now() + interval '6 hours', now() + interval '10 hours', ?) RETURNING id""", Long.class, worker, zone, admin);
-        Long rejected = jdbc.queryForObject("""
-                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
-                VALUES (?, ?, now() + interval '11 hours', now() + interval '15 hours', ?) RETURNING id""", Long.class, worker, zone, admin);
+                VALUES (?, ?, now() + interval '20 hours', now() + interval '22 hours', ?) RETURNING id""", Long.class, worker, zone, admin);
+        LocalDate day = siteCalendar.dateOf(time(dayOffShift, "start_at"));
+        tickets.decide(admin, tickets.create(worker, dayOff(day, day)).getId(), TicketOutcome.APPROVED, NOTE);
+        Long overtime = jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by, kind, reason)
+                VALUES (?, ?, now() + interval '22 hours 30 minutes', now() + interval '23 hours 50 minutes', ?, 'OVERTIME',
+                        'Finishing the concrete pour') RETURNING id""", Long.class, worker, zone, admin);
+        Long rejected = currentShift(rightPerson);
+        tickets.decide(admin, tickets.create(rightPerson, leaveEarly(rejected)).getId(), TicketOutcome.REJECTED, NOTE);
         Long none = jdbc.queryForObject("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
-                VALUES (?, ?, now() + interval '16 hours', now() + interval '20 hours', ?) RETURNING id""", Long.class, worker, zone, admin);
-        tickets.create(worker, leave(open, time(open, "start_at"), time(open, "end_at")));
-        tickets.decide(admin, tickets.create(worker, leave(approved, time(approved, "start_at"), time(approved, "end_at"))).getId(),
-                TicketOutcome.APPROVED, NOTE);
-        tickets.decide(admin, tickets.create(worker, leave(rejected, time(rejected, "start_at"), time(rejected, "end_at"))).getId(),
-                TicketOutcome.REJECTED, NOTE);
+                VALUES (?, ?, now() + interval '20 hours', now() + interval '22 hours', ?) RETURNING id""", Long.class, rightPerson, zone, admin);
 
         jdbc.execute("SET LOCAL ROLE steelsight_detection");
         try {
             assertThat(jdbc.queryForList("SELECT time_off_shift_ids(?)", Long.class, worker))
-                    .containsExactlyInAnyOrder(open, approved).doesNotContain(rejected, none);
-            assertThat(jdbc.queryForList("SELECT time_off_shift_ids()", Long.class)).contains(open, approved);
+                    .containsExactlyInAnyOrder(leaving, dayOffShift).doesNotContain(overtime);
+            assertThat(jdbc.queryForList("SELECT time_off_shift_ids()", Long.class))
+                    .contains(leaving, dayOffShift).doesNotContain(overtime, rejected, none);
             assertThat(jdbc.queryForObject("SELECT has_table_privilege('ticket', 'SELECT')", Boolean.class))
                     .as("the scanner still reads no ticket").isFalse();
         } finally {
             jdbc.execute("RESET ROLE");
         }
-    }
-
-    @Test
-    void msg45_aSecondOpenRequestForTheSameShiftIsRefused() {
-        Long shift = futureShift(worker);
-        OffsetDateTime start = time(shift, "start_at");
-        tickets.create(worker, leave(shift, start, start.plusHours(1)));
-
-        assertThatThrownBy(() -> tickets.create(worker, leave(shift, start.plusHours(1), start.plusHours(2))))
-                .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("You already have an open request for this. Open it to add more details.");
     }
 
     // --- handling (BR-61, BR-62, BR-69) --------------------------------------------------------
@@ -474,6 +674,15 @@ class SrsTicketRulesTest extends PageTestSupport {
 
     // --- helpers -------------------------------------------------------------------------------
 
+    private Long monthEndViolation(String confirmedAt) {
+        Long id = jdbc.queryForObject("""
+                INSERT INTO violation (camera_id, violation_type, detected_at, snapshot_path)
+                VALUES (?, 'NO_VEST', ?::timestamptz - interval '1 hour', 'e.jpg') RETURNING id""", Long.class, camera, confirmedAt);
+        confirmFor(id, worker);
+        jdbc.update("UPDATE violation SET reviewed_at = ?::timestamptz WHERE id = ?", confirmedAt, id);
+        return id;
+    }
+
     private NewTicket attendanceError(Long shift, String photo) {
         return new NewTicket(category("Attendance error"), "Missing check-in", "The gate did not record my check-in",
                 photo, shift, null, Direction.IN, time(shift, "start_at"), null, null, null);
@@ -484,9 +693,29 @@ class SrsTicketRulesTest extends PageTestSupport {
                 null, null, visit, null, null, null, null, null);
     }
 
-    private NewTicket leave(Long shift, OffsetDateTime from, OffsetDateTime to) {
-        return new NewTicket(category("Time off request"), "Leave on Friday", "Family wedding in the afternoon",
-                null, shift, null, null, null, LeaveType.PAID, from, to);
+    private NewTicket dayOff(LocalDate from, LocalDate to) {
+        return new NewTicket(category("Day off request"), "Days off", "Family wedding in my home town",
+                null, null, null, null, null, LeaveType.PAID, from, to);
+    }
+
+    private NewTicket leaveEarly(Long shift) {
+        return new NewTicket(category("Leave early request"), "Leave early", "My child is sick, I have to go home",
+                null, shift, null, null, null, LeaveType.PAID, null, null);
+    }
+
+    /** A 4-hour shift from 07:30 site time on that day. */
+    private Long shiftOn(Long user, LocalDate day) {
+        OffsetDateTime start = siteCalendar.startOfDay(day).plusHours(7).plusMinutes(30);
+        return jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, ?, ?, ?) RETURNING id""", Long.class, user, zone, start, start.plusHours(4), admin);
+    }
+
+    /** A shift that started an hour ago and ends in 3 hours. */
+    private Long currentShift(Long user) {
+        return jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
+                VALUES (?, ?, now() - interval '1 hour', now() + interval '3 hours', ?) RETURNING id""", Long.class, user, zone, admin);
     }
 
     /** A 4-hour shift that ended this many hours ago. */

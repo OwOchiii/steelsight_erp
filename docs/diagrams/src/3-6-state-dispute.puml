@@ -20,6 +20,7 @@ hide empty description
 NONE --> DISPUTED : the employee appeals within\n3 working days (once)
 DISPUTED --> UPHELD : Admin upholds\n(the violation stands)
 DISPUTED --> OVERTURNED : Admin overturns\n(5 points back)
+DISPUTED --> OVERTURNED : still undecided at the\nmonth lock (automatic)
 UPHELD --> [*]
 OVERTURNED --> [*]
 @enduml

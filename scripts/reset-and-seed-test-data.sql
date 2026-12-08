@@ -1,7 +1,7 @@
 -- Reset Steelsight to an empty site with only the ADMIN account, then load test people and work for trying
 -- the workflows of SRS (5) section 1.2: check-in, check-out, late, time off, leaving early, overtime,
 -- missing check-out, PPE review and appeals. For the production Supabase database, when a new project
--- isn't wanted. Needs migrations up to V33 (start the app once after deploying).
+-- isn't wanted. Needs migrations up to V35 (start the app once after deploying).
 --
 -- Run it in the Supabase SQL editor (paste the whole file and click Run), or with psql:
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/reset-and-seed-test-data.sql
@@ -37,8 +37,8 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM app_user WHERE employee_code = 'ADMIN' AND deleted_at IS NULL) THEN
         RAISE EXCEPTION 'No ADMIN account: start the app once first, so it creates ADMIN';
     END IF;
-    IF (SELECT max(version::int) FROM flyway_schema_history WHERE success AND version ~ '^[0-9]+$') < 33 THEN
-        RAISE EXCEPTION 'The database is older than V33: deploy the app and start it once first';
+    IF (SELECT max(version::int) FROM flyway_schema_history WHERE success AND version ~ '^[0-9]+$') < 35 THEN
+        RAISE EXCEPTION 'The database is older than V35: deploy the app and start it once first';
     END IF;
 END $$;
 
@@ -187,8 +187,8 @@ SELECT * FROM (VALUES
     (2, 'MGR01', 'A', -60, 300, 'On site: Team attendance shows Team A live.'),
     (3, 'WRK01', 'A',  10,  70, 'Normal day: scan in before the start, scan out after the end. Result: On time.'),
     (4, 'WRK02', 'A', -30,  60, 'Late: scan in now. The ERP records Late with the minutes (BR-31).'),
-    (5, 'WRK03', 'A',   0, 240, 'Time off: scan in, Ask for time off on My attendance, then scan out. The scanner lets you out early; the Admin approves or rejects.'),
-    (6, 'WRK04', 'B',   0, 240, 'Leaving early without asking: scan in, scan out early. The scanner refuses. Or ask for time off and have the Admin reject it: still refused.'),
+    (5, 'WRK03', 'A',   0, 240, 'Leave early: scan in, press Leave early on My attendance, then scan out. The scanner lets you out early; the Admin approves or rejects.'),
+    (6, 'WRK04', 'B',   0, 240, 'Leaving early without asking: scan in, scan out early. The scanner refuses. Send Leave early and have the Admin reject it: counts as Left early, not approved.'),
     (7, 'WRK05', 'B',   0,  30, 'Overtime: scan in, scan out more than 20 min after the end. Pending overtime appears after the 23:00 job; the Admin adds an overtime shift.'),
     (8, 'WRK06', 'B',   0,  30, 'Forgot to check out: scan in, never scan out. Flagged Incomplete 20 min after the end; then Explain on My attendance.'),
     (9, 'OFC01', 'G',   0,  60, 'Office worker: scan in and out. No safety score; a violation is only a reminder.')
@@ -209,7 +209,7 @@ FROM (VALUES
     ('MGR01', '07:50', '17:05'),
     ('WRK01', '07:58', '17:02'),   -- on time
     ('WRK02', '08:20', '17:00'),   -- late 20 min (BR-31); WRK02 reports it as an attendance error below
-    ('WRK03', '08:00', '15:00'),   -- left at 15:00 with approved paid time off 15:00 to 17:00 (BR-68)
+    ('WRK03', '08:00', '15:00'),   -- left at 15:00 with an approved leave early request: 2 h paid time off (BR-77)
     ('WRK04', '07:59', '16:30'),   -- left 30 min early, not approved (BR-32)
     ('WRK05', '07:55', '18:30'),   -- stayed late: pending overtime 17:00 to 18:30 (BR-34)
     ('OFC01', '08:03', '17:00')
@@ -303,18 +303,20 @@ SELECT pg_temp.category('MISSING_CHECK_OUT'), 'Forgot to check out', 'I left at 
        pg_temp.person('WRK06'), c.shift_id, c.id
 FROM check_in c WHERE c.user_id = pg_temp.person('WRK06') AND c.incomplete;
 
--- WRK03's time off yesterday afternoon, approved: shows Paid time off 2 h, not Left early
-INSERT INTO ticket (category_id, subject, description, created_by, shift_id, leave_type, leave_from, leave_to,
+-- WRK03 left early yesterday with an approved leave early request: from the 15:00 check-out to 17:00 is
+-- Paid time off 2 h, not Left early (BR-77)
+INSERT INTO ticket (category_id, subject, description, created_by, shift_id, leave_type,
                     status, outcome, decision_note, assignee_id, resolver_id, resolved_at, created_at)
-VALUES (pg_temp.category('LEAVE'), 'Afternoon off for a family matter', 'My child is sick; I need to take them to the clinic.',
-        pg_temp.person('WRK03'), pg_temp.shift_of('WRK03', -1), 'PAID', pg_temp.at(-1, '15:00'), pg_temp.at(-1, '17:00'),
+VALUES (pg_temp.category('LEAVE_EARLY'), 'Leave early for a family matter', 'My child is sick; I need to take them to the clinic.',
+        pg_temp.person('WRK03'), pg_temp.shift_of('WRK03', -1), 'PAID',
         'RESOLVED', 'APPROVED', 'Approved. The team leader confirmed the team could finish without you.',
         pg_temp.person('ADMIN'), pg_temp.person('ADMIN'), pg_temp.at(-1, '16:00'), pg_temp.at(-1, '11:30'));
 
--- WRK01 asks for the whole shift the day after tomorrow off (open); the team leader has commented
-INSERT INTO ticket (category_id, subject, description, created_by, shift_id, leave_type, leave_from, leave_to)
-VALUES (pg_temp.category('LEAVE'), 'Day off for a wedding', 'My sister''s wedding is that day.',
-        pg_temp.person('WRK01'), pg_temp.shift_of('WRK01', 2), 'UNPAID', pg_temp.at(2, '08:00'), pg_temp.at(2, '17:00'));
+-- WRK01 asks for two days off from the day after tomorrow (open); the team leader has commented (BR-68)
+INSERT INTO ticket (category_id, subject, description, created_by, leave_type, day_from, day_to)
+VALUES (pg_temp.category('LEAVE'), 'Day off for a wedding', 'My sister''s wedding is in my home town.',
+        pg_temp.person('WRK01'), 'UNPAID', (pg_temp.at(2, '08:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
+        (pg_temp.at(3, '08:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date);
 INSERT INTO ticket_comment (ticket_id, author_id, body)
 SELECT t.id, pg_temp.person('MGR01'), 'Agreed, the team can cover that day.' FROM ticket t WHERE t.subject = 'Day off for a wedding';
 

@@ -282,7 +282,7 @@ class HsePagesIntegrationTest extends PageTestSupport {
     @Test
     void theTeamLeaderReadsAndCommentsOnTeamTicketsButCannotDecide() throws Exception {
         joinTeam(worker, team("Leader team", manager));
-        Long id = ticket(category("Time off request"), worker, "Day off Friday");
+        Long id = ticket(category("Day off request"), worker, "Day off Friday");
 
         mvc.perform(get("/tickets").with(as(manager)))
                 .andExpect(content().string(containsString("My team&#39;s tickets")))
@@ -303,7 +303,7 @@ class HsePagesIntegrationTest extends PageTestSupport {
         Long otherLeader = userWithRole("HSE-M2", "Ola Leader", "MANAGER");
         joinTeam(worker, team("Leader team", manager));
         team("Other team", otherLeader);
-        Long id = ticket(category("Time off request"), worker, "Day off Friday");
+        Long id = ticket(category("Day off request"), worker, "Day off Friday");
 
         mvc.perform(get("/tickets/" + id).with(as(otherLeader))).andExpect(status().isForbidden());
         mvc.perform(post("/tickets/" + id + "/comments").param("body", "x").with(as(otherLeader)).with(csrf()))

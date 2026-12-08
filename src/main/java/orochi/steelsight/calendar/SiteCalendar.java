@@ -42,6 +42,12 @@ public class SiteCalendar {
         return siteTime.startOf(last.plusDays(1)).minusMinutes(1);
     }
 
+    /** BR-70: the moment a month is locked, 23:59 of the 2nd working day of the next month. */
+    public OffsetDateTime lockAt(YearMonth month) {
+        LocalDate day = nthWorkingDay(month.plusMonths(1), 2);
+        return siteTime.startOf(day.plusDays(1)).minusMinutes(1);
+    }
+
     public static LocalDate nthWorkingDay(YearMonth month, int n) {
         LocalDate day = month.atDay(1);
         int seen = isWorkingDay(day) ? 1 : 0;

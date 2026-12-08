@@ -31,6 +31,11 @@ public class MonthLocks {
         return isLocked(calendar.monthOf(moment));
     }
 
+    /** When the month of this moment is (or was) locked: 23:59 of the 2nd working day of the next month. */
+    public OffsetDateTime lockAt(OffsetDateTime moment) {
+        return calendar.lockAt(calendar.monthOf(moment));
+    }
+
     /** Refuses a change to anything that happened in a locked month. */
     public void requireOpen(OffsetDateTime moment) {
         YearMonth month = calendar.monthOf(moment);

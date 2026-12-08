@@ -39,6 +39,8 @@ entity ticket {
   leave_type : text
   leave_from : timestamptz
   leave_to : timestamptz
+  day_from : date
+  day_to : date
   zone_id : bigint <<FK>>
   photo_path : text
   resolved_at : timestamptz

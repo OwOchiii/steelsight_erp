@@ -69,7 +69,8 @@ public class AttendanceController extends PageController {
         model.addAttribute("summary", calculator.summary(rows));
         model.addAttribute("provisional", !locks.isLocked(shown));
         model.addAttribute("now", OffsetDateTime.now());
-        model.addAttribute("openRequests", openRequests(user.getUserId()));
+        model.addAttribute("openRequests", openRequests(user.getUserId(), rows));
+        model.addAttribute("today", siteTime.today());
         return "attendance/mine";
     }
 
@@ -270,11 +271,23 @@ public class AttendanceController extends PageController {
         return "attendance/form";
     }
 
-    /** "Request sent" instead of a button: the shifts with an open ticket of the user. */
-    private Map<Long, Long> openRequests(Long actorId) {
-        return tickets.listOwn(actorId).stream()
-                .filter(t -> t.isUnresolved() && t.getShift() != null)
-                .collect(Collectors.toMap(t -> t.getShift().getId(), Ticket::getId, (a, b) -> a));
+    /**
+     * "Request sent" instead of a button: the shifts with an open ticket of the user, and the shifts on
+     * the days of an open day off request (BR-68).
+     */
+    private Map<Long, Long> openRequests(Long actorId, List<AttendanceCalculator.Row> rows) {
+        List<Ticket> open = tickets.listOwn(actorId).stream().filter(Ticket::isUnresolved).toList();
+        Map<Long, Long> byShift = open.stream().filter(t -> t.getShift() != null)
+                .collect(Collectors.toMap(t -> t.getShift().getId(), Ticket::getId, (a, b) -> a, java.util.HashMap::new));
+        for (Ticket dayOff : open.stream().filter(t -> t.getDayFrom() != null).toList()) {
+            for (AttendanceCalculator.Row row : rows) {
+                LocalDate day = siteTime.dateOf(row.result().shift().start());
+                if (!day.isBefore(dayOff.getDayFrom()) && !day.isAfter(dayOff.getDayTo())) {
+                    byShift.putIfAbsent(row.result().shift().id(), dayOff.getId());
+                }
+            }
+        }
+        return byShift;
     }
 
     private List<YearMonth> lastMonths() {

@@ -50,7 +50,7 @@ title Accounts, Face Photos and Zalo Link
 class "TeamController" as TeamController <<Controller>> {
   +newAccount(user, model): String
   +suggestCode(user, roleName, model): String
-  +create(user, form, binding, photo, model, response, redirect): String
+  +create(user, form, binding, model, response, redirect): String
   +update(user, id, form, binding, model, response, redirect): String
   +changeRole(user, id, roleName, redirect): String
   +changeTeam(user, id, teamId, redirect): String
@@ -65,7 +65,7 @@ class "ZaloController" as ZaloController <<Controller>> {
 }
 
 class "UserService" as UserService <<Service>> {
-  +create(actorId, details, facePhotoPath): AppUser
+  +create(actorId, details): AppUser
   +updateProfile(actorId, userId, profile, expectedVersion): AppUser
   +changeRole(actorId, userId, roleName): AppUser
   +assignTeam(actorId, userId, teamId): AppUser

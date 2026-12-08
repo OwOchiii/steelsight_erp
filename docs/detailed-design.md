@@ -120,8 +120,9 @@ to the person's shift if it starts at most 60 minutes before (BR-30). The ERP ju
 its shift: late after 5 minutes, early leave, paid hours by the shift frame, visits under 10 minutes
 ignored (BR-31 to BR-33). A visit with no check-out 20 minutes after the shift is flagged Incomplete and
 closed 4 hours after, with no guessed time (BR-35). An HSE Officer, or the Admin, records or corrects a
-visit by hand with a reason, and each correction is kept (BR-39). Time after the shift end plus 20
-minutes becomes pending overtime until the Admin adds an overtime shift (BR-34, BR-37).
+visit by hand with a reason, and each correction is kept (BR-39). With a check-out more
+than 20 minutes late, the time from the shift end becomes pending overtime until the Admin adds an
+overtime shift (BR-34, BR-37).
 
 | Class | Stereotype | Main operations |
 | --- | --- | --- |
@@ -179,8 +180,10 @@ Diagrams: PPE §5 and RPT §5 show the older warning and danger levels.
 
 ## 3.8 Tickets
 
-Anyone can open a ticket in one of five categories: PPE appeal, attendance error, missing check-out,
-leave request and other (BR-60). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
+Anyone can open a ticket in one of six categories: PPE appeal, attendance error, missing check-out,
+day off request, leave early request and other (BR-60). A day off covers every regular shift of the
+person from one day to another (BR-68); a leave early request has no clock times and counts from the
+real check-out to the shift end (BR-77). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
 ticket they opened. The team leader of the author can read and comment. For a PPE appeal or an attendance
 error, the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
 officer on duty at that time (the detection time, or the time at the gate) is listed first and already
@@ -239,7 +242,7 @@ Render slept runs once on the next tick (CR-12).
 | weekly-schedule | Saturday 18:00 | Sends next week's schedule to everyone (BR-18) |
 | month-end | Last working day | Tells the Admins the open tickets and the HSE Officers the overdue violations, before the month is locked |
 | cancel-last-month-overtime | 2nd of the month, after midnight | Cancels last month's pending overtime (BR-37) |
-| month-lock | 23:59 of the 2nd working day | Locks last month and freezes every SITE employee's score and bonus level in `monthly_score` (BR-70) |
+| month-lock | 23:59 of the 2nd working day | Overturns last month's appeals that are still undecided (`TicketService.overturnUndecidedAppeals`, BR-64), then locks the month and freezes every SITE employee's score and bonus level in `monthly_score` (BR-70) |
 
 Diagrams: PLT §5 (platform classes). The jobs postdate the PLT diagrams.
 

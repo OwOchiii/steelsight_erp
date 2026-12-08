@@ -51,8 +51,11 @@
                             <a th:each="v : ${r.visits}" th:if="${v.incomplete}"
                                th:href="@{/tickets/new(category='MISSING_CHECK_OUT', checkInId=${v.id})}" th:text="#{attendance.explain}">Explain</a>
                         </th:block>
-                        <a th:if="${r.shift.end.isAfter(now) and !r.shift.overtime}"
-                           th:href="@{/tickets/new(category='LEAVE', shiftId=${shiftId})}" th:text="#{attendance.requestLeave}">Request leave</a>
+                        <th:block th:if="${r.shift.end.isAfter(now) and !r.shift.overtime}"
+                                  th:with="isToday=${@siteTime.dateOf(r.shift.start).equals(today)}">
+                            <a th:if="${isToday}" th:href="@{/tickets/new(category='LEAVE_EARLY', shiftId=${shiftId})}" th:text="#{attendance.requestLeaveEarly}">Leave early</a>
+                            <a th:href="@{/tickets/new(category='LEAVE', shiftId=${shiftId})}" th:text="#{attendance.requestDayOff}">Day off</a>
+                        </th:block>
                     </th:block>
                 </td>
             </tr>

@@ -36,3 +36,6 @@ build/
 .vscode/
 node_modules/
 bench/.bench.pw
+
+# Demo account passwords
+docs/demo-accounts.xlsx

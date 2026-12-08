@@ -44,11 +44,13 @@ copy of the app is still accepted.
 9. **Closing stale visits:** keep calling `close_stale_check_ins()`. It now flags a visit Incomplete
    20 minutes after its shift ends and closes it 4 hours after (BR-35); the time it writes is never
    paid. A new check-in also closes a visit left open from an earlier day.
-10. **Early check-out at the face scanner (V33, detection ADR-124):** before the shift ends, check a person
-    out only if their shift is in `SELECT time_off_shift_ids()` (or `time_off_shift_ids(user_id)` for one
-    person): a time off request that is OPEN, IN_PROGRESS or APPROVED, shifts from yesterday to tomorrow.
-    The function is `SECURITY DEFINER`; the role still has no grant on `ticket`. Paid, unpaid or
-    rejected (Left early, not approved, BR-32) is decided in the ERP from the real check-out time.
+10. **Early check-out at the face scanner (V33, V35, detection ADR-124):** before the shift ends, check a
+    person out only if their shift is in `SELECT time_off_shift_ids()` (or `time_off_shift_ids(user_id)`
+    for one person): a shift with a leave early request (BR-77), or a regular shift on a day covered by a
+    day off request (BR-68), that is OPEN, IN_PROGRESS or APPROVED; shifts from yesterday to tomorrow.
+    V35 changed only the function body, so the scanner needs no change. The function is
+    `SECURITY DEFINER`; the role still has no grant on `ticket`. Paid, unpaid or rejected (Left early,
+    not approved, BR-32) is decided in the ERP from the real check-out time.
 
 ## Zones and cameras
 
