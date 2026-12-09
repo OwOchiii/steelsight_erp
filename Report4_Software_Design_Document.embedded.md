@@ -23,6 +23,7 @@ source), and rendered to `docs/diagrams/png` by `scripts/render-diagrams.sh`.
 | 25/11/2026 | M | Claude Code (AI-assisted) | Rebuild the report around 61 PlantUML figures: architecture, layers, packages, deployment, an ERD per domain, and a class diagram, sequence diagrams and state diagrams for each feature. |
 | 07/12/2026 | M | Claude Code (AI-assisted) | Pending overtime counts from the shift end (BR-34). Appeals and the month lock: the appeal deadline is never after the lock and an appeal still undecided at the lock is overturned (appeal and month state diagrams, month-lock job). |
 | 08/12/2026 | M | Claude Code (AI-assisted) | V35, SRS 1.2.12: day off requests from one day to another (`ticket.day_from`, `day_to`, BR-68) and leave early requests with no clock times (category LEAVE_EARLY, BR-77); six ticket categories; ticket ERD and class diagram updated. |
+| 08/12/2026 | M | Claude Code (AI-assisted) | Time off covered by both a day off and a leave early request counts once (`ShiftAttendance`); an explained missing check-out after a leave early request ends when the request was sent, and a shift can have only one leave early request (`TicketService`, BR-67, BR-77). |
 
 *Table 1: Record of Changes*
 
