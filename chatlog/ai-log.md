@@ -1,11 +1,11 @@
 # AI usage log
 
-How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md), [2 December](../transcript/2-12-2026.md), [8 December](../transcript/8-12-2026.md) and [10 December](../transcript/10-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
+How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md), [2 December](../transcript/2-12-2026.md), [8 December](../transcript/8-12-2026.md), [10 December](../transcript/10-12-2026.md) and [11 December](../transcript/11-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
 
 | | |
 |---|---|
 | Tool | Claude Code (Opus 5.5) |
-| Dates | 2026-11-04 to 2026-12-10 (two sessions ran past midnight) |
+| Dates | 2026-11-04 to 2026-12-11 (two sessions ran past midnight) |
 | Branch | `feature/erp-backend` |
 
 ## Summary by request
@@ -299,7 +299,26 @@ The session from 21:39 on 1 December continued at 09:59.
 | Time | What the developer asked for | What was produced | Commit |
 |---|---|---|---|
 | 11:30 | Fix the SRS (6) draft's workflow Figures 5 to 15 to the current workflow (a list per figure), remove "ERP" from the docs and the code, swimlanes with Yes/No decisions only, Start and End, and no overlapping lines, and a rule of two shifts a day with a check-out and check-in at lunch | Planned in plan mode; two rounds of questions (the name for "web ERP", whether the code changes, Figures 5, 7, 11, 12 and 14), then a third about the Company Settings page | None |
-| 11:46 | (Plan approved) | Code: V36 drops `company_setting.half_day_unexplained` and `pending_overtime.leader_note`; a missing check-out not explained in time or rejected always counts half and can't be explained again; only a PPE appeal asks an HSE Officer; the Company Settings page, its route and messages removed; the team leader's overtime note and the leaders' 07:00 notice removed; the monthly report exported only once the month is locked; a test for two shifts with a lunch check-out; `SteelsightErpApplication` renamed `SteelsightApplication` and "ERP" removed from the code outside the migrations. New `scripts/srs_workflow_diagrams.py` and `scripts/srs_workflow_figures.py` draw all 14 workflow figures (Figure 13 as parts a and b) and refuse a figure that breaks the swimlane rules. SRS (6) draft: figures, step tables, intros, BR-36, BR-71, new BR-78, UC-14, UC-16, UC-17, UC-20, 3.2.12, 3.2.13, 3.2.15, 3.2.24, new MSG62, the Company Settings screen removed with sections, figures and tables after it renumbered, mock-ups 29, 50, 53 and the Admin sidebars edited, "web ERP" renamed "web app", and a 10/12 Record of Changes row. Docs, Report 4, the diagram sources and three scripts updated; `transcript/10-12-2026.md` and this update | Not committed |
+| 11:46 | (Plan approved) | Code: V36 drops `company_setting.half_day_unexplained` and `pending_overtime.leader_note`; a missing check-out not explained in time or rejected always counts half and can't be explained again; only a PPE appeal asks an HSE Officer; the Company Settings page, its route and messages removed; the team leader's overtime note and the leaders' 07:00 notice removed; the monthly report exported only once the month is locked; a test for two shifts with a lunch check-out; `SteelsightErpApplication` renamed `SteelsightApplication` and "ERP" removed from the code outside the migrations. New `scripts/srs_workflow_diagrams.py` and `scripts/srs_workflow_figures.py` draw all 14 workflow figures (Figure 13 as parts a and b) and refuse a figure that breaks the swimlane rules. SRS (6) draft: figures, step tables, intros, BR-36, BR-71, new BR-78, UC-14, UC-16, UC-17, UC-20, 3.2.12, 3.2.13, 3.2.15, 3.2.24, new MSG62, the Company Settings screen removed with sections, figures and tables after it renumbered, mock-ups 29, 50, 53 and the Admin sidebars edited, "web ERP" renamed "web app", and a 10/12 Record of Changes row. Docs, Report 4, the diagram sources and three scripts updated; `transcript/10-12-2026.md` and this update | `bedf0f0` |
+
+### 2026-12-11
+
+The developer committed the 10 December work and the first two requests together at 17:26 (`bedf0f0`).
+
+| Time | What the developer asked for | What was produced | Commit |
+|---|---|---|---|
+| 17:11 | Split Figure 13 into dedicated workflows instead of 13a and 13b | SRS (6) draft: 1.2.12 Day Off Request (Figure 13, Table 15) and a new 1.2.13 Leave Early Request (Figure 14, Table 16); month close becomes 1.2.14 and the offline queue 1.2.15, later figures and tables move up by one, Table 3, UC-18 and 3.2.22 updated, a 11/12 Record of Changes row, the table of contents refreshed. `scripts/srs_workflow_figures.py` draws two figures and the two-part code is removed; tutorial, test names, comments, `SRS-TRACEABILITY.md` and `docs/demo-script.md` renumbered | `bedf0f0` |
+| 17:21 | Update Report 5 too | Report 5 (markdown, Word, `Report5_Test_Report.xlsx`, `scripts/report5_test_cases.py`): a new manual scenario ST-MAN-013 for leave early, later scenarios renumbered (16 in all), the automated month-close row moved to 1.2.14, a 11/12 Record of Changes row | `bedf0f0` |
+| 17:35 | What still needs fixing? | The renamed tests run against a real database (59 of 59), then a list: Report 5's numbers from 25/11, SRS Figures 33 and 38 (wrongly called 32 and 37 in this log) still showing dropped columns, nothing committed, and small items | None |
+| 17:40 | Fix the two diagrams first | SRS Figures 34 and 38: `leader_note` and `half_day_unexplained` erased from the existing pictures | Not committed |
+| 17:47 | Fix the Report 4 diagrams too | The 12 Report 4 diagrams older than their sources rendered again with the PlantUML Docker image; `Report4_Software_Design_Document.embedded.md` rebuilt | Not committed |
+| 18:16 | Bring the team's latest `Report4_Software_Design_Document.docx` up to date and remove GitLab CI/CD, since GitHub Actions is used | Two questions, then: four diagram sources fixed and all 62 software diagrams replaced; every GitLab row and mention removed; Render Starter plan; V36 and a V28–V36 history row; "ERP" → "web app" (about 135 places); six ticket categories, `day_from`/`day_to`, one Admin; Company Settings, `leader_note` and the half-day option removed; export only once the month is locked; SRS function numbers from 3.2.26 moved down by one; "Settings (3.2.25)" erased from Figure 107; a 11/12 Record of Changes row | Not committed |
+| 18:43 | Fix `docs/deployment.md` too | `docs/deployment.md` on the Starter plan (it never mentioned GitLab); the same fix in `tech-stack.md`, `system-design.md` (and its broken Mermaid node), `security-and-report-design.md`, `database-design.md` and `demo-script.md`; `scripts/report4_build.py` header and change row; Report 4 markdown rebuilt | Not committed |
+| 18:44 | Fix Report 5 too | Report 5 markdown and Word: GitHub instead of GitLab, "down or restarting" instead of sleeping, and in the Word document "ERP" → "web app" outside the Record of Changes; two "ERP" cells in `Report5_Test_Report.xlsx` | Not committed |
+| 18:47 | Rerun the tests and update the Report 5 numbers | Web app 456 of 456 with JaCoCo (90.2% of lines, 72.6% of branches); detection 197 of 199 in the repository folder and 199 of 199 on a clean copy; the detection integration check 22 of 22 against V1–V36; both workbooks rebuilt; Report 5 markdown and Word updated (scope, milestone M12, results, coverage, new DEF-08, environment, conclusion) | Not committed |
+| 20:20 | Make Figure 3 icon-style, like `steelsight-architecture-slide.drawio` | Report 4 Figure 3 replaced by the drawio rendered with the draw.io Docker image, after fixing its labels (Starter, web app, V1–V36, no GitLab text or logo); saved as `docs/diagrams/src/1-1-architecture.drawio` and `png/1-1-architecture.png`; `scripts/render-diagrams.sh` renders `.drawio` sources and `report4_build.py` links to them. Installed once Word was closed (20:30) | Not committed |
+| 20:40 | Update the root drawio file too | `steelsight-architecture-slide.drawio` made the same as the fixed copy | Not committed |
+| 20:42 | Write today's transcript and log | `transcript/11-12-2026.md` and this update | Not committed |
 
 ## Decisions made by the developer
 
@@ -430,6 +449,13 @@ The session from 21:39 on 1 December continued at 09:59.
 - The Company Settings page and its SRS screen are removed.
 - A worker works two regular shifts a day (8 h) and checks out and in again at lunch.
 
+### 2026-12-11
+
+- Figure 13 becomes two workflows with their own sections, figures and tables, and everything after them is renumbered.
+- In Report 4 every software diagram (62) is replaced with the current render, even though the team's redrawn style is lost.
+- GitHub is the only home of the code and CI/CD: every GitLab mention goes, including the planned move.
+- Report 4's Figure 3 uses the developer's icon-style draw.io diagram.
+
 ## Decisions suggested by Claude and accepted by the developer
 
 ### 2026-11-04
@@ -516,6 +542,10 @@ From the deployment plan the developer approved on 6 November:
 ### 2026-12-10
 
 - "Web app" as the new name, the code changed with the SRS, the overtime note removed from the code, always 50%, and the Company Settings page removed: the options recommended first in the questions.
+
+### 2026-12-11
+
+- Removing all GitLab mentions: the option recommended first in the question.
 
 ## Decisions made by Claude and reported to the developer
 
@@ -697,6 +727,19 @@ These came from the request to check every user error, and the developer hasn't 
 - The screen mock-ups have no source, so Figures 29, 50 and 53 and the Admin sidebars were edited as pictures.
 - The SRS saved by Word after updating its table of contents is the one installed; the original is kept in the scratchpad.
 
+### 2026-12-11
+
+- Fixing the other docs that feed the Report 4 markdown along with `docs/deployment.md`, and fixing Report 5's Word "ERP" wording along with GitLab.
+- Running the detection tests and its integration check as part of the rerun; the throwaway database container was stopped afterwards.
+- SRS Figures 34 and 38 were edited as pictures, not rendered again: a fresh PlantUML render looked different from the other five database diagrams. The picture size is unchanged, so the layout doesn't move.
+- Report 4's 12 stale diagrams: only those rendered at first, with the same built-in layout. Later all 62 were replaced in the Word document, as the developer chose.
+- Report 4's Word document was patched through its XML rather than rebuilt from the markdown, keeping the team's text; the Record of Changes table is skipped so history stays as written.
+- Report 5's 25/11 Record of Changes row is left as it was; today's row says what changed.
+- Report 5's detection round 2 ran on a `git archive` copy of the detection app, because the machine's git-ignored `data/settings.json` changes two defaults; the two round 1 failures are logged as DEF-08, a test defect. The detection repository wasn't changed.
+- The Report 5 Word document installed is Claude's patched file with Word's table of contents page numbers copied in, not Word's own save, which re-embedded the fonts (1.3 MB against 248 KB).
+- `steelsight-architecture-slide.drawio` labels changed to match the code: "Site laptop", "Render (Starter web service)", "web app", "GitHub Actions" (GitLab text and logo removed), "Flyway V1-V36".
+- A diagram with a `.drawio` source is rendered from it and its `.puml` skipped, so a future render keeps the icon-style Figure 3.
+
 ## How the work was checked
 
 ### 2026-11-04
@@ -836,6 +879,16 @@ These came from the request to check every user error, and the developer hasn't 
 - `report4_build.py` changed Report 4 only where the docs changed.
 - Full suite: the first run had 2 failures and 3 errors (three messages with no Vietnamese text, a test still looking for the removed hint, the export tests locking a month without freezing the scores, and one overtime test that then passed alone). After the fixes, 456 of 456.
 - Not checked: the pages in a browser, V36 on Supabase, and the ERD pictures (their sources changed, but they weren't rendered again).
+
+### 2026-12-11
+
+- SRS split: both new figures pass the swimlane checks; all 70 figure and 110 table captions run in order; Word refreshed the table of contents and the PDF pages 42–47 were viewed. The renamed tests: `SrsWorkflowTest` 9/9, `TeamsTicketsAndReportTest` 11/11, `SrsTicketRulesTest` 39/39.
+- SRS Figures 34 and 38 viewed in a PDF export (pages 90 and 93); neither dropped column is named in the SRS text except the 10/12 change row.
+- Report 4 Word document: opened by Word, table of contents updated, exported to a 188-page PDF; 116 figure and 122 table captions in order; leftover GitLab, free-tier and "ERP" mentions searched (only history rows and code names remain); key pages viewed.
+- Docs: no GitLab left except the change row that records its removal; the Report 4 markdown rebuilt.
+- Report 5: web app suite 456 of 456 (unit 84, integration 363, system 9), coverage from JaCoCo; detection 197/199 then 199/199; integration check 22/22 on a throwaway Docker database; the Word document exported to an 18-page PDF and pages 14, 17 and 18 viewed; tool versions confirmed unchanged.
+- Figure 3: the rendered drawio viewed whole and the GitHub Actions box cropped after the GitLab logo was removed; page 11 of a PDF export viewed (still 188 pages, figures in order); the image inside the installed docx is byte-for-byte `docs/diagrams/png/1-1-architecture.png`. The Report 4 markdown changed only in the Figure 3 source link.
+- Not checked: the pages in a browser, V36 on Supabase, and `scripts/render-diagrams.sh` run end to end with the new draw.io step.
 
 ## Problems during the work
 
@@ -1030,11 +1083,37 @@ These came from the request to check every user error, and the developer hasn't 
 | Running the downloaded PlantUML jar to render the ERD pictures was refused by the permission check | Sources updated; the pictures left for `scripts/render-diagrams.sh` |
 | Two records of the session carry a time 7 hours early | Corrected in the transcript |
 
+### 2026-12-11
+
+| Problem | Outcome |
+|---|---|
+| Word had the SRS draft open at the start, and later Report 4 | Prepared on copies and installed once the developer had closed Word |
+| The GitLab row filter for Report 4 also dropped the "Testing and images" row | Narrowed to the technology column |
+| Word stores quotes as `&quot;`, so some text matches failed | Entities decoded before matching |
+| The change-record insert searched for `<w:tr` and hit `<w:trPr>` | Searched for the row tag only |
+| The first Report 5 rename also changed the 25/11 Record of Changes row | Re-run with the Record of Changes table skipped |
+| A replacement `\190.2` was read as group 19; one general rule fired before a specific one | `\g<1>`, and the rules reordered |
+| A scratch script named `numbers.py` shadowed the standard library and broke PyMuPDF | Renamed |
+| The wait for Maven matched its own command line and never ended | Results read from the JaCoCo and Surefire files |
+| Detection round 1 had 2 failures from the machine's own `data/settings.json` | Round 2 on a clean copy; DEF-08 |
+| Word's own save of Report 5 was five times larger (fonts re-embedded) | Claude's patched file installed with Word's page numbers |
+| An earlier "ERP" rename put a space in a Mermaid node id in `system-design.md` | Node renamed `WEB` |
+| The permission check refused to run the draw.io Docker container twice | The developer allowed it; the first allowed run crashed and worked with `--shm-size=1g` |
+| The developer's drawio still had GitLab text and a GitLab logo | Both removed before rendering |
+
 ## Open items
 
+- The 11 December work after 17:26 isn't committed: the SRS Figures 34 and 38 fix, Report 4 (Word, markdown, 62 diagrams, Figure 3), the docs, Report 5 and its workbooks, the two scripts, `docs/diagrams/src/1-1-architecture.drawio` and the root drawio. The backups are in `target/srs-split/backup/`, which `mvn clean` deletes.
+- Fill in "In charge" in the 11/12 Record of Changes rows of Report 4 and Report 5.
+- Report 5: manual testing (M13) and acceptance (M14) haven't been run; DEF-02, DEF-04 and DEF-08 are open. For DEF-08, make the detection app's two default tests ignore the local `data/settings.json` (a change in that repository).
+- Report 4's Figure 3 is wide, so its text is small at page width; it could go on a landscape page.
+- Run `scripts/render-diagrams.sh` once to check its new draw.io step (it needs Docker and the `rlespinasse/drawio-desktop-headless` image, which is now on this machine).
+- `03_implement/STEELSIGHT-PLT-IMP-001_TDS.md` still mentions GitLab.
+- Delete the old `Report5_Test Documentation.docx` and `Report4_Software Design Document.docx` (with spaces) and `Report5-Testing_Document.pdf` if nobody needs them; and the stale Word lock files `~$port5_Test Documentation.docx` and `04_testing/~$Report5_Unit_Test.xlsx`.
+- The detection repository has an uncommitted `debug.bat` change from before this session.
 - Run `scripts/demo-accounts.sql` on Supabase after the reset, add face photos for the demo workers, and delete or deactivate the demo accounts after the defense. `docs/demo-accounts.xlsx` is git-ignored since 8 December, but earlier commits still hold it and its shared password.
 - Before running `scripts/wipe-violations.sql`, clear the detection app's failed and pending violations; afterwards empty the `evidence-photos` bucket (and appeal photos in `ticket-photos`).
-- ADR-023 and `docs/deployment.md` still describe Render's free tier, though the service has been on Starter since 29 November.
+- ADR-023 still describes Render's free tier, though the service has been on Starter since 29 November (`docs/deployment.md` was fixed on 11 December).
 - The local `steelsight-local-db` container is running again: `docker stop steelsight-local-db`.
 - Push, so Render runs V32 to V34. Then run `scripts/reset-and-seed-test-data.sql` (or only its reset part) in the Supabase SQL editor, and empty the `face-photos`, `ticket-photos` and `evidence-photos` buckets, keeping ADMIN's photo. After a reset without the test data, create team leaders, then teams, then workers.
 - The detection app's scanner rule and ADR-124 aren't committed, and the same files have the developer's earlier uncommitted changes.
@@ -1117,8 +1196,8 @@ These came from the request to check every user error, and the developer hasn't 
 - Managers who were already signed in need to sign in again for their menu to update.
 - No-shows appear on the dashboard's roster for today, but not on the Attendance page.
 - A worker who leaves and returns mid-shift gets "early" on the first visit and "late" on the second.
-- The 10 December work isn't committed. V36 runs on the next deploy and drops `company_setting.half_day_unexplained` and `pending_overtime.leader_note`.
-- Render the changed ERD and design diagrams again with `scripts/render-diagrams.sh` (2-3 and 2-7 ERDs, 3-5 class, 3-10 state, 3-11 sequence), rebuild Report 4, and swap SRS Figures 32 and 37 if their pictures change: they still show `leader_note` and `half_day_unexplained`.
+- ~~The 10 December work isn't committed.~~ Committed in `bedf0f0` on 11 December. V36 runs on the next deploy and drops `company_setting.half_day_unexplained` and `pending_overtime.leader_note`.
+- ~~Render the changed ERD and design diagrams again with `scripts/render-diagrams.sh` (2-3 and 2-7 ERDs, 3-5 class, 3-10 state, 3-11 sequence), rebuild Report 4, and swap SRS Figures 32 and 37 if their pictures change: they still show `leader_note` and `half_day_unexplained`.~~ Done on 11 December; the SRS figures were 34 and 38.
 - The desktop app still says "ERP" (its `steelsight/erp/` package and the labels "Mã camera ERP", "Đồng bộ ERP"); the SRS now calls them "web app".
 - On demo day only a locked month can be exported: export last month, not the current one.
 - `docs/workflow-tutorial.md` says a check-out 1 hour after the shift end gives 40 minutes pending; BR-34 counts all the time from the shift end (60 minutes).
