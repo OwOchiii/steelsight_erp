@@ -85,7 +85,7 @@
 | L2 | Requirements doc said 38 tests | The suite has 60 passing cases | Status is taken from the 60-case run |
 | L3 | "Survive a crash" (NFR-9) reads as all config | `save_cameras` writes `cameras.json` directly; only `settings.json` is atomic | No test claims it; DPL-TC-006 (new) records the gap |
 | L4 | `CENTRAL_ENABLED`, `CENTRAL_DB_PATH`, `CHECKIN_WINDOW_SECONDS` look active | Nothing outside `core/config.py` reads them | Not tested; candidates for removal |
-| L5 | Comment in `config.py` mentions `data/faces.db` and per-day attendance | Faces come from the ERP; attendance is `gate_events` | Tests encode the code's behaviour |
+| L5 | Comment in `config.py` mentions `data/faces.db` and per-day attendance | Faces come from the web app; attendance is `gate_events` | Tests encode the code's behaviour |
 
 ---
 
@@ -113,7 +113,7 @@ Runner: pytest, no GPU or database needed
 |---|---|---|---|
 | TC-COND-001 | A settings key overrides its default with the default's type | *(new)* covers `config.load_user_settings` | `DPL-TC-001` |
 | TC-COND-002 | An unknown settings key is ignored | *(new)* covers `config.load_user_settings` | `DPL-TC-002` |
-| TC-COND-003 | `public_settings()` never contains ERP secrets, SMTP password or Telegram token | *(new)* covers `config.public_settings` | `DPL-TC-003` |
+| TC-COND-003 | `public_settings()` never contains web app secrets, SMTP password or Telegram token | *(new)* covers `config.public_settings` | `DPL-TC-003` |
 | TC-COND-004 | `migrate` adds a missing column to an old database file | *(new)* covers `core.db.migrate` | `DPL-TC-004` |
 | TC-COND-005 | `BASE_DIR` resolves to the project root after the package move | *(new)* covers `core.config` | `DPL-TC-005` |
 | TC-COND-006 | `cameras.json` survives a crash during save (currently not atomic) | *(new)* covers `config.save_cameras` | `DPL-TC-006` |
@@ -202,7 +202,7 @@ def test_example(engine, cfg):        # fresh database and restored config per t
 |---|---|---|---|---|
 | DPL-TC-001 | *(new)* covers `config.load_user_settings` | A settings key overrides its default with the default's type — `BR-DPL-001` | HIGH | 🔴 |
 | DPL-TC-002 | *(new)* covers `config.load_user_settings` | An unknown settings key is ignored — `BR-DPL-001` | MEDIUM | 🔴 |
-| DPL-TC-003 | *(new)* covers `config.public_settings` | `public_settings()` never contains ERP secrets, SMTP password or Telegram token — `BR-DPL-002` | CRITICAL | 🔴 |
+| DPL-TC-003 | *(new)* covers `config.public_settings` | `public_settings()` never contains web app secrets, SMTP password or Telegram token — `BR-DPL-002` | CRITICAL | 🔴 |
 | DPL-TC-004 | *(new)* covers `core.db.migrate` | `migrate` adds a missing column to an old database file — `BR-DPL-003` | HIGH | 🔴 |
 | DPL-TC-005 | *(new)* covers `core.config` | `BASE_DIR` resolves to the project root after the package move — `ADR-101` | HIGH | 🔴 |
 | DPL-TC-006 | *(new)* covers `config.save_cameras` | `cameras.json` survives a crash during save (currently not atomic) — `NFR-9` | MEDIUM | 🔴 |
@@ -266,7 +266,7 @@ def public_settings(): return dict(globals())   # leaks everything; the secrets 
 
 ### Suspension Criteria
 
-- ERP schema change blocks a mapped write
+- Web app schema change blocks a mapped write
 - A new architecture question needs an ADR
 - The test run is broken by an unrelated change
 

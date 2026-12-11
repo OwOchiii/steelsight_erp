@@ -12,7 +12,7 @@ source), and rendered to `docs/diagrams/png` by `scripts/render-diagrams.sh`.
 | Date | A\*M, D | In charge | Change Description |
 | --- | --- | --- | --- |
 | | | | **Version 1.0.0** |
-| 30/10/2026 | A | SonLQT | Create the report from the Report 4 template. Add 1.1 System Architecture and 1.2 Package Diagrams for the web ERP and the desktop application. |
+| 30/10/2026 | A | SonLQT | Create the report from the Report 4 template. Add 1.1 System Architecture and 1.2 Package Diagrams for the web app and the desktop application. |
 | 30/10/2026 | A | SonLQT | Add 1.3 Deployment Diagram and 1.4 Technology Stack. |
 | 02/11/2026 | A | AnNV | Add 2. Database Design: ERD, table descriptions, data dictionary, local SQLite database and file storage. |
 | 02/11/2026 | A | SonLQT | Add 3. Detailed Design for 15 features with class diagrams, class specifications and sequence diagrams. |
@@ -39,25 +39,25 @@ source), and rendered to `docs/diagrams/png` by `scripts/render-diagrams.sh`.
 
 Steelsight has two applications that share one PostgreSQL database on Supabase:
 
-- **The web ERP** runs in a Docker container on Render. Every enterprise role (Worker, Team Leader,
+- **The web app** runs in a Docker container on Render. Every enterprise role (Worker, Team Leader,
   HSE Officer, Admin) uses it in a browser. Pages are rendered on the server with Thymeleaf and htmx, so
   there is no separate frontend app. It owns the schema (Flyway), holds every business rule that isn't
-  in the database, runs the scheduled jobs and sends every notice, in the web ERP first and then on Zalo.
+  in the database, runs the scheduled jobs and sends every notice, in the web app first and then on Zalo.
 - **The detection app** is a Windows desktop app on the site laptop, which has the NVIDIA GPU. It reads
   the cameras over RTSP, runs YOLO26 for hard hats and vests and InsightFace for faces, and writes
   check-ins, check-outs and violations straight to the database as the limited role
   `steelsight_detection`. It keeps every event in a local SQLite outbox while the internet is down. Its
   window is a pywebview window over a FastAPI server that listens only on `127.0.0.1`. It doesn't call
-  the ERP; the ERP reacts through database triggers.
+  the web app; the web app reacts through database triggers.
 - **Supabase** holds the database (PostgreSQL 17 with pgvector and btree_gist) and three private Storage
   buckets: `face-photos`, `ticket-photos` and `evidence-photos`. The public Data API returns nothing,
   because row level security is on for every table.
-- **Zalo** carries the notices: the ERP calls the Zalo Bot API, and Zalo calls the ERP's webhook with
+- **Zalo** carries the notices: the web app calls the Zalo Bot API, and Zalo calls the web app's webhook with
   the messages people send to the bot.
 
 The laptop only connects outwards and has no open ports.
 
-Rules that must hold even while the ERP sleeps on Render's free tier live in the database: attaching a
+Rules that must hold even while the web app sleeps on Render's free tier live in the database: attaching a
 visit to its shift, turning a named person into a suggestion, alerting the HSE Officers on duty about a
 new violation, the check-in and check-out notices, and a check-out completing its shift. They are
 listed in Section 2.3.
@@ -79,25 +79,25 @@ listed in Section 2.3.
 | Frontend | Page script | Plain JavaScript (`static/js/app.js`) | Theme toggle, mobile sidebar and closing the account menu | Small interactions with no framework |
 | Frontend | Languages | Spring `MessageSource`, `messages.properties` and `messages_vi.properties` | Every label in English and Vietnamese; the choice is kept in a cookie for a year | Supports Vietnamese and English speakers |
 | Frontend | Dashboard charts | Server-side bars (`web/Charts.java`) with CSS | Bars are worked out in Java and drawn with HTML and CSS | Informative dashboard with no chart library |
-| Backend | Language and runtime | Java 17 (Eclipse Temurin in Docker) | The language the ERP is written in | Long-term support version the team knows |
-| Backend | Application framework | Spring Boot 4.0.0 (Spring Framework 7.0.1) | Web app, configuration and dependency injection | The base of the ERP |
+| Backend | Language and runtime | Java 17 (Eclipse Temurin in Docker) | The language the web app is written in | Long-term support version the team knows |
+| Backend | Application framework | Spring Boot 4.0.0 (Spring Framework 7.0.1) | Web app, configuration and dependency injection | The base of the web app |
 | Backend | Web layer | Spring Web MVC 7.0.1 on embedded Tomcat 11.0.14 | Page controllers and the Zalo webhook (the REST alert API was removed in V26, CR-02) | Serves pages to browsers and takes messages from the Zalo bot |
 | Backend | Security | Spring Security 7.0.0, BCrypt | Sign-in by employee code, permission and scope checks, CSRF, an API key for `/api/**` | Each role only sees and changes what it's allowed to |
 | Backend | Sign-in limit | Caffeine 3.2.3 | In-memory count of failed sign-ins | Slows password guessing on the public site |
 | Backend | Data access | Spring Data JPA, Hibernate 7.1.8 | Entities and repositories over PostgreSQL | Reads and writes data without hand-written SQL for common cases |
 | Backend | Connection pool | HikariCP 7.0.2 | Reuses database connections | Stays within Supabase's connection limit |
-| Backend | Schema migrations | Flyway 11.14.1 | Versioned SQL migrations `V1` to `V27`, plus row level security after each run | Only the ERP changes the schema, in a repeatable order |
+| Backend | Schema migrations | Flyway 11.14.1 | Versioned SQL migrations `V1` to `V27`, plus row level security after each run | Only the web app changes the schema, in a repeatable order |
 | Backend | JDBC driver | PostgreSQL JDBC 42.7.8 | Connects Java to PostgreSQL | Database access |
 | Backend | JSON | Jackson 3.0.2 | Reads and writes JSON | Zalo webhook and Bot API bodies, notification parameters |
 | Backend | Health check | Spring Boot Actuator 4.0.0 | Only `/actuator/health` is public | Render checks that a new release started before switching to it |
 | Backend | Logging | SLF4J with Logback 1.5.21 | Request, error and sign-in logs, all sharing a request ID | Find what broke and for whom |
 | Backend | Photo storage | Local disk or Supabase Storage REST API | `PhotoStorage` with a local version for development and a Supabase version for production, keeping ticket, face and evidence photos apart | Photos survive restarts on Render |
 | Backend | Scheduled jobs | Spring `@Scheduled` (every 60 s) with a `job_run` table | Day end 23:00, morning 07:00, hourly (pending overtime, stale visits, completing ended shifts), Saturday 18:00 schedule, month end and month lock; each run is logged once and missed runs are caught up after Render wakes | Routine status changes happen without anyone clicking (CR-12) |
-| Backend | Messaging | Zalo Bot Platform API over HTTPS, Spring `RestClient` | `sendMessage` to each linked user; a webhook takes the 6-digit link codes people send to the bot; retries after 1, 5 and 15 minutes | Notices reach people on Zalo; every notice is saved in the web ERP first (BR-15, BR-16) |
+| Backend | Messaging | Zalo Bot Platform API over HTTPS, Spring `RestClient` | `sendMessage` to each linked user; a webhook takes the 6-digit link codes people send to the bot; retries after 1, 5 and 15 minutes | Notices reach people on Zalo; every notice is saved in the web app first (BR-15, BR-16) |
 | Backend | QR code | qrcodegen 1.8.0 (Nayuki) | Draws the Zalo bot link as an inline SVG QR code on the server | Employees scan it with Zalo to open the bot and send their link code (CR-10) |
 | Backend | Excel export | fastexcel 0.18.4 | Writes the monthly report as an `.xlsx` file by streaming, with the sheets Site summary, Office summary, Violations, Attendance and Absences (BR-71) | Team leaders send safety and attendance figures to accounting for pay and bonuses |
 | Backend | Boilerplate | Lombok 1.18.42 | Generates getters, setters and constructors at compile time | Shorter entity and service code |
-| Database | Relational database | PostgreSQL 17 | 27 tables, with triggers (violation suggestion and HSE alert, shift attachment, check-in and check-out notices, shift completion, notification delivery, zone codes) and `can_*` permission functions | The shared record for the ERP and the detection service |
+| Database | Relational database | PostgreSQL 17 | 27 tables, with triggers (violation suggestion and HSE alert, shift attachment, check-in and check-out notices, shift completion, notification delivery, zone codes) and `can_*` permission functions | The shared record for the web app and the detection service |
 | Database | Vector extension | pgvector | Stores face embeddings | Face matching at the gate, and suggestions in work zones |
 | Database | Range extension | btree_gist | Supports an exclusion constraint | Stops a worker having overlapping shifts |
 | Database | Row level security | PostgreSQL RLS | On for every table, with policies only for the detection role | Blocks Supabase's public Data API, and limits what detection can read and write |
@@ -108,26 +108,26 @@ listed in Section 2.3.
 | Detection | Database access | psycopg 3 | Writes check-ins, check-outs and violations (with a suggested person) as the limited detection role | Sends detection results to the shared database |
 | Detection | Local outbox and history | SQLite through SQLAlchemy 2 | Holds events while the internet is down, plus the local violation and gate log | Nothing is lost when the laptop is offline (BR-74) |
 | Detection | Cameras | RTSP | CAM-01 attendance, CAM-02 gate PPE, CAM-03 and CAM-04 work zones; a zone can have several cameras | Video input |
-| Hosting | ERP hosting | Render free web service | Runs the ERP container behind Render's HTTPS proxy | Public site with HTTPS and nothing to install |
+| Hosting | Web app hosting | Render free web service | Runs the web app container behind Render's HTTPS proxy | Public site with HTTPS and nothing to install |
 | Hosting | Container image | Docker, multi-stage `Dockerfile` | Builds with the JDK and runs on the JRE as a non-root user, sized for 512 MB | The same image runs on Render and the laptop |
 | Hosting | Production settings | `application-prod.yaml` | Secure cookie, template cache, small connection pool, Supabase Storage | Turned on by the Dockerfile, so production can't miss them |
 | Hosting | Database hosting | Supabase, session pooler | Managed PostgreSQL over TLS and IPv4 | Reachable from both Render and the laptop |
 | Hosting | File hosting | Supabase Storage, private buckets | `ticket-photos`, `face-photos` and `evidence-photos` (violation and check-in photos from the detection app) | Durable file storage that Render's disk can't provide |
 | Hosting | Detection hosting | Site laptop, Windows, NVIDIA GPU | Installed with `setup.bat`, started with `run.bat` (a Windows app, not Docker) | The only machine with a GPU, next to the cameras |
 | Hosting | Uptime monitor | External monitor calling `/actuator/health` every 5 minutes | Keeps the free Render service awake | Jobs and Zalo messages aren't delayed by Render sleeping (CR-13) |
-| Hosting | Demo backup | Cloudflare Tunnel (`cloudflared`) | Exposes the ERP running on the laptop | Fallback if Render is too slow on demo day |
+| Hosting | Demo backup | Cloudflare Tunnel (`cloudflared`) | Exposes the web app running on the laptop | Fallback if Render is too slow on demo day |
 | CI/CD | Pipeline | GitLab CI/CD with a shared runner | Test, scan, build and deploy stages; merge requests stop after the scan | Only tested and scanned code reaches the live site |
 | CI/CD | Code scan | Semgrep, in GitLab CI/CD | Static analysis of the code | Finds security bugs before merge |
 | CI/CD | Dependency scan | Trivy, in GitLab CI/CD | Checks dependencies and the image for known vulnerabilities | Blocks known vulnerable libraries |
-| CI/CD | Image registry | GitLab Container Registry | Stores the ERP image tagged by commit | Render pulls the exact image that was tested |
+| CI/CD | Image registry | GitLab Container Registry | Stores the web app image tagged by commit | Render pulls the exact image that was tested |
 | CI/CD | Deploy | Render deploy hook, called by GitLab CI/CD from `main` | Tells Render which image to run | Releases happen only from the main branch |
 | CI/CD | Testing and images, for now | GitHub Actions | Runs `mvn verify` on pushes and pull requests. From `master`, or by hand, it also builds the image and calls Render's deploy hook with that commit's tag | Keeps tests and releases running until the move to GitLab |
-| CI/CD | Image registry, for now | GitHub Container Registry (`ghcr.io/owochiii/steelsight_erp`) | Holds the ERP image, tagged by commit, by branch, and `latest` for `master` | Render pulls the exact image that passed the tests |
+| CI/CD | Image registry, for now | GitHub Container Registry (`ghcr.io/owochiii/steelsight_erp`) | Holds the web app image, tagged by commit, by branch, and `latest` for `master` | Render pulls the exact image that passed the tests |
 | Testing | Test framework | JUnit 6.0.1, AssertJ 3.27.6, Hamcrest 3.0, Mockito 5.20.0 | Unit and integration tests | Check behaviour before every release |
 | Testing | Real database in tests | Testcontainers 2.0.2 with `pgvector/pgvector:pg17` | Starts a real PostgreSQL for the tests | Tests the triggers, constraints and functions that an in-memory database can't run |
 | Testing | Excel checks | fastexcel-reader 0.18.4 | Reads the exported report back in tests | Checks the figures accounting will see |
 | Testing | Web tests | Spring MockMvc, Spring Security Test | Calls pages and the API as each role | Checks permissions and pages without a browser |
-| Build | Java build | Maven 3.10.0 through the Maven Wrapper | Compiles, tests and packages the ERP | Same build on every machine and in CI |
+| Build | Java build | Maven 3.10.0 through the Maven Wrapper | Compiles, tests and packages the web app | Same build on every machine and in CI |
 | Build | Frontend build | Node.js with the Tailwind CLI | Builds the stylesheet and icon sprite, whose output is committed | Only needed when styles change, not to build the app |
 | Integrations | Zalo | Zalo Bot Platform (bot.zaloplatforms.com) | The SteelSight bot; set up with `ZALO_BOT_TOKEN`, `ZALO_BOT_LINK`, `ZALO_WEBHOOK_SECRET`, `ZALO_WEBHOOK_URL` | The only outside messaging channel (Telegram was removed) |
 | Integrations | Email, planned | Email API over HTTPS | Password reset and notices | Render blocks SMTP ports, so email has to go over HTTPS |
@@ -138,32 +138,32 @@ listed in Section 2.3.
 
 | Protocol | Port | Source -> Destination | Description |
 | --- | --- | --- | --- |
-| HTTPS | 443 | Browser -> Render proxy | Users open the ERP; Render holds the TLS certificate for the onrender.com address |
-| HTTP | Render's `PORT` (8080 locally) | Render proxy -> ERP | Render ends TLS and forwards the request to the container; the app listens on whatever port Render gives it |
-| PostgreSQL over TLS (JDBC) | 5432 | ERP -> Supabase session pooler | The ERP's database connection, as the table owner |
+| HTTPS | 443 | Browser -> Render proxy | Users open the web app; Render holds the TLS certificate for the onrender.com address |
+| HTTP | Render's `PORT` (8080 locally) | Render proxy -> web app | Render ends TLS and forwards the request to the container; the app listens on whatever port Render gives it |
+| PostgreSQL over TLS (JDBC) | 5432 | Web app -> Supabase session pooler | The web app's database connection, as the table owner |
 | PostgreSQL over TLS (psycopg) | 5432 | Detection app -> Supabase session pooler | Writes check-ins, check-outs and violations, as the limited detection role |
-| HTTPS (REST) | 443 | ERP -> Supabase Storage | Uploads, reads and deletes ticket and face photos, and reads evidence photos, with the server key |
-| HTTPS (REST) | 443 | ERP -> Zalo Bot API (`bot-api.zaloplatforms.com`) | `sendMessage` for each notice, and `setWebhook` at startup |
-| HTTPS (webhook) | 443 | Zalo -> ERP `/zalo/webhook` | Messages people send to the bot (link codes), with the `X-Bot-Api-Secret-Token` header |
-| HTTPS | 443 | Uptime monitor -> ERP `/actuator/health` | Every 5 minutes, so the free service stays awake |
+| HTTPS (REST) | 443 | Web app -> Supabase Storage | Uploads, reads and deletes ticket and face photos, and reads evidence photos, with the server key |
+| HTTPS (REST) | 443 | Web app -> Zalo Bot API (`bot-api.zaloplatforms.com`) | `sendMessage` for each notice, and `setWebhook` at startup |
+| HTTPS (webhook) | 443 | Zalo -> web app `/zalo/webhook` | Messages people send to the bot (link codes), with the `X-Bot-Api-Secret-Token` header |
+| HTTPS | 443 | Uptime monitor -> web app `/actuator/health` | Every 5 minutes, so the free service stays awake |
 | HTTPS (REST) | 443 | Detection app -> Supabase Storage | Uploads violation and check-in photos to `evidence-photos`, downloads enrolment photos |
 | RTSP | 554 (camera default) | Cameras -> Detection app | Video from the attendance, gate PPE and work-zone cameras, on the site network |
-| HTTPS | 443 | Browser -> ERP -> Supabase Storage | Photos go through the ERP, which checks permission before fetching them |
-| HTTP | Render's `PORT` | Render -> ERP `/actuator/health` | Render checks inside its network that a new release started, before switching traffic to it |
+| HTTPS | 443 | Browser -> web app -> Supabase Storage | Photos go through the web app, which checks permission before fetching them |
+| HTTP | Render's `PORT` | Render -> web app `/actuator/health` | Render checks inside its network that a new release started, before switching traffic to it |
 | HTTPS | 443 | GitLab CI/CD -> Render deploy hook | Starts a deploy after the pipeline passes on `main` |
-| HTTPS | 443 | Render -> GitHub Container Registry | Render pulls the ERP image tagged by commit; GitLab Container Registry after the move |
+| HTTPS | 443 | Render -> GitHub Container Registry | Render pulls the web app image tagged by commit; GitLab Container Registry after the move |
 | HTTPS | 443 | Developer or laptop -> GitLab | `git pull` and `git push`; the laptop only connects outwards, with no open ports |
 | HTTPS | 443 | GitHub Actions runner -> GitHub | Runs the tests on each push and pull request while the code is on GitHub |
-| HTTPS | 443 | ERP -> Email API | **Planned:** password reset and notices; Render blocks SMTP ports |
-| QUIC or HTTP/2 (Cloudflare Tunnel) | 7844 outbound | Laptop -> Cloudflare | **Demo backup only:** exposes the ERP running on the laptop with no open ports |
-| PostgreSQL | 55433 | ERP -> local Docker database | **Development only:** the `steelsight-db` container on the developer's machine |
+| HTTPS | 443 | Web app -> Email API | **Planned:** password reset and notices; Render blocks SMTP ports |
+| QUIC or HTTP/2 (Cloudflare Tunnel) | 7844 outbound | Laptop -> Cloudflare | **Demo backup only:** exposes the web app running on the laptop with no open ports |
+| PostgreSQL | 55433 | Web app -> local Docker database | **Development only:** the `steelsight-db` container on the developer's machine |
 | PostgreSQL | Random | Tests -> Testcontainers database | **Tests only:** a throwaway pgvector database for each test run |
 
 *Table 3: Communication Protocols and Ports*
 
 #### 1.1.4 Software Architecture
 
-The web ERP is a single Spring Boot application in six layers. A request goes down the layers and
+The web app is a single Spring Boot application in six layers. A request goes down the layers and
 never skips one: pages never reach the database except through a service.
 
 1. **Client layer:** the browser shows server-rendered HTML (Thymeleaf), swaps parts of a page with htmx
@@ -180,9 +180,9 @@ never skips one: pages never reach the database except through a service.
 6. **Data layer:** PostgreSQL 17 on Supabase, which also enforces rules with triggers, constraints, the
    `can_*()` permission functions, `safety_scores()` and row level security; and Supabase Storage.
 
-![Figure 2: Layered software architecture of the web ERP](docs/diagrams/png/1-2-layers.png)
+![Figure 2: Layered software architecture of the web app](docs/diagrams/png/1-2-layers.png)
 
-*Figure 2: Layered software architecture of the web ERP*  
+*Figure 2: Layered software architecture of the web app*  
 [Image Detail](docs/diagrams/png/1-2-layers.png) · [PlantUML source](docs/diagrams/src/1-2-layers.puml)
 
 #### 1.1.5 Monitoring Zones and Cameras
@@ -202,14 +202,14 @@ differs from the SRS, which has one camera per zone (team decision).
 
 ### 1.2 Package Diagram
 
-#### 1.2.1 Web ERP
+#### 1.2.1 Web App
 
-![Figure 3: Package diagram of the web ERP](docs/diagrams/png/1-3-erp-packages.png)
+![Figure 3: Package diagram of the web app](docs/diagrams/png/1-3-erp-packages.png)
 
-*Figure 3: Package diagram of the web ERP*  
+*Figure 3: Package diagram of the web app*  
 [Image Detail](docs/diagrams/png/1-3-erp-packages.png) · [PlantUML source](docs/diagrams/src/1-3-erp-packages.puml)
 
-The ERP is one Spring Boot application, `orochi.steelsight`, split by feature. Each feature package has
+The web app is one Spring Boot application, `orochi.steelsight`, split by feature. Each feature package has
 its own `model` (JPA entities), `repository` (Spring Data) and `service` (business rules and
 transactions). The `web` package holds the page controllers and form objects, with no business rule.
 Arrows are dependencies, taken from the imports in the code. Every feature package also uses the base
@@ -240,7 +240,7 @@ would remove most of the arrows back to `web`.
 | 14 | `model`, `repository`, `exception`, `validation` | Base entities (id equality, timestamps, soft delete, version), base repositories, `BusinessRuleException`, `NotFoundException`, `StaleEditException`, text checks |
 | 15 | resources | `templates/` (Thymeleaf), `static/css/app.css` (Tailwind), `static/js/app.js`, the icon sprite, `messages.properties` and `messages_vi.properties`, `db/migration` V1 to V27 (Flyway) |
 
-*Table 5: Web ERP*
+*Table 5: Web App*
 
 #### 1.2.2 Detection App
 
@@ -261,7 +261,7 @@ repository's `03_implement/STEELSIGHT-DET-*-IMP-001_TDS.md`.
 | 05 | `gate` | The gate scanner (check-in and check-out decision) and the gate screen |
 | 06 | `safety` | The PPE rules and timers (BR-40 to BR-45), the alarm and the Vietnamese voice (edge-tts, pyttsx3) |
 | 07 | `records` | Local violation history, evidence photos, reports, disk clean-up |
-| 08 | `erp` | `outbox.py` (local outbox), `sync.py` (writes to Supabase as `steelsight_detection`, uploads photos, enrols faces, calls `close_stale_check_ins()`), `mapping.py` (local events to ERP rows) |
+| 08 | `erp` | `outbox.py` (local outbox), `sync.py` (writes to Supabase as `steelsight_detection`, uploads photos, enrols faces, calls `close_stale_check_ins()`), `mapping.py` (local events to web app rows) |
 | 09 | `web` | The FastAPI routes and pages of the desktop window: live view, gate log, violation history, cameras, settings, local sign-in |
 
 *Table 6: Detection App*
@@ -275,27 +275,27 @@ repository's `03_implement/STEELSIGHT-DET-*-IMP-001_TDS.md`.
 
 | # | Node | Description |
 | --- | --- | --- |
-| 1 | Render free web service | One container of the ERP image (Java 17 JRE, non-root, sized for 512 MB) behind Render's HTTPS proxy, on `$PORT`. Render checks `/actuator/health` before switching to a new release. Flyway migrates the schema at start-up. The service sleeps after 15 minutes idle; an uptime monitor keeps it awake |
+| 1 | Render free web service | One container of the web app image (Java 17 JRE, non-root, sized for 512 MB) behind Render's HTTPS proxy, on `$PORT`. Render checks `/actuator/health` before switching to a new release. Flyway migrates the schema at start-up. The service sleeps after 15 minutes idle; an uptime monitor keeps it awake |
 | 2 | Supabase | PostgreSQL 17 with pgvector and btree_gist, reached through the session pooler over TLS; private Storage buckets |
 | 3 | Site laptop | Windows with an NVIDIA GPU. The detection app is installed with `setup.bat` and started with `run.bat`, or packaged as `SteelSightAI.exe` |
 | 4 | Cameras | Hikvision IP cameras on the site network, RTSP on port 554: CAM-01 attendance, CAM-02 gate PPE, CAM-03 and CAM-04 work areas |
-| 5 | Zalo Bot Platform | The Steelsight bot. The ERP registers its webhook at start-up |
+| 5 | Zalo Bot Platform | The Steelsight bot. The web app registers its webhook at start-up |
 | 6 | GitHub (for now) | GitHub Actions runs `mvn verify` on every push and pull request; from `master` it builds the image into `ghcr.io/owochiii/steelsight_erp` and calls Render's deploy hook |
 | 7 | GitLab (planned main repository) | The same pipeline with Semgrep and Trivy scans, the GitLab Container Registry and deploys from `main` |
-| 8 | Cloudflare Tunnel (demo backup) | Exposes an ERP running on the laptop if Render is too slow on demo day |
+| 8 | Cloudflare Tunnel (demo backup) | Exposes a web app running on the laptop if Render is too slow on demo day |
 
 *Table 7: Deployment Diagram*
 
-Release order: deploy the ERP before a detection app that depends on a new migration, because only the
-ERP changes the schema.
+Release order: deploy the web app before a detection app that depends on a new migration, because only the
+Web app changes the schema.
 
 ## 2. Database Design
 
 ### 2.1 Overall
 
 The Steelsight database has 27 tables in 7 logical domains, stored in PostgreSQL 17 on Supabase with the
-pgvector and btree_gist extensions. It is the shared record for the web ERP and the detection app. Only
-the ERP changes the schema, with the Flyway migrations V1 to V27 in `src/main/resources/db/migration`.
+pgvector and btree_gist extensions. It is the shared record for the web app and the detection app. Only
+the web app changes the schema, with the Flyway migrations V1 to V27 in `src/main/resources/db/migration`.
 This document describes the schema after V27, which changed only role permissions after V26.
 
 V26 applied the data model of the SRS (3.1.5, CR-01, CR-02, CR-23): the vest tables `ppe_vest` and
@@ -318,7 +318,7 @@ keys.
 | 3 | Attendance | face_embedding, check_in, check_in_correction, pending_overtime | Face enrolment, every site visit, every hand correction of one, and time worked after a shift. |
 | 4 | PPE Violations and Safety Score | violation, safety_policy, monthly_score | The violations the cameras find, their review and appeal, and each site employee's monthly score. |
 | 5 | Tickets | ticket_category, ticket, ticket_comment, ticket_participant | Requests to the Admin: PPE appeals, attendance errors, missing check-outs, leave and others. |
-| 6 | Notifications | notification, notification_delivery, schedule_notice | Every notice saved in the ERP first, its Zalo delivery, and which schedules were sent. |
+| 6 | Notifications | notification, notification_delivery, schedule_notice | Every notice saved in the web app first, its Zalo delivery, and which schedules were sent. |
 | 7 | Month Closing, Settings and Jobs | month_lock, report_export, company_setting, job_run | Locked months, the log of report exports, company options and the run log of scheduled jobs. |
 
 *Table 8: Overall*
@@ -415,7 +415,7 @@ Every person who uses the system.
 ##### 2.2.1.5 zalo_link_code
 
 The one-time code that links a user's Zalo chat (BR-13). The user sends it to the Steelsight bot, and
-Zalo passes it to the ERP's webhook.
+Zalo passes it to the web app's webhook.
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -504,7 +504,7 @@ person that aren't cancelled (BR-22).
 
 #### 2.2.3 Attendance
 
-Enrolment runs through `face_embedding`: the ERP queues a photo, and the detection app computes the
+Enrolment runs through `face_embedding`: the web app queues a photo, and the detection app computes the
 vector. A `check_in` row is one site visit, written by the detection app when a face is matched at the
 gate, or entered by hand by an HSE Officer. A hand correction keeps what the visit said before in
 `check_in_correction`, because visits feed the monthly report. Time worked after a shift without an
@@ -609,7 +609,6 @@ the next month, whichever is first (BR-37).
 | 9 | expires_at | timestamptz | 8 bytes |  | No | No | When a PENDING row is cancelled |
 | 10 | decided_at | timestamptz | 8 bytes |  | Yes | No | When it became VALID or CANCELLED; empty exactly while PENDING |
 | 11 | overtime_shift_id | bigint | 8 bytes | FK → shift(id) | Yes | No | The overtime shift that made it valid; set exactly when VALID (BR-38) |
-| 12 | leader_note | text | Variable |  | Yes | No | The team leader's note for the Admin, up to 500 characters |
 
 *Table 21: pending_overtime*
 
@@ -625,7 +624,7 @@ The monthly score of each active SITE employee with the role WORKER or MANAGER i
 for each confirmed violation that wasn't overturned (BR-56, BR-57). The `safety_scores()` function
 works it out from the violation rows, so it returns to 100 on the 1st with no job. A locked month
 reads the frozen rows of `monthly_score` instead (BR-70). The bonus level comes from the thresholds in
-`safety_policy`; the reductions 2%, 4% and 6% are fixed in the ERP (`SafetyLevel`).
+`safety_policy`; the reductions 2%, 4% and 6% are fixed in the web app (`SafetyLevel`).
 
 ![Figure 11: Entity relationship diagram: PPE Violations and Safety Score](docs/diagrams/png/2-4-erd.png)
 
@@ -705,7 +704,7 @@ a later change can't alter it (BR-58, BR-70). An open month is worked out live b
 
 Every ticket goes to the Admin (BR-61): each category's handler role is ADMIN, and an Admin can't
 handle a ticket they opened. The team leader of the person who opened a ticket can read it and comment,
-but not decide it. For a PPE appeal or an attendance error, the Admin can ask the HSE Officer of that
+but not decide it. For a PPE appeal (and only then), the Admin can ask the HSE Officer of that
 shift for the facts, who can then read and comment on that ticket (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
 decides the appeal in the same transaction.
 
@@ -797,11 +796,11 @@ An HSE Officer the Admin asked for the facts of a ticket; they may read it and c
 
 #### 2.2.6 Notifications
 
-Every notice is saved in the ERP first and shown in the web ERP; then a delivery row says whether Zalo
+Every notice is saved in the web app first and shown in the web app; then a delivery row says whether Zalo
 still has to send it (BR-15, BR-16). A notice stores its kind and parameters, not words, so each page
 shows it in the reader's language and the Zalo copy is written in Vietnamese when it is sent. Some
 notices come from database triggers, because the detection app writes violations and check-ins
-directly and the ERP may be asleep: one VIOLATION_ALERT per violation to the HSE Officers on duty
+directly and the web app may be asleep: one VIOLATION_ALERT per violation to the HSE Officers on duty
 (BR-54), and CHECK_IN and CHECK_OUT after each gate scan.
 
 ![Figure 13: Entity relationship diagram: Notifications](docs/diagrams/png/2-6-erd.png)
@@ -828,7 +827,7 @@ One notice to one person.
 ##### 2.2.6.2 notification_delivery
 
 The Zalo delivery of one notice. A trigger adds it with the notice: PENDING for someone with a linked
-Zalo chat, SKIPPED for everyone else. The ERP retries after 1, 5 and 15 minutes, then gives up (BR-16).
+Zalo chat, SKIPPED for everyone else. The web app retries after 1, 5 and 15 minutes, then gives up (BR-16).
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -883,29 +882,28 @@ The log of every monthly report export (BR-71).
 | 2 | user_id | bigint | 8 bytes | FK → app_user(id) | No | No | Who exported it |
 | 3 | month | date | 4 bytes |  | No | No | The 1st of the month of the report |
 | 4 | scope | text | Variable |  | No | No | SITE or the name of the team |
-| 5 | provisional | boolean | 1 byte |  | No | No | True when the month wasn't locked yet, so the figures may still change |
+| 5 | provisional | boolean | 1 byte |  | No | No | True for a file exported before its month was locked (before V36); since then a month is exported only once it is locked, so it is always false |
 | 6 | exported_at | timestamptz | 8 bytes |  | No | No | When it was exported |
 
 *Table 33: report_export*
 
 ##### 2.2.7.3 company_setting
 
-The company options, in a single row.
+The working-day periods for appeals and explanations, in a single row.
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | id | boolean | 1 byte | PK | No | Yes | Always true, so the table holds one row |
-| 2 | half_day_unexplained | boolean | 1 byte |  | No | No | On: an unexplained missing check-out is paid 50% of the shift; off: 0 hours and To review (BR-36). The Admin sets it on Company Settings. Defaults to false |
-| 3 | appeal_working_days | integer | 4 bytes |  | No | No | Working days to appeal a confirmed violation, 1 to 10; defaults to 3 |
-| 4 | explanation_working_days | integer | 4 bytes |  | No | No | Working days to explain a missing check-out, 1 to 10; defaults to 3 |
-| 5 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
+| 2 | appeal_working_days | integer | 4 bytes |  | No | No | Working days to appeal a confirmed violation, 1 to 10; defaults to 3 |
+| 3 | explanation_working_days | integer | 4 bytes |  | No | No | Working days to explain a missing check-out, 1 to 10; defaults to 3 |
+| 4 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
 
 *Table 34: company_setting*
 
 ##### 2.2.7.4 job_run
 
 One row per run of a scheduled job and the time it was due, so a job never runs twice for the same
-time, and a run missed while the ERP slept is caught up once (SRS 3.2.38, CR-12).
+time, and a run missed while the web app slept is caught up once (SRS 3.2.38, CR-12).
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -919,7 +917,7 @@ time, and a run missed while the ERP slept is caught up once (SRS 3.2.38, CR-12)
 
 ### 2.3 Functions, Triggers and Row Level Security
 
-Some rules live in the database, because the detection app writes straight to it and the ERP may be
+Some rules live in the database, because the detection app writes straight to it and the web app may be
 asleep on Render's free tier.
 
 | # | Name | Kind | Description |
@@ -928,7 +926,7 @@ asleep on Render's free tier.
 | 2 | `safety_time_slots(from, to)` | Function | Ranks shift time slots by violations per 100 worker-hours for the HSE view |
 | 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app, the hourly job and the 23:00 job |
 | 3a | `visit_end(check_in_id)` | Function | The visit's shift end, or the end of an OVERTIME shift of the same person that starts within 4 hours of it (chained). Only overtime extends a visit: a worker has one regular shift a day (V30) |
-| 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the ERP, such as whether a user may read or update a ticket |
+| 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the web app, such as whether a user may read or update a ticket |
 | 5 | `zone_next_code(kind)` | Function | The first free zone code of a kind (V26) |
 | 6 | `shift_label(shift)` | Function | A shift written as "T3 24/11 08:00–17:00" for check-in and check-out notices |
 | 7 | updated_at triggers | Trigger | Set `updated_at` on every change; on `check_in` a trigger also raises `version` for changes made with plain SQL |
@@ -943,7 +941,7 @@ asleep on Render's free tier.
 | 16 | `trg_user_erase_embedding` | Trigger | Erases a person's face embeddings when the account is soft-deleted (BR-07) |
 | 17 | Exclusion constraint on `shift` | Constraint | btree_gist: no two overlapping shifts of one person that aren't cancelled (BR-22) |
 | 18 | Partial unique indexes | Constraint | One open visit per person; one leader per team; one live appeal per violation; one open ticket per shift and category; one Zalo chat per account |
-| 19 | Row level security | Policy | On for every table, set after each migration by `afterMigrate__enable_rls.sql`. Policies exist only for the `steelsight_detection` role. The ERP connects as the table owner. With no policies for anon and authenticated, Supabase's public Data API returns nothing |
+| 19 | Row level security | Policy | On for every table, set after each migration by `afterMigrate__enable_rls.sql`. Policies exist only for the `steelsight_detection` role. The web app connects as the table owner. With no policies for anon and authenticated, Supabase's public Data API returns nothing |
 
 *Table 36: Functions, Triggers and Row Level Security*
 
@@ -964,9 +962,9 @@ its check-in, and an evidence photo is uploaded before its violation row (see Se
 ### 2.5 File Storage Design
 
 Photos are files in three private Supabase Storage buckets, and tables store only their path:
-`face-photos` (written by the ERP, Admin only), `ticket-photos` (written by the ERP for the ticket's
+`face-photos` (written by the web app, Admin only), `ticket-photos` (written by the web app for the ticket's
 author) and `evidence-photos` (written by the detection app). Browsers never get a Storage URL; each
-photo goes through an ERP route that checks the permission first. Section 4.3 lists which column refers
+photo goes through a web app route that checks the permission first. Section 4.3 lists which column refers
 to which bucket and the route that serves it.
 
 ### 2.6 Differences from the SRS Data Model
@@ -976,13 +974,13 @@ points, which the SRS should take over, because the code and its tests already r
 
 | Table | SRS 3.1.5 | Schema | Why |
 | --- | --- | --- | --- |
-| safety_policy | warning_at, danger_at, repeat_limit, level3_at, level1_cut_pct, level2_cut_pct, level3_cut_pct | level1_at, level2_at, level3_at; the reductions 2/4/6% are fixed in the ERP | The old warning and danger levels were replaced by the bonus levels (V21) |
+| safety_policy | warning_at, danger_at, repeat_limit, level3_at, level1_cut_pct, level2_cut_pct, level3_cut_pct | level1_at, level2_at, level3_at; the reductions 2/4/6% are fixed in the web app | The old warning and danger levels were replaced by the bonus levels (V21) |
 | notification | keeps score and period | params and link only | Every notice keeps its values in params (V21) |
 | notification_delivery | own id; next_try_at | notification_id is the key, one delivery per notice; next_attempt_at | One channel (Zalo), so one row per notice |
 | zalo_link_code | own id; used_at | user_id is the key; no used_at | One code per user; a new code replaces the old, and a used code is deleted |
 | monthly_score | own id; bonus_level; locked | (user_id, month) is the key; level; frozen_at | A row exists only for a locked month |
 | company_setting | key and value | one row with named columns | The settings are typed and checked |
-| pending_overtime | hours; check_in_id one to many | no hours (worked out from start_at and end_at); check_in_id unique; also user_id, overtime_shift_id, leader_note, decided_at | One pending period per visit, and the shift that made it valid |
+| pending_overtime | hours; check_in_id one to many | no hours (worked out from start_at and end_at); check_in_id unique; also user_id, overtime_shift_id, decided_at | One pending period per visit, and the shift that made it valid |
 | violation | suggested_similarity | suggestion_similarity; also taken_by, taken_at, appeal_decided_by, appeal_decided_at | Taking a violation for review, and an appeal decision kept apart from the review |
 | ticket | leave_start, leave_end | leave_from, leave_to; also cancelled_at | A ticket can be cancelled (status CANCELLED) |
 | ticket_category | category_name, handler_role_id | also code and active | The five categories of BR-60 are found by code; old ones stay for their tickets |
@@ -994,22 +992,22 @@ points, which the SRS should take over, because the code and its tests already r
 
 ## 3. Detailed Design
 
-This section gives the detailed design of the 13 features of the web ERP and the detection app. Each feature has a class diagram with its class specification, its sequence diagrams and, where its data has a lifecycle, its state diagrams. In the class diagrams, colours show the stereotype: blue for controllers, green for services, yellow for repositories, grey for entities, purple for components and interfaces, red for database objects, cyan for the detection app's Python classes. A dashed arrow is a dependency, a solid line an association, a dashed arrow with a hollow head an implementation. In the sequence diagrams, solid arrows are calls, dashed arrows are returns, and alt, opt and loop frames show conditions.
+This section gives the detailed design of the 13 features of the web app and the detection app. Each feature has a class diagram with its class specification, its sequence diagrams and, where its data has a lifecycle, its state diagrams. In the class diagrams, colours show the stereotype: blue for controllers, green for services, yellow for repositories, grey for entities, purple for components and interfaces, red for database objects, cyan for the detection app's Python classes. A dashed arrow is a dependency, a solid line an association, a dashed arrow with a hollow head an implementation. In the sequence diagrams, solid arrows are calls, dashed arrows are returns, and alt, opt and loop frames show conditions.
 
 | # | Feature | Runs in | Main tables | TDS |
 | --- | --- | --- | --- | --- |
-| 3.1 | Sign-in and session | Web ERP | app_user, role, permission | IAM |
-| 3.2 | Accounts, face photos and Zalo link | Web ERP | app_user, face_embedding, zalo_link_code | IAM, STO, NTF |
-| 3.3 | Teams, zones and cameras | Web ERP | team, zone, camera | SCH |
-| 3.4 | Shift planning and timetable | Web ERP | shift, schedule_notice | SCH |
-| 3.5 | Attendance and pending overtime | Web ERP, database | check_in, check_in_correction, pending_overtime | ATT |
-| 3.6 | Violation review and appeal | Web ERP, database | violation | PPE |
-| 3.7 | Safety score and bonus level | Web ERP, database | violation, safety_policy, monthly_score | PPE, RPT |
-| 3.8 | Tickets | Web ERP | ticket, ticket_category, ticket_comment, ticket_participant | TKT |
-| 3.9 | Notifications and the Zalo bot | Web ERP, database | notification, notification_delivery | NTF |
-| 3.10 | Scheduled jobs and month closing | Web ERP | job_run, month_lock, monthly_score | PLT |
-| 3.11 | Home page and monthly report | Web ERP | all of the above, report_export | RPT |
-| 3.12 | Photo storage | Web ERP | (files) | STO |
+| 3.1 | Sign-in and session | Web App | app_user, role, permission | IAM |
+| 3.2 | Accounts, face photos and Zalo link | Web App | app_user, face_embedding, zalo_link_code | IAM, STO, NTF |
+| 3.3 | Teams, zones and cameras | Web App | team, zone, camera | SCH |
+| 3.4 | Shift planning and timetable | Web App | shift, schedule_notice | SCH |
+| 3.5 | Attendance and pending overtime | Web App, database | check_in, check_in_correction, pending_overtime | ATT |
+| 3.6 | Violation review and appeal | Web App, database | violation | PPE |
+| 3.7 | Safety score and bonus level | Web App, database | violation, safety_policy, monthly_score | PPE, RPT |
+| 3.8 | Tickets | Web App | ticket, ticket_category, ticket_comment, ticket_participant | TKT |
+| 3.9 | Notifications and the Zalo bot | Web App, database | notification, notification_delivery | NTF |
+| 3.10 | Scheduled jobs and month closing | Web App | job_run, month_lock, monthly_score | PLT |
+| 3.11 | Home page and monthly report | Web App | all of the above, report_export | RPT |
+| 3.12 | Photo storage | Web App | (files) | STO |
 | 3.13 | Detection: gate check-in, PPE monitoring, outbox and sync | Detection app | check_in, violation, face_embedding | DET-* |
 
 *Table 38: Detailed Design*
@@ -1221,7 +1219,7 @@ own (BR-18, BR-19). A check-out completes the shift (V25); the hourly job comple
 ### 3.5 Attendance and Pending Overtime
 
 The detection app records face check-ins and check-outs (Section 3.13). A database trigger attaches each visit
-to the person's shift if it starts at most 60 minutes before (BR-30). The ERP judges each visit against
+to the person's shift if it starts at most 60 minutes before (BR-30). The web app judges each visit against
 its shift: late after 5 minutes, early leave, paid hours by the shift frame, visits under 10 minutes
 ignored (BR-31 to BR-33). A visit with no check-out 20 minutes after the shift is flagged Incomplete and
 closed 4 hours after, with no guessed time (BR-35). An HSE Officer, or the Admin, records or corrects a
@@ -1245,7 +1243,7 @@ overtime shift (BR-34, BR-37).
 | `AttendanceRules` | Service | `assess(visit)`: late, early, missing check-out, too short |
 | `AttendanceCalculator`, `ShiftAttendance` | Service | Paid hours, absences, half day for an unexplained missing check-out (company setting, BR-36), valid and pending overtime |
 | `CheckOutHours` | Component | `fill`: adds the paid hours to CHECK_OUT notices before Zalo sends them |
-| `PendingOvertimeService` | Service | `createFromVisits`, `expire`, `cancel`, `leaderNote`, `listOpen` |
+| `PendingOvertimeService` | Service | `createFromVisits`, `expire`, `cancel`, `listOpen` |
 | `CheckIn`, `CheckInCorrection`, `PendingOvertime` | Entity | See Section 2.2.3 |
 
 *Table 43: Class specifications of Attendance and Pending Overtime*
@@ -1401,9 +1399,9 @@ Anyone can open a ticket in one of six categories: PPE appeal, attendance error,
 day off request, leave early request and other (BR-60). A day off covers every regular shift of the
 person from one day to another (BR-68); a leave early request has no clock times and counts from the
 real check-out to the shift end (BR-77). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
-ticket they opened. The team leader of the author can read and comment. For a PPE appeal or an attendance
-error, the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
-officer on duty at that time (the detection time, or the time at the gate) is listed first and already
+ticket they opened. The team leader of the author can read and comment. For a PPE appeal (and only
+then), the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
+officer on duty at that time (the detection time) is listed first and already
 chosen. The author can cancel an open ticket.
 The Admin decides: APPROVED or REJECTED, or UPHELD or OVERTURNED for an appeal. Approving an attendance
 error or a missing check-out corrects the visit, and the correction names the ticket.
@@ -1445,10 +1443,10 @@ error or a missing check-out corrects the visit, and the correction names the ti
 
 ### 3.9 Notifications and the Zalo Bot
 
-Every notice is saved first and shown in the web ERP (the bell and the Notifications page), then a
+Every notice is saved first and shown in the web app (the bell and the Notifications page), then a
 delivery row says whether Zalo must send it (BR-15, BR-16). Notices store a kind and parameters, so each
 reader sees them in their own language; the Zalo copy is Vietnamese. Violation alerts and gate check-in
-and check-out notices are made by database triggers; the rest by the ERP.
+and check-out notices are made by database triggers; the rest by the web app.
 
 1. A notice is inserted (by a service through `NotificationService.notify`, or by a trigger).
 2. A trigger adds its delivery row: PENDING if the person linked Zalo, otherwise SKIPPED.
@@ -1555,7 +1553,7 @@ on-site list; the Admin's open tickets and failed face photos; team rosters for 
 worked out in Java (`Charts`) and drawn in HTML and CSS.
 
 The monthly report is exported by a team leader for their own team or by the Admin for the site
-(BR-71). Before the month is locked it says "Provisional". Each export is logged. The sheets are in
+(BR-71). A month can be exported only once it is locked, from the 3rd working day of the next month. Each export is logged. The sheets are in
 Section 5.4.
 
 #### 3.11.1 Class Diagram
@@ -1605,7 +1603,7 @@ Storage URL.
 | --- | --- | --- |
 | `PhotoStorage` | Interface | `store(album, photo)` returns the stored name; `load(album, name)`; `delete(album, name)`; `contentType(name)` |
 | `LocalPhotoStorage`, `SupabasePhotoStorage` | Component | The two implementations, chosen by `steelsight.storage.type` |
-| `PhotoAlbum`, `PhotoFormat` | Enum | TICKET, FACE and EVIDENCE, each with its bucket (the ERP only reads EVIDENCE); the image type from its bytes |
+| `PhotoAlbum`, `PhotoFormat` | Enum | TICKET, FACE and EVIDENCE, each with its bucket (the web app only reads EVIDENCE); the image type from its bytes |
 
 *Table 50: Class specifications of Photo Storage*
 
@@ -1655,7 +1653,7 @@ app no longer reads (CR-01).
 ## 4. Integration Design
 
 It lists every interface between the parts of the system:
-the routes of the web ERP, how the detection app works with Supabase, photo storage, the Zalo bot and
+the routes of the web app, how the detection app works with Supabase, photo storage, the Zalo bot and
 the cameras. Ports and protocols are in Section 1.1.3.
 
 ![Figure 61: Integration overview](docs/diagrams/png/4-1-integration.png)
@@ -1663,9 +1661,9 @@ the cameras. Ports and protocols are in Section 1.1.3.
 *Figure 61: Integration overview*  
 [Image Detail](docs/diagrams/png/4-1-integration.png) · [PlantUML source](docs/diagrams/src/4-1-integration.puml)
 
-### 4.1 ERP Routes
+### 4.1 Web app Routes
 
-The ERP serves HTML pages and htmx fragments to browsers. Every page route needs a signed-in session,
+The web app serves HTML pages and htmx fragments to browsers. Every page route needs a signed-in session,
 and every POST needs the CSRF token, which htmx sends in a header. Spring Security checks that the user
 is signed in; the service then checks the permission and the scope (own record, own team, or all)
 through `AccessPolicy`. A route a role may not use answers 403 and shows the error page.
@@ -1682,13 +1680,12 @@ through `AccessPolicy`. A route a role may not use answers 403 and shows the err
 | 8 | GET | `/workers`, `/workers/{id}` | Admin, HSE Officer, Team Leader | Read-only employee list and profile |
 | 9 | POST | `/teams`, `/teams/{id}/leader`, `/teams/{id}/delete` | Admin | Teams and their leader |
 | 10 | GET, POST | `/zones`, `/zones/new`, `/zones/{id}`, `/zones/{id}/team`, `/zones/cameras`, `/zones/cameras/{id}/remove` | Admin | Zones (name, team) and cameras |
-| 11 | GET, POST | `/settings` | Admin | Company settings (half day for an unexplained missing check-out) |
 | 12 | GET, POST | `/shifts`, `/shifts/new`, `/shifts/copy`, `/shifts/{id}/edit`, `/shifts/{id}`, `/shifts/{id}/cancel` | Team Leader, Admin | Leader: regular shifts of their own team, before Saturday 18:00; Admin: anyone, and overtime |
 | 13 | GET | `/timetable` | Everyone with shifts | Own shifts |
 | 14 | GET | `/attendance/mine` | Everyone | Own visits and their status |
-| 15 | GET | `/attendance/team` | Team Leader, Admin | The team's visits and pending overtime |
+| 15 | GET | `/attendance/team` | Team Leader, Admin | The team's visits |
 | 16 | GET, POST | `/attendance`, `/attendance/new`, `/attendance/{id}/edit`, `/attendance/{id}` | HSE Officer, Admin | Record or correct a visit, with a reason; the history is kept |
-| 17 | GET, POST | `/overtime`, `/overtime/cancel`, `/overtime/{id}/note` | Admin; leader for the note | Pending overtime |
+| 17 | GET, POST | `/overtime`, `/overtime/cancel` | Admin | Pending overtime |
 | 18 | GET, POST | `/violations`, `/violations/{id}`, `/violations/{id}/photo`, `/violations/{id}/dispute` | The person concerned | Own violations, the evidence photo, and an appeal within the appeal period |
 | 19 | GET, POST | `/violations/review`, `/violations/all`, `/violations/{id}/take`, `/violations/{id}/confirm`, `/violations/{id}/dismiss` | HSE Officer, Admin | The Review Queue and the violation list |
 | 20 | POST | `/violations/{id}/decision` | Admin | Decide an appeal, with the HSE facts |
@@ -1703,7 +1700,7 @@ through `AccessPolicy`. A route a role may not use answers 403 and shows the err
 | 29 | GET | `/actuator/health` | Public | For Render and the uptime monitor |
 | 30 | any | `/api/**` | API key | No endpoint since V26 (the burst alert API was removed, CR-02). The chain still refuses any call without the `X-Api-Key` |
 
-*Table 51: ERP Routes*
+*Table 51: Web app Routes*
 
 ### 4.2 Detection App and Supabase
 
@@ -1717,7 +1714,7 @@ oldest first, so a check-out never arrives before its check-in. The full contrac
 | # | Event | What the detection app writes | What the database does |
 | --- | --- | --- | --- |
 | 1 | Gate check-in (CAM-01) | `INSERT check_in` (user, camera, zone, check-in time, `method = FACE`, face similarity, photo, event_id) | Attaches the visit to the person's shift if it starts at most 60 minutes before (BR-30), closes a visit left open from an earlier day, and sends the CHECK_IN notice |
-| 2 | Gate check-out | `UPDATE check_in SET check_out_at` on the open visit | Sends the CHECK_OUT notice (the ERP adds the paid hours), and marks the shift COMPLETED (V25) |
+| 2 | Gate check-out | `UPDATE check_in SET check_out_at` on the open visit | Sends the CHECK_OUT notice (the web app adds the paid hours), and marks the shift COMPLETED (V25) |
 | 3 | Violation (CAM-02 to CAM-04) | Photo to `evidence-photos`, then `INSERT violation` (camera, type, time, confidence, person box, photo, `suggested_user_id`, `suggestion_similarity`, event_id) | Fills the zone from the camera, starts it PENDING_REVIEW with no person, and alerts the HSE Officers on duty (BR-54) |
 | 4 | Face enrolment | Reads PENDING `face_embedding` rows, downloads the photo, then `UPDATE face_embedding` to READY (vector, model) or FAILED (reason) | READY vectors are used at the gate and for suggestions |
 | 5 | Stale visits | `SELECT close_stale_check_ins(time_zone)` on a timer and before each check-in | Flags Incomplete after 20 minutes and closes a visit 4 hours after its shift (BR-35) |
@@ -1726,18 +1723,18 @@ oldest first, so a check-out never arrives before its check-in. The full contrac
 *Table 52: Detection App and Supabase*
 
 The role can't read passwords, emails, phone numbers or tickets, and can't change a review, an appeal
-or a notice. The ERP connects as the table owner.
+or a notice. The web app connects as the table owner.
 
 ### 4.3 Photo Storage
 
 Photos are kept in three private Supabase Storage buckets and reached over the Storage REST API with the
-server key. Tables store only the path. Browsers never get a Storage URL: each photo goes through an ERP
+server key. Tables store only the path. Browsers never get a Storage URL: each photo goes through a web app
 route that checks the permission first.
 
 | # | Bucket | Referenced by | Written by | Read through |
 | --- | --- | --- | --- | --- |
-| 1 | `face-photos` | `app_user.face_file_path`, `face_embedding.source_file_path` | ERP (Admin only) | `/team/{id}/face`, and the detection app for enrolment. Deleted with the account |
-| 2 | `ticket-photos` | `ticket.photo_path` | ERP (the ticket's author) | `/tickets/{id}/photo` |
+| 1 | `face-photos` | `app_user.face_file_path`, `face_embedding.source_file_path` | Web app (Admin only) | `/team/{id}/face`, and the detection app for enrolment. Deleted with the account |
+| 2 | `ticket-photos` | `ticket.photo_path` | Web app (the ticket's author) | `/tickets/{id}/photo` |
 | 3 | `evidence-photos` | `violation.snapshot_path`, `check_in.snapshot_path` | Detection app | `/violations/{id}/photo`; the detection app clears old local copies (SRS 3.2.41) |
 
 *Table 53: Photo Storage*
@@ -1746,13 +1743,13 @@ A photo is JPEG or PNG, decided from its bytes, at most 5 MB, and gets a random 
 
 ### 4.4 Zalo Bot
 
-The ERP talks to the Zalo Bot Platform at `https://bot-api.zaloplatforms.com/bot<token>`.
+The web app talks to the Zalo Bot Platform at `https://bot-api.zaloplatforms.com/bot<token>`.
 
 | # | Direction | Call | Purpose |
 | --- | --- | --- | --- |
-| 1 | ERP → Zalo | `POST /setWebhook` with `url` and `secret_token` | At start-up, registers `<ZALO_WEBHOOK_URL>` with the shared secret |
-| 2 | ERP → Zalo | `POST /sendMessage` with `chat_id` and `text` | Sends each due notice (texts over the limit are cut with a link) and each bot reply, one at a time in order |
-| 3 | Zalo → ERP | `POST /zalo/webhook` with header `X-Bot-Api-Secret-Token` | Each `message.text.received` event in a private chat: a 6-digit link code, `/stop`, `/help`, `/lich [tuantoi]` or `/chamcong [thangtruoc]` |
+| 1 | Web app → Zalo | `POST /setWebhook` with `url` and `secret_token` | At start-up, registers `<ZALO_WEBHOOK_URL>` with the shared secret |
+| 2 | Web app → Zalo | `POST /sendMessage` with `chat_id` and `text` | Sends each due notice (texts over the limit are cut with a link) and each bot reply, one at a time in order |
+| 3 | Zalo → web app | `POST /zalo/webhook` with header `X-Bot-Api-Secret-Token` | Each `message.text.received` event in a private chat: a 6-digit link code, `/stop`, `/help`, `/lich [tuantoi]` or `/chamcong [thangtruoc]` |
 
 *Table 54: Zalo Bot*
 
@@ -1766,7 +1763,7 @@ off, and every delivery is SKIPPED.
 The detection app opens each camera over RTSP (port 554, path `/Streaming/Channels/101` for the
 Hikvision cameras) on the site network. Readers keep only the newest frame, so a slow model never builds
 a backlog, and reconnect when a stream drops. Each camera has a code in the desktop settings that must
-equal `camera.camera_code` in the ERP, and its zone is chosen by the zone's code (SRS 3.2.30).
+equal `camera.camera_code` in the web app, and its zone is chosen by the zone's code (SRS 3.2.30).
 
 | Camera | Zone | Role |
 | --- | --- | --- |
@@ -1792,7 +1789,7 @@ How people sign in, what each role may do, how personal data is protected, and w
 | 6 | CSRF and XSS | A CSRF token on every page POST, sent by htmx in a header. Thymeleaf escapes all output |
 | 7 | Zalo webhook | No session and no CSRF; every call must carry the `X-Bot-Api-Secret-Token` chosen at `setWebhook`, or it is refused |
 | 8 | API key | The `/api/**` chain needs the `X-Api-Key` and limits calls per minute (`ApiKeyFilter`, `ApiLimiter`). No endpoint is left there since V26 |
-| 9 | Secrets | Render environment variables, the GitHub (later GitLab) masked variables, and the laptop's `.env`. The Supabase server key is only in the ERP |
+| 9 | Secrets | Render environment variables, the GitHub (later GitLab) masked variables, and the laptop's `.env`. The Supabase server key is only in the web app |
 | 10 | Transport | HTTPS for browsers, Zalo and Storage; TLS for PostgreSQL. The laptop opens no ports, and the desktop app's own server listens only on `127.0.0.1` |
 | 11 | Logs | Request, error and sign-in logs share a request ID. Passwords, keys and tokens are never logged |
 | 12 | Desktop app | Its own local accounts, stored as PBKDF2 hashes with a salt on the laptop, with a lock against guessing (BR-73). The gate screen needs no sign-in |
@@ -1810,7 +1807,7 @@ permissions after V27.
 | --- | --- | --- | --- | --- | --- |
 | Create and change accounts, face photos, roles, teams | - | - | - | Yes | USER_MANAGE |
 | View employees | - | Yes | Yes | Yes | USER_READ_ALL |
-| Zones, cameras, company settings | - | - | - | Yes | USER_MANAGE |
+| Zones and cameras | - | - | - | Yes | USER_MANAGE |
 | View own shifts and timetable | Yes | Yes | Yes | Yes | SHIFT_READ_OWN |
 | View and plan the team's regular shifts | - | Own team | - | Yes | SHIFT_READ_TEAM, SHIFT_UPDATE_TEAM |
 | Plan anyone, overtime shifts, pending overtime | - | - | - | Yes | SHIFT_READ_ALL, SHIFT_UPDATE_ALL |
@@ -1832,7 +1829,7 @@ Team leaders were given VIOLATION_READ_OWN in V27 (25/11/2026), as the SRS (3.1.
 site and have a safety score, so they see their own violations and can appeal them. The permission is
 own-only; reviewing and seeing everyone's violations still needs VIOLATION_REVIEW and VIOLATION_READ_ALL.
 
-The ERP connects to the database as the table owner. The detection app's role, `steelsight_detection`,
+The web app connects to the database as the table owner. The detection app's role, `steelsight_detection`,
 is limited by column grants and row level security; its rights are listed in
 Section 4.2.
 
@@ -1845,9 +1842,9 @@ Section 4.2.
 
 - **Face data is biometric.** Only the Admin sets face photos, and only after the person's signed consent
   is confirmed (`face_consent_at`, BR-10, BR-11). The photos are in their own private bucket. When an
-  account is soft-deleted, a trigger erases its face embeddings, and the ERP deletes its photos and
+  account is soft-deleted, a trigger erases its face embeddings, and the web app deletes its photos and
   unlinks Zalo (BR-07).
-- **Photos are never public.** Face, ticket and evidence photos are fetched by the ERP after a
+- **Photos are never public.** Face, ticket and evidence photos are fetched by the web app after a
   permission check and streamed to the browser; the browser never gets a Storage URL.
 - **The detection role sees only what it needs:** employee code, full name and face vectors, never
   passwords, emails, phone numbers or tickets.
@@ -1866,7 +1863,7 @@ Section 4.2.
 The monthly report gives accounting the figures for pay and bonuses; Steelsight doesn't calculate pay. A
 team leader exports their own team and the Admin exports any team or the whole site (BR-71). The file is
 written by streaming with fastexcel, in the downloader's language, in Vietnam time, with hours to 2
-decimals. A file made before the month is locked says "Provisional" above the header. Every export is
+decimals. A month can be exported only once it is locked, from the 3rd working day of the next month; before that the export is refused with the date it opens. Every export is
 logged in `report_export`. Tests read the file back with fastexcel-reader.
 
 | # | Sheet | Columns |

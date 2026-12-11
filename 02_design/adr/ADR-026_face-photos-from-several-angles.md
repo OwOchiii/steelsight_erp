@@ -20,7 +20,7 @@ ArcFace scores a turned face much lower against a photo taken straight on. On th
 |--------|-------|------|------|
 | A | Extra vector columns on the one row (`embedding_left`, `embedding_right`, …) | One row per worker stays | Every angle needs its own status, model, error and photo path, so the columns multiply; detection's single-row queue update no longer fits |
 | B | Average the angle vectors into the one existing vector | No schema change | Averaging blurs the angles; a turned face matches less well than against its own angle |
-| C | One row per worker and angle: a `pose` column (`FRONT`, `LEFT`, `RIGHT`) and a unique key on `(user_id, pose)` | Each angle is its own queue item with its own status and error, as ADR-011 already works; detection keeps the best match | The ERP picks a worker's status from one row (FRONT); a soft delete must also remove LEFT/RIGHT photo files |
+| C | One row per worker and angle: a `pose` column (`FRONT`, `LEFT`, `RIGHT`) and a unique key on `(user_id, pose)` | Each angle is its own queue item with its own status and error, as ADR-011 already works; detection keeps the best match | The web app picks a worker's status from one row (FRONT); a soft delete must also remove LEFT/RIGHT photo files |
 
 ## Decision — Quyết định
 *We chose option C.* V14 adds `pose text NOT NULL DEFAULT 'FRONT' CHECK (pose IN ('FRONT','LEFT','RIGHT'))`, drops `face_embedding_user_id_key` and adds `UNIQUE (user_id, pose)`. Existing rows become FRONT. `app_user.face_file_path` stays the FRONT photo; LEFT and RIGHT photos are kept only in `source_file_path`.
@@ -39,7 +39,7 @@ It keeps ADR-011's queue model unchanged, with one row per photo, and the detect
 - An angle that fails enrolment shows its own reason without affecting the others.
 
 **Negative (trade-offs accepted):**
-- The ERP shows "enrolled" from the FRONT row only, even when an extra angle failed.
+- The web app shows "enrolled" from the FRONT row only, even when an extra angle failed.
 - Up to three biometric photos per worker instead of one.
 
 **Risks:**

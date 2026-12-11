@@ -29,7 +29,7 @@ node "Browser\n(phone or desktop)" as browser
 node "Zalo app\n(phone)" as zaloapp
 cloud "Render (free web service)" as render {
   node "Render HTTPS proxy\n(TLS, onrender.com)" as proxy
-  node "Docker: web ERP\nJava 17 JRE, non-root" as erpc {
+  node "Docker: web app\nJava 17 JRE, non-root" as erpc {
     rectangle "Spring Boot 4\nSpring MVC + Security\nThymeleaf + htmx\nTailwind CSS" as web
     rectangle "Services and\nscheduled jobs\n(JobScheduler)" as services
     rectangle "Spring Data JPA\nFlyway V1-V27" as data

@@ -61,8 +61,8 @@
                     </select>
                     <div class="actions"><button type="submit" class="btn secondary" th:text="#{tickets.assign}">Assign</button></div>
                 </form>
-                <!-- SRS (5): the HSE Officer of that shift gives the facts of a PPE appeal or an attendance error -->
-                <th:block th:if="${ticket.appeal or (ticket.category.code != null and ticket.category.code.name() == 'ATTENDANCE_ERROR')}">
+                <!-- SRS 1.2.8: the HSE Officer of that shift gives the facts of a PPE appeal; an attendance error asks nobody (1.2.9) -->
+                <th:block th:if="${ticket.appeal}">
                 <form class="divider" method="post" th:action="@{/tickets/{id}/ask(id=${ticket.id})}">
                     <label class="mt-0!" for="officerId" th:text="#{tickets.askHse}">Ask an HSE Officer</label>
                     <select id="officerId" name="officerId" required>
@@ -78,7 +78,6 @@
                 <form class="divider" method="post" th:action="@{/tickets/{id}/facts(id=${ticket.id})}">
                     <label class="mt-0!" for="hseFacts" th:text="#{tickets.hseFacts}">What the HSE Officer of that shift said</label>
                     <textarea id="hseFacts" name="hseFacts" rows="3" minlength="10" maxlength="1000" required th:text="${ticket.hseFacts}"></textarea>
-                    <p class="hint" th:unless="${ticket.appeal}" th:text="#{tickets.hseFactsOptional}">Optional for an attendance error.</p>
                     <div class="actions"><button type="submit" class="btn secondary" th:text="#{common.save}">Save</button></div>
                 </form>
                 </th:block>

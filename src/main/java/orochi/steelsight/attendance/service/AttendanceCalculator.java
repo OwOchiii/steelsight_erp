@@ -57,7 +57,9 @@ public class AttendanceCalculator {
         Map<Long, List<ShiftAttendance.Visit>> visits = new HashMap<>();
         jdbc.query("""
                 SELECT s.id AS shift_id, c.id, c.check_in_at, c.check_out_at, c.auto_closed, c.incomplete, c.incomplete_at,
-                       (c.method = 'MANUAL' OR EXISTS (SELECT 1 FROM check_in_correction k WHERE k.check_in_id = c.id)) AS edited
+                       (c.method = 'MANUAL' OR EXISTS (SELECT 1 FROM check_in_correction k WHERE k.check_in_id = c.id)) AS edited,
+                       EXISTS (SELECT 1 FROM ticket t WHERE t.check_in_id = c.id AND t.status = 'RESOLVED'
+                               AND t.outcome = 'REJECTED' AND t.deleted_at IS NULL) AS explanation_rejected
                 FROM shift s JOIN check_in c ON c.user_id = s.user_id
                 WHERE s.id = ANY (?)
                   AND (c.shift_id = s.id
@@ -66,7 +68,7 @@ public class AttendanceCalculator {
                 ORDER BY c.check_in_at""", row -> {
             visits.computeIfAbsent(row.getLong(1), k -> new ArrayList<>()).add(new ShiftAttendance.Visit(row.getLong(2),
                     time(row.getTimestamp(3)), time(row.getTimestamp(4)), row.getBoolean(5), row.getBoolean(6),
-                    time(row.getTimestamp(7)), row.getBoolean(8)));
+                    time(row.getTimestamp(7)), row.getBoolean(8), row.getBoolean(9)));
         }, (Object) shiftIds);
 
         // Approved time off: older leave tickets with clock times and leave early requests by their shift,
@@ -112,10 +114,7 @@ public class AttendanceCalculator {
                     row.getString(2), time(row.getTimestamp(3)), time(row.getTimestamp(4)), time(row.getTimestamp(5))));
         }, (Object) shiftIds);
 
-        Map<String, Object> setting = jdbc.queryForMap(
-                "SELECT half_day_unexplained, explanation_working_days FROM company_setting");
-        boolean halfDay = (Boolean) setting.get("half_day_unexplained");
-        int explanationDays = ((Number) setting.get("explanation_working_days")).intValue();
+        int explanationDays = jdbc.queryForObject("SELECT explanation_working_days FROM company_setting", Integer.class);
         OffsetDateTime now = OffsetDateTime.now();
 
         List<Row> rows = new ArrayList<>();
@@ -124,7 +123,7 @@ public class AttendanceCalculator {
                     new ShiftAttendance.Shift(line.id(), line.start(), line.end(), "OVERTIME".equals(line.kind())),
                     visits.getOrDefault(line.id(), List.of()), leaves.getOrDefault(line.id(), List.of()),
                     pending.getOrDefault(line.id(), List.of()), now,
-                    flagged -> calendar.deadline(flagged, explanationDays), halfDay);
+                    flagged -> calendar.deadline(flagged, explanationDays));
             rows.add(new Row(line.userId(), line.zone(), line.kind(), line.status(), result));
         }
         rows.sort(Comparator.comparing((Row r) -> r.result().shift().start()));

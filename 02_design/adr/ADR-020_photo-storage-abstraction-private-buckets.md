@@ -20,7 +20,7 @@ Safety concerns carry a photo; face enrolment needs a photo. Render's disk is wi
 |--------|-------|------|------|
 | A | Store bytes in PostgreSQL | One store | Bloats the free database; pooler limits |
 | B | Public bucket URLs | Fast | Anyone with a link sees a face photo |
-| C | `PhotoStorage` interface; `LocalPhotoStorage` (dev/test) and `SupabasePhotoStorage` (prod, server key, private buckets `ticket-photos` and `face-photos`); type from magic bytes; random UUID names; the ERP streams photos after the owning record's permission check | Durable; private; testable locally | Every photo passes through the ERP |
+| C | `PhotoStorage` interface; `LocalPhotoStorage` (dev/test) and `SupabasePhotoStorage` (prod, server key, private buckets `ticket-photos` and `face-photos`); type from magic bytes; random UUID names; the web app streams photos after the owning record's permission check | Durable; private; testable locally | Every photo passes through the web app |
 
 ## Decision — Quyết định
 *We chose option C.* Selected by `steelsight.storage.type` (`local` default, `supabase` in `prod`). `PhotoAlbum` (`TICKET`, `FACE`) picks folder or bucket; one bucket for both refuses to start. Only JPEG, PNG, WebP by first bytes; `max-file-size: 5MB`. `isStoredName()` refuses anything that isn't a generated name, so a bad DB value can't reach another album. Delete is a best-effort cleanup that logs and never throws over the original error. Supabase client: 5 s connect, 30 s read timeouts.
@@ -33,7 +33,7 @@ Photos survive restarts, stay private, and the storage layer stays permission-ag
 - `SupabasePhotoStorageTest` (11), `LocalPhotoStorageTest` (3), `PhotoStorageSelectionTest` (3), `PagesIntegrationTest.aSafetyConcernKeepsItsZoneAndPhotoAndThePhotoStaysPrivate`.
 
 **Negative (trade-offs accepted):**
-- Photos load through the ERP's memory (`ByteArrayResource`); fine at 5 MB.
+- Photos load through the web app's memory (`ByteArrayResource`); fine at 5 MB.
 - The Supabase server key bypasses Storage policies; it must stay server-side.
 
 **Risks:**

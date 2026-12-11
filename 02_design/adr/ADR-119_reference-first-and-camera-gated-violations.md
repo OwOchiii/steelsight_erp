@@ -7,32 +7,32 @@
 **US References:** `US-SYS-001`, `US-ADM-003` ⭐ *CASE 2.0*
 **BR References:** `BR-SYN-009`, `BR-SYN-010`, `BR-SYN-011` ⭐ *CASE 2.0*
 
-> Scope: SteelSight **detection app**. Decided on 2026-11-17, after the app showed no faces from the ERP while 679 violations waited and 764 had failed. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
+> Scope: SteelSight **detection app**. Decided on 2026-11-17, after the app showed no faces from the web app while 679 violations waited and 764 had failed. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
 
 ---
 
 ## Context — Bối cảnh
-Each sync pass sent up to 100 queued events before loading cameras, vests and faces, and a network error while sending aborted the pass, so the gallery never loaded. The queued violations came from cameras with no ERP code: the app fell back to local IDs such as `CAM-537`, which the ERP's empty `camera` table refused permanently.
+Each sync pass sent up to 100 queued events before loading cameras, vests and faces, and a network error while sending aborted the pass, so the gallery never loaded. The queued violations came from cameras with no web app code: the app fell back to local IDs such as `CAM-537`, which the web app's empty `camera` table refused permanently.
 
 ## Options Considered — Các lựa chọn đã xem xét
 
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
 | A | Keep the order; fix only the cameras | No code change | A long or failing queue can still starve the gallery |
-| B | Load reference data first; queue violations only for a camera whose ERP code is set (and known, when the list is loaded); add clear actions | Gallery always loads; no doomed rows; the operator can clean up | Violations from unconfigured cameras stay local |
+| B | Load reference data first; queue violations only for a camera whose web app code is set (and known, when the list is loaded); add clear actions | Gallery always loads; no doomed rows; the operator can clean up | Violations from unconfigured cameras stay local |
 
 ## Decision — Quyết định
-*We chose option B.* `_db_loop` runs `_timers` (reference refresh, stale close, enrolment) before `_drain_db`. `AppState._erp_camera_code` returns the code only when a camera's `code` is set and, if the ERP camera list is loaded, present in it; otherwise the violation is stored locally only, with one dashboard message per camera. `Outbox.clear` and `POST /api/erp/clear` remove rejected events or pending violations; pending attendance is never cleared.
+*We chose option B.* `_db_loop` runs `_timers` (reference refresh, stale close, enrolment) before `_drain_db`. `AppState._erp_camera_code` returns the code only when a camera's `code` is set and, if the web app camera list is loaded, present in it; otherwise the violation is stored locally only, with one dashboard message per camera. `Outbox.clear` and `POST /api/erp/clear` remove rejected events or pending violations; pending attendance is never cleared.
 
 ## Rationale — Lý do
-Identity data matters more than delivery order, and a row the ERP will refuse should never be queued.
+Identity data matters more than delivery order, and a row the web app will refuse should never be queued.
 
 ## Consequences — Hệ quả
 **Positive:**
 - Faces load within seconds of connecting, whatever the queue holds.
 
 **Negative (trade-offs accepted):**
-- Violations from a camera without an ERP code never reach the ERP.
+- Violations from a camera without a web app code never reach the web app.
 
 **Risks:**
 - Offline, the app can't check codes and queues by the typed code.

@@ -386,7 +386,7 @@ node "Browser\n(phone or desktop)" as browser
 node "Zalo app\n(phone)" as zaloapp
 cloud "Render (free web service)" as render {
   node "Render HTTPS proxy\n(TLS, onrender.com)" as proxy
-  node "Docker: web ERP\nJava 17 JRE, non-root" as erpc {
+  node "Docker: web app\nJava 17 JRE, non-root" as erpc {
     rectangle "Spring Boot 4\nSpring MVC + Security\nThymeleaf + htmx\nTailwind CSS" as web
     rectangle "Services and\nscheduled jobs\n(JobScheduler)" as services
     rectangle "Spring Data JPA\nFlyway V1-V27" as data
@@ -435,7 +435,7 @@ ci --> reg : push image
 reg --> render : deploy hook,\npull image
 '''), "1.1")
 
-add("1-2-layers", "Layered software architecture of the web ERP", "architecture", arch("Web ERP: layered architecture", r'''
+add("1-2-layers", "Layered software architecture of the web app", "architecture", arch("Web App: layered architecture", r'''
 skinparam linetype ortho
 rectangle "1. Client layer" as L1 #E3F2FD {
   rectangle "Browser: server-rendered pages\n(Thymeleaf HTML, htmx swaps, Tailwind CSS)" as b
@@ -487,7 +487,7 @@ repo --> db
 ps --> bucket
 '''), "1.1")
 
-add("1-3-erp-packages", "Package diagram of the web ERP", "package", arch("Web ERP: package diagram (orochi.steelsight)", r'''
+add("1-3-erp-packages", "Package diagram of the web app", "package", arch("Web App: package diagram (orochi.steelsight)", r'''
 skinparam linetype ortho
 package web #E3F2FD
 package security #F3E5F5
@@ -796,7 +796,7 @@ else stored
   C --> B : redirect /team/{id}/edit, "The account was created."
 end
 '''), "3.2")
-add("3-2-seq-enrol", "Sequence diagram for Face enrolment", "sequence", seq("Face enrolment (ERP to detection app)", r'''
+add("3-2-seq-enrol", "Sequence diagram for Face enrolment", "sequence", seq("Face enrolment (web app to detection app)", r'''
 actor Admin
 participant TeamController as C
 participant UserService as U
@@ -873,7 +873,7 @@ CodeIssued --> NotLinked : 24 h pass
 CodeIssued --> Linked : right code sent to the bot
 Linked --> NotLinked : /stop, Stop Zalo notices,\nAdmin unlinks, or account deleted
 Linked : notices are sent on Zalo
-NotLinked : notices stay in the ERP\n(delivery SKIPPED)
+NotLinked : notices stay in the web app\n(delivery SKIPPED)
 '''), "3.2")
 
 # 3.3 Teams, zones and cameras
@@ -992,17 +992,17 @@ end note
 
 # 3.5 Attendance and pending overtime
 add("3-5-class", "Class diagram for Attendance and Pending Overtime", "class", classdiagram("Attendance and Pending Overtime", [
-    cls("Controller", "AttendanceController", "web/AttendanceController", ["mine", "team", "list", "newCheckIn", "record", "edit", "correct", "pendingOvertime", "cancelOvertime", "overtimeNote"]),
+    cls("Controller", "AttendanceController", "web/AttendanceController", ["mine", "team", "list", "newCheckIn", "record", "edit", "correct", "pendingOvertime", "cancelOvertime"]),
     cls("Service", "CheckInService", "attendance/service/CheckInService", ["recordManual", "correct#2", "listOwn", "listOnSiteInScope", "listCorrections", "listOwnIncomplete"]),
     cls("Service", "AttendanceRules", "attendance/service/AttendanceRules", ["assess"], extra=["GRACE = 5 min (BR-31)"]),
     cls("Service", "AttendanceCalculator", "attendance/service/AttendanceCalculator", ["rows", "summary"]),
-    cls("Service", "PendingOvertimeService", "attendance/service/PendingOvertimeService", ["createFromVisits", "expire", "cancel", "leaderNote", "listOpen", "prefill"]),
+    cls("Service", "PendingOvertimeService", "attendance/service/PendingOvertimeService", ["createFromVisits", "expire", "cancel", "listOpen", "prefill"]),
     cls("Component", "CheckOutHours", "attendance/service/CheckOutHours", ["fill"]),
     cls("Service", "Notices", "notification/service/Notices", ["visitRecorded", "visitCorrected"]),
     cls("Entity", "CheckIn", "attendance/model/CheckIn", flds="all", ops=["flagIncomplete"]),
     cls("Entity", "CheckInCorrection", "attendance/model/CheckInCorrection", flds="all", ops=["of"]),
     cls("Entity", "PendingOvertime", extra=["-checkIn, user, shift", "-startAt, endAt: OffsetDateTime", "-status: PENDING | VALID | CANCELLED",
-                                            "-expiresAt, decidedAt: OffsetDateTime", "-overtimeShift: Shift", "-leaderNote: String"]),
+                                            "-expiresAt, decidedAt: OffsetDateTime", "-overtimeShift: Shift"]),
 ], [
     "AttendanceController --> CheckInService", "AttendanceController --> PendingOvertimeService", "AttendanceController --> AttendanceCalculator",
     "AttendanceCalculator --> AttendanceRules", "CheckInService --> Notices", "CheckInService ..> CheckInCorrection : writes",
@@ -1447,7 +1447,7 @@ end
 '''), "3.10")
 add("3-10-state-month", "Month lifecycle", "state", state("Month lifecycle", r'''
 [*] --> Open
-Open --> Open : scores live from violations;\nreports marked Provisional
+Open --> Open : scores live from violations;\nno report export yet
 Open --> Locked : 23:59 of the 2nd working day of\nthe next month (undecided appeals\noverturned, then scores frozen)
 Locked : shifts, visits, violations and scores\nof the month no longer change (BR-70)
 Locked --> [*]
@@ -1481,11 +1481,13 @@ C -> R : build(actorId, month, teamId)
 R -> R : REPORT_EXPORT_ALL, or REPORT_EXPORT_TEAM for the own team
 alt month not started
   R --> C : "This month has not started yet."
+else month not locked yet
+  R --> C : "The report of MM/yyyy can be exported from dd/MM/yyyy,\nafter the month is locked."
 else
   R -> A : rows(employees, month) -> paid hours, late, early,\nabsences, overtime, Incomplete, leave
   R -> S : inMonth(each SITE employee) -> score, level, reduction
   R -> DB : violations and visits of the month
-  R --> C : Report (provisional unless the month is locked)
+  R --> C : Report of the locked month
   C -> W : write(report) (fastexcel, streamed, reader's language)
   C -> R : logExport(actorId, report) -> report_export
   C --> U : .xlsx download
@@ -1562,7 +1564,7 @@ loop while running
     S -> DB : INSERT ... ON CONFLICT (event_id) DO NOTHING
     alt stored (or already there)
       S -> O : mark_done(seq)
-    else network down, timeout, ERP asleep (TransientError)
+    else network down, timeout, web app asleep (TransientError)
       S -> O : mark_retry(seq, error, delay)
       note right : order kept: a check-out\nnever passes its check-in
     else refused by the database (PermanentError)
@@ -1576,7 +1578,7 @@ end
 add("4-1-integration", "Integration overview", "architecture", arch("Interfaces between the parts", r'''
 left to right direction
 rectangle "Browser" as b
-rectangle "Web ERP" as e #E8F5E9
+rectangle "Web App" as e #E8F5E9
 database "PostgreSQL" as db
 storage "Supabase Storage" as st
 rectangle "Zalo Bot Platform" as z

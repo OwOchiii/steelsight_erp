@@ -19,7 +19,7 @@ Most settings must change from the dashboard without a restart, and secrets must
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
 | A | Settings object injected everywhere | Explicit | Touches every constructor |
-| B | Module globals read as `config.X` at use; `_OVERRIDABLE` maps `settings.json` keys; ERP secrets from `.env` | Live changes; simple | Global state |
+| B | Module globals read as `config.X` at use; `_OVERRIDABLE` maps `settings.json` keys; web app secrets from `.env` | Live changes; simple | Global state |
 
 ## Decision — Quyết định
 *We chose option B.*

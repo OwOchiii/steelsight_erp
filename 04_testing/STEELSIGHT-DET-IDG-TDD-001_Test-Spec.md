@@ -284,7 +284,7 @@ def test_example(engine, cfg):        # fresh database and restored config per t
 | IDG-TC-033 | `tests/test_vest_ocr.py` — `test_number_needs_n_confident_reads_in_a_row` | 3 confident reads in a row confirm — `BR-IDG-016` | HIGH | 🟢V |
 | IDG-TC-034 | `tests/test_scanner.py` — `test_default_rescan_window_is_15_seconds` | 15 s re-scan window — `BR-IDG-012` | MEDIUM | 🟢V |
 | IDG-TC-035 | `tests/test_vest_fix.py` — `test_wrong_ocr_number_is_replaced_locally_and_sent_to_erp` | Correction relinks and queues `vest_fix` — `BR-IDG-013` | CRITICAL | 🟢V |
-| IDG-TC-036 | `tests/test_vest_fix.py` — `test_vest_the_erp_does_not_have_is_linked_here_and_cleared_in_the_erp` | Unknown vest linked locally, cleared in the ERP, with a warning — `BR-IDG-013` | HIGH | 🟢V |
+| IDG-TC-036 | `tests/test_vest_fix.py` — `test_vest_the_erp_does_not_have_is_linked_here_and_cleared_in_the_erp` | Unknown vest linked locally, cleared in the web app, with a warning — `BR-IDG-013` | HIGH | 🟢V |
 | IDG-TC-037 | `tests/test_vest_fix.py` — `test_empty_number_removes_the_vest` | Empty number unlinks — `BR-IDG-013` | MEDIUM | 🟢V |
 | IDG-TC-038 | `tests/test_vest_fix.py` — `test_offline_still_queues_with_the_typed_number` | Offline correction still queued — `ADR-120` | MEDIUM | 🟢V |
 | IDG-TC-039 | `tests/test_gate_board.py` — `test_rows_numbered_with_names` | Vest column shows the printed number — `BR-IDG-014` | MEDIUM | 🟢V |
@@ -381,7 +381,7 @@ def _crossed(self, *a, **k): raise NotImplementedError   # every crossing TC mus
 
 ### Suspension Criteria
 
-- ERP schema change blocks a mapped write
+- Web app schema change blocks a mapped write
 - A new architecture question needs an ADR
 - The test run is broken by an unrelated change
 

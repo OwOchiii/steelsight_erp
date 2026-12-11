@@ -49,7 +49,7 @@ Latest-frame processing cannot build a backlog, and batching uses the GPU effici
 
 ```
 Theo ADR-103:
-1. The engine loop MUST NOT block on I/O, identity models or the ERP.
+1. The engine loop MUST NOT block on I/O, identity models or the web app.
 2. Capture workers MUST keep only the newest frame; do NOT add frame queues.
 3. A failure in one per-camera step is caught and logged so video keeps streaming.
 ```

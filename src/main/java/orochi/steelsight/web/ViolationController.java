@@ -136,7 +136,7 @@ public class ViolationController extends PageController {
         return "violations/detail";
     }
 
-    /** The evidence photo, only through the ERP after the same check as the page (SRS CM-07). */
+    /** The evidence photo, only through the web app after the same check as the page (SRS CM-07). */
     @GetMapping("/violations/{id}/photo")
     public ResponseEntity<Resource> photo(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
         Violation violation = violations.get(user.getUserId(), id);

@@ -12,7 +12,7 @@
 ---
 
 ## Context — Bối cảnh
-Notifications are written by a database trigger (score levels) and by the ERP (HSE alerts). Readers choose English or Vietnamese, and can switch at any time.
+Notifications are written by a database trigger (score levels) and by the web app (HSE alerts). Readers choose English or Vietnamese, and can switch at any time.
 
 ## Options Considered — Các lựa chọn đã xem xét
 

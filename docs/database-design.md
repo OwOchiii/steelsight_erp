@@ -3,8 +3,8 @@
 ## 1. Overall
 
 The Steelsight database has 27 tables in 7 logical domains, stored in PostgreSQL 17 on Supabase with the
-pgvector and btree_gist extensions. It is the shared record for the web ERP and the detection app. Only
-the ERP changes the schema, with the Flyway migrations V1 to V27 in `src/main/resources/db/migration`.
+pgvector and btree_gist extensions. It is the shared record for the web app and the detection app. Only
+the web app changes the schema, with the Flyway migrations V1 to V27 in `src/main/resources/db/migration`.
 This document describes the schema after V27, which changed only role permissions after V26.
 
 V26 applied the data model of the SRS (3.1.5, CR-01, CR-02, CR-23): the vest tables `ppe_vest` and
@@ -59,7 +59,7 @@ keys.
 | 3 | Attendance | face_embedding, check_in, check_in_correction, pending_overtime | Face enrolment, every site visit, every hand correction of one, and time worked after a shift. |
 | 4 | PPE Violations and Safety Score | violation, safety_policy, monthly_score | The violations the cameras find, their review and appeal, and each site employee's monthly score. |
 | 5 | Tickets | ticket_category, ticket, ticket_comment, ticket_participant | Requests to the Admin: PPE appeals, attendance errors, missing check-outs, leave and others. |
-| 6 | Notifications | notification, notification_delivery, schedule_notice | Every notice saved in the ERP first, its Zalo delivery, and which schedules were sent. |
+| 6 | Notifications | notification, notification_delivery, schedule_notice | Every notice saved in the web app first, its Zalo delivery, and which schedules were sent. |
 | 7 | Month Closing, Settings and Jobs | month_lock, report_export, company_setting, job_run | Locked months, the log of report exports, company options and the run log of scheduled jobs. |
 
 In the field tables, Field Size gives bytes for fixed-size types and precision,scale for numeric, and
@@ -183,7 +183,7 @@ Every person who uses the system.
 #### 2.1.5 zalo_link_code
 
 The one-time code that links a user's Zalo chat (BR-13). The user sends it to the Steelsight bot, and
-Zalo passes it to the ERP's webhook.
+Zalo passes it to the web app's webhook.
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -302,7 +302,7 @@ person that aren't cancelled (BR-22).
 
 ### 2.3 Attendance
 
-Enrolment runs through `face_embedding`: the ERP queues a photo, and the detection app computes the
+Enrolment runs through `face_embedding`: the web app queues a photo, and the detection app computes the
 vector. A `check_in` row is one site visit, written by the detection app when a face is matched at the
 gate, or entered by hand by an HSE Officer. A hand correction keeps what the visit said before in
 `check_in_correction`, because visits feed the monthly report. Time worked after a shift without an
@@ -385,7 +385,6 @@ erDiagram
         timestamptz expires_at
         timestamptz decided_at
         bigint overtime_shift_id FK
-        text leader_note
     }
 ```
 
@@ -477,7 +476,6 @@ the next month, whichever is first (BR-37).
 | 9 | expires_at | timestamptz | 8 bytes |  | No | No | When a PENDING row is cancelled |
 | 10 | decided_at | timestamptz | 8 bytes |  | Yes | No | When it became VALID or CANCELLED; empty exactly while PENDING |
 | 11 | overtime_shift_id | bigint | 8 bytes | FK → shift(id) | Yes | No | The overtime shift that made it valid; set exactly when VALID (BR-38) |
-| 12 | leader_note | text | Variable |  | Yes | No | The team leader's note for the Admin, up to 500 characters |
 
 ### 2.4 PPE Violations and Safety Score
 
@@ -491,7 +489,7 @@ The monthly score of each active SITE employee with the role WORKER or MANAGER i
 for each confirmed violation that wasn't overturned (BR-56, BR-57). The `safety_scores()` function
 works it out from the violation rows, so it returns to 100 on the 1st with no job. A locked month
 reads the frozen rows of `monthly_score` instead (BR-70). The bonus level comes from the thresholds in
-`safety_policy`; the reductions 2%, 4% and 6% are fixed in the ERP (`SafetyLevel`).
+`safety_policy`; the reductions 2%, 4% and 6% are fixed in the web app (`SafetyLevel`).
 
 ```mermaid
 erDiagram
@@ -619,7 +617,7 @@ a later change can't alter it (BR-58, BR-70). An open month is worked out live b
 
 Every ticket goes to the Admin (BR-61): each category's handler role is ADMIN, and an Admin can't
 handle a ticket they opened. The team leader of the person who opened a ticket can read it and comment,
-but not decide it. For a PPE appeal or an attendance error, the Admin can ask the HSE Officer of that
+but not decide it. For a PPE appeal (and only then), the Admin can ask the HSE Officer of that
 shift for the facts, who can then read and comment on that ticket (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
 decides the appeal in the same transaction.
 
@@ -767,11 +765,11 @@ An HSE Officer the Admin asked for the facts of a ticket; they may read it and c
 
 ### 2.6 Notifications
 
-Every notice is saved in the ERP first and shown in the web ERP; then a delivery row says whether Zalo
+Every notice is saved in the web app first and shown in the web app; then a delivery row says whether Zalo
 still has to send it (BR-15, BR-16). A notice stores its kind and parameters, not words, so each page
 shows it in the reader's language and the Zalo copy is written in Vietnamese when it is sent. Some
 notices come from database triggers, because the detection app writes violations and check-ins
-directly and the ERP may be asleep: one VIOLATION_ALERT per violation to the HSE Officers on duty
+directly and the web app may be asleep: one VIOLATION_ALERT per violation to the HSE Officers on duty
 (BR-54), and CHECK_IN and CHECK_OUT after each gate scan.
 
 ```mermaid
@@ -821,7 +819,7 @@ One notice to one person.
 #### 2.6.2 notification_delivery
 
 The Zalo delivery of one notice. A trigger adds it with the notice: PENDING for someone with a linked
-Zalo chat, SKIPPED for everyone else. The ERP retries after 1, 5 and 15 minutes, then gives up (BR-16).
+Zalo chat, SKIPPED for everyone else. The web app retries after 1, 5 and 15 minutes, then gives up (BR-16).
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -863,7 +861,6 @@ erDiagram
     }
     company_setting {
         boolean id PK
-        boolean half_day_unexplained
         integer appeal_working_days
         integer explanation_working_days
         bigint version
@@ -896,25 +893,24 @@ The log of every monthly report export (BR-71).
 | 2 | user_id | bigint | 8 bytes | FK → app_user(id) | No | No | Who exported it |
 | 3 | month | date | 4 bytes |  | No | No | The 1st of the month of the report |
 | 4 | scope | text | Variable |  | No | No | SITE or the name of the team |
-| 5 | provisional | boolean | 1 byte |  | No | No | True when the month wasn't locked yet, so the figures may still change |
+| 5 | provisional | boolean | 1 byte |  | No | No | True for a file exported before its month was locked (before V36); since then a month is exported only once it is locked, so it is always false |
 | 6 | exported_at | timestamptz | 8 bytes |  | No | No | When it was exported |
 
 #### 2.7.3 company_setting
 
-The company options, in a single row.
+The working-day periods for appeals and explanations, in a single row.
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | id | boolean | 1 byte | PK | No | Yes | Always true, so the table holds one row |
-| 2 | half_day_unexplained | boolean | 1 byte |  | No | No | On: an unexplained missing check-out is paid 50% of the shift; off: 0 hours and To review (BR-36). The Admin sets it on Company Settings. Defaults to false |
-| 3 | appeal_working_days | integer | 4 bytes |  | No | No | Working days to appeal a confirmed violation, 1 to 10; defaults to 3 |
-| 4 | explanation_working_days | integer | 4 bytes |  | No | No | Working days to explain a missing check-out, 1 to 10; defaults to 3 |
-| 5 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
+| 2 | appeal_working_days | integer | 4 bytes |  | No | No | Working days to appeal a confirmed violation, 1 to 10; defaults to 3 |
+| 3 | explanation_working_days | integer | 4 bytes |  | No | No | Working days to explain a missing check-out, 1 to 10; defaults to 3 |
+| 4 | version | bigint | 8 bytes |  | No | No | Optimistic lock counter; defaults to 0 |
 
 #### 2.7.4 job_run
 
 One row per run of a scheduled job and the time it was due, so a job never runs twice for the same
-time, and a run missed while the ERP slept is caught up once (SRS 3.2.38, CR-12).
+time, and a run missed while the web app slept is caught up once (SRS 3.2.38, CR-12).
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -926,7 +922,7 @@ time, and a run missed while the ERP slept is caught up once (SRS 3.2.38, CR-12)
 
 ## 3. Functions, Triggers and Row Level Security
 
-Some rules live in the database, because the detection app writes straight to it and the ERP may be
+Some rules live in the database, because the detection app writes straight to it and the web app may be
 asleep on Render's free tier.
 
 | # | Name | Kind | Description |
@@ -935,7 +931,7 @@ asleep on Render's free tier.
 | 2 | `safety_time_slots(from, to)` | Function | Ranks shift time slots by violations per 100 worker-hours for the HSE view |
 | 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app, the hourly job and the 23:00 job |
 | 3a | `visit_end(check_in_id)` | Function | The visit's shift end, or the end of an OVERTIME shift of the same person that starts within 4 hours of it (chained). Only overtime extends a visit: a worker has one regular shift a day (V30) |
-| 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the ERP, such as whether a user may read or update a ticket |
+| 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the web app, such as whether a user may read or update a ticket |
 | 5 | `zone_next_code(kind)` | Function | The first free zone code of a kind (V26) |
 | 6 | `shift_label(shift)` | Function | A shift written as "T3 24/11 08:00–17:00" for check-in and check-out notices |
 | 7 | updated_at triggers | Trigger | Set `updated_at` on every change; on `check_in` a trigger also raises `version` for changes made with plain SQL |
@@ -950,7 +946,7 @@ asleep on Render's free tier.
 | 16 | `trg_user_erase_embedding` | Trigger | Erases a person's face embeddings when the account is soft-deleted (BR-07) |
 | 17 | Exclusion constraint on `shift` | Constraint | btree_gist: no two overlapping shifts of one person that aren't cancelled (BR-22) |
 | 18 | Partial unique indexes | Constraint | One open visit per person; one leader per team; one live appeal per violation; one open ticket per shift and category; one Zalo chat per account |
-| 19 | Row level security | Policy | On for every table, set after each migration by `afterMigrate__enable_rls.sql`. Policies exist only for the `steelsight_detection` role. The ERP connects as the table owner. With no policies for anon and authenticated, Supabase's public Data API returns nothing |
+| 19 | Row level security | Policy | On for every table, set after each migration by `afterMigrate__enable_rls.sql`. Policies exist only for the `steelsight_detection` role. The web app connects as the table owner. With no policies for anon and authenticated, Supabase's public Data API returns nothing |
 
 The `steelsight_detection` role can read the cameras, zones (code, name, kind), shifts, face embeddings
 and the employee code and full name of each user. It can insert violations (camera, type, time,
@@ -965,13 +961,13 @@ points, which the SRS should take over, because the code and its tests already r
 
 | Table | SRS 3.1.5 | Schema | Why |
 | --- | --- | --- | --- |
-| safety_policy | warning_at, danger_at, repeat_limit, level3_at, level1_cut_pct, level2_cut_pct, level3_cut_pct | level1_at, level2_at, level3_at; the reductions 2/4/6% are fixed in the ERP | The old warning and danger levels were replaced by the bonus levels (V21) |
+| safety_policy | warning_at, danger_at, repeat_limit, level3_at, level1_cut_pct, level2_cut_pct, level3_cut_pct | level1_at, level2_at, level3_at; the reductions 2/4/6% are fixed in the web app | The old warning and danger levels were replaced by the bonus levels (V21) |
 | notification | keeps score and period | params and link only | Every notice keeps its values in params (V21) |
 | notification_delivery | own id; next_try_at | notification_id is the key, one delivery per notice; next_attempt_at | One channel (Zalo), so one row per notice |
 | zalo_link_code | own id; used_at | user_id is the key; no used_at | One code per user; a new code replaces the old, and a used code is deleted |
 | monthly_score | own id; bonus_level; locked | (user_id, month) is the key; level; frozen_at | A row exists only for a locked month |
 | company_setting | key and value | one row with named columns | The settings are typed and checked |
-| pending_overtime | hours; check_in_id one to many | no hours (worked out from start_at and end_at); check_in_id unique; also user_id, overtime_shift_id, leader_note, decided_at | One pending period per visit, and the shift that made it valid |
+| pending_overtime | hours; check_in_id one to many | no hours (worked out from start_at and end_at); check_in_id unique; also user_id, overtime_shift_id, decided_at | One pending period per visit, and the shift that made it valid |
 | violation | suggested_similarity | suggestion_similarity; also taken_by, taken_at, appeal_decided_by, appeal_decided_at | Taking a violation for review, and an appeal decision kept apart from the review |
 | ticket | leave_start, leave_end | leave_from, leave_to; also cancelled_at | A ticket can be cancelled (status CANCELLED) |
 | ticket_category | category_name, handler_role_id | also code and active | The five categories of BR-60 are found by code; old ones stay for their tickets |

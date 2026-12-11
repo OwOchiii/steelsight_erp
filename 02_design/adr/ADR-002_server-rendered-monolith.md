@@ -12,7 +12,7 @@
 ---
 
 ## Context — Bối cảnh
-The ERP is built by one developer in days, for one construction site, with a demo deadline. It must work on phones at the site, in Vietnamese and English, in light and dark themes, and look like an ERP (Odoo was the reference). The only machine-to-machine caller is the detection service. Hosting is Render's free tier (512 MB, sleeps when idle).
+The web app is built by one developer in days, for one construction site, with a demo deadline. It must work on phones at the site, in Vietnamese and English, in light and dark themes, and look like a web app (Odoo was the reference). The only machine-to-machine caller is the detection service. Hosting is Render's free tier (512 MB, sleeps when idle).
 
 ## Options Considered — Các lựa chọn đã xem xét
 

@@ -26,7 +26,6 @@
                     <th scope="col" th:text="#{overtime.to}">To</th>
                     <th scope="col" th:text="#{shifts.hours}">Hours</th>
                     <th scope="col" th:text="#{overtime.endsIn}">Ends</th>
-                    <th scope="col" th:text="#{overtime.note}">Leader's note</th>
                     <th scope="col"><span class="sr-only" th:text="#{common.actions}">Actions</span></th>
                 </tr>
                 </thead>
@@ -39,7 +38,6 @@
                     <td th:text="${@display.time(row.end)}">19:00</td>
                     <td th:text="${row.hours}">1.17</td>
                     <td th:classappend="${row.endsSoon()} ? 'overdue-text'" th:text="${@display.dateTime(row.expiresAt)}">Ends</td>
-                    <td th:text="${row.leaderNote}">Note</td>
                     <td class="row-action"><a th:href="@{/shifts/new(pendingOvertimeId=${row.id})}" th:text="#{overtime.addShift}">Add overtime shift</a></td>
                 </tr>
                 </tbody>

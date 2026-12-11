@@ -8,20 +8,20 @@ This is section 1 of the design (Report 4). It describes the system as built, af
 
 Steelsight has two applications that share one PostgreSQL database on Supabase:
 
-- **The web ERP** runs in a Docker container on Render. Every enterprise role (Worker, Team Leader,
+- **The web app** runs in a Docker container on Render. Every enterprise role (Worker, Team Leader,
   HSE Officer, Admin) uses it in a browser. Pages are rendered on the server with Thymeleaf and htmx, so
   there is no separate frontend app. It owns the schema (Flyway), holds every business rule that isn't
-  in the database, runs the scheduled jobs and sends every notice, in the web ERP first and then on Zalo.
+  in the database, runs the scheduled jobs and sends every notice, in the web app first and then on Zalo.
 - **The detection app** is a Windows desktop app on the site laptop, which has the NVIDIA GPU. It reads
   the cameras over RTSP, runs YOLO26 for hard hats and vests and InsightFace for faces, and writes
   check-ins, check-outs and violations straight to the database as the limited role
   `steelsight_detection`. It keeps every event in a local SQLite outbox while the internet is down. Its
   window is a pywebview window over a FastAPI server that listens only on `127.0.0.1`. It doesn't call
-  the ERP; the ERP reacts through database triggers.
+  the web app; the web app reacts through database triggers.
 - **Supabase** holds the database (PostgreSQL 17 with pgvector and btree_gist) and three private Storage
   buckets: `face-photos`, `ticket-photos` and `evidence-photos`. The public Data API returns nothing,
   because row level security is on for every table.
-- **Zalo** carries the notices: the ERP calls the Zalo Bot API, and Zalo calls the ERP's webhook with
+- **Zalo** carries the notices: the web app calls the Zalo Bot API, and Zalo calls the web app's webhook with
   the messages people send to the bot.
 
 The laptop only connects outwards and has no open ports.
@@ -33,7 +33,7 @@ flowchart LR
         Z[Zalo app]
     end
     subgraph Render["Render (free web service)"]
-        ERP["Web ERP<br/>Spring Boot 4, Thymeleaf, htmx<br/>Flyway, scheduled jobs"]
+        web app["Web App<br/>Spring Boot 4, Thymeleaf, htmx<br/>Flyway, scheduled jobs"]
     end
     subgraph Supabase
         DB[("PostgreSQL 17<br/>pgvector, btree_gist<br/>RLS on every table")]
@@ -46,11 +46,11 @@ flowchart LR
     end
     ZB[Zalo Bot Platform]
 
-    B -- HTTPS --> ERP
-    ERP -- JDBC/TLS, table owner --> DB
-    ERP -- HTTPS, server key --> ST
-    ERP -- sendMessage, setWebhook --> ZB
-    ZB -- webhook --> ERP
+    B -- HTTPS --> web app
+    web app -- JDBC/TLS, table owner --> DB
+    web app -- HTTPS, server key --> ST
+    web app -- sendMessage, setWebhook --> ZB
+    ZB -- webhook --> web app
     ZB --> Z
     CAM -- RTSP --> DET
     DET -- psycopg/TLS, steelsight_detection --> DB
@@ -58,7 +58,7 @@ flowchart LR
     DET --> SPK
 ```
 
-Rules that must hold even while the ERP sleeps on Render's free tier live in the database: attaching a
+Rules that must hold even while the web app sleeps on Render's free tier live in the database: attaching a
 visit to its shift, turning a named person into a suggestion, alerting the HSE Officers on duty about a
 new violation, the check-in and check-out notices, and a check-out completing its shift. They are
 listed in [database-design.md](database-design.md), section 3.
@@ -78,9 +78,9 @@ differs from the SRS, which has one camera per zone (team decision).
 
 ## 2. Package Diagram
 
-### 2.1 Web ERP
+### 2.1 Web App
 
-The ERP is one Spring Boot application, `orochi.steelsight`, split by feature. Each feature package has
+The web app is one Spring Boot application, `orochi.steelsight`, split by feature. Each feature package has
 its own `model` (JPA entities), `repository` (Spring Data) and `service` (business rules and
 transactions). The `web` package holds the page controllers and form objects, with no business rule.
 Arrows are dependencies, taken from the imports in the code. Every feature package also uses the base
@@ -152,24 +152,24 @@ repository's `03_implement/STEELSIGHT-DET-*-IMP-001_TDS.md`.
 | 05 | `gate` | The gate scanner (check-in and check-out decision) and the gate screen |
 | 06 | `safety` | The PPE rules and timers (BR-40 to BR-45), the alarm and the Vietnamese voice (edge-tts, pyttsx3) |
 | 07 | `records` | Local violation history, evidence photos, reports, disk clean-up |
-| 08 | `erp` | `outbox.py` (local outbox), `sync.py` (writes to Supabase as `steelsight_detection`, uploads photos, enrols faces, calls `close_stale_check_ins()`), `mapping.py` (local events to ERP rows) |
+| 08 | `erp` | `outbox.py` (local outbox), `sync.py` (writes to Supabase as `steelsight_detection`, uploads photos, enrols faces, calls `close_stale_check_ins()`), `mapping.py` (local events to web app rows) |
 | 09 | `web` | The FastAPI routes and pages of the desktop window: live view, gate log, violation history, cameras, settings, local sign-in |
 
 ## 3. Deployment
 
 | # | Node | Description |
 | --- | --- | --- |
-| 1 | Render free web service | One container of the ERP image (Java 17 JRE, non-root, sized for 512 MB) behind Render's HTTPS proxy, on `$PORT`. Render checks `/actuator/health` before switching to a new release. Flyway migrates the schema at start-up. The service sleeps after 15 minutes idle; an uptime monitor keeps it awake |
+| 1 | Render free web service | One container of the web app image (Java 17 JRE, non-root, sized for 512 MB) behind Render's HTTPS proxy, on `$PORT`. Render checks `/actuator/health` before switching to a new release. Flyway migrates the schema at start-up. The service sleeps after 15 minutes idle; an uptime monitor keeps it awake |
 | 2 | Supabase | PostgreSQL 17 with pgvector and btree_gist, reached through the session pooler over TLS; private Storage buckets |
 | 3 | Site laptop | Windows with an NVIDIA GPU. The detection app is installed with `setup.bat` and started with `run.bat`, or packaged as `SteelSightAI.exe` |
 | 4 | Cameras | Hikvision IP cameras on the site network, RTSP on port 554: CAM-01 attendance, CAM-02 gate PPE, CAM-03 and CAM-04 work areas |
-| 5 | Zalo Bot Platform | The Steelsight bot. The ERP registers its webhook at start-up |
+| 5 | Zalo Bot Platform | The Steelsight bot. The web app registers its webhook at start-up |
 | 6 | GitHub (for now) | GitHub Actions runs `mvn verify` on every push and pull request; from `master` it builds the image into `ghcr.io/owochiii/steelsight_erp` and calls Render's deploy hook |
 | 7 | GitLab (planned main repository) | The same pipeline with Semgrep and Trivy scans, the GitLab Container Registry and deploys from `main` |
-| 8 | Cloudflare Tunnel (demo backup) | Exposes an ERP running on the laptop if Render is too slow on demo day |
+| 8 | Cloudflare Tunnel (demo backup) | Exposes a web app running on the laptop if Render is too slow on demo day |
 
-Release order: deploy the ERP before a detection app that depends on a new migration, because only the
-ERP changes the schema.
+Release order: deploy the web app before a detection app that depends on a new migration, because only the
+Web app changes the schema.
 
 ## 4. Technology Stack and Ports
 

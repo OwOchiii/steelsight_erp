@@ -186,7 +186,7 @@ SELECT * FROM (VALUES
     (1, 'HSE01', 'G', -60, 360, 'On duty: violations alert HSE01. Review them in PPE review.'),
     (2, 'MGR01', 'A', -60, 300, 'On site: Team attendance shows Team A live.'),
     (3, 'WRK01', 'A',  10,  70, 'Normal day: scan in before the start, scan out after the end. Result: On time.'),
-    (4, 'WRK02', 'A', -30,  60, 'Late: scan in now. The ERP records Late with the minutes (BR-31).'),
+    (4, 'WRK02', 'A', -30,  60, 'Late: scan in now. The web app records Late with the minutes (BR-31).'),
     (5, 'WRK03', 'A',   0, 240, 'Leave early: scan in, press Leave early on My attendance, then scan out. The scanner lets you out early; the Admin approves or rejects.'),
     (6, 'WRK04', 'B',   0, 240, 'Leaving early without asking: scan in, scan out early. The scanner refuses. Send Leave early and have the Admin reject it: counts as Left early, not approved.'),
     (7, 'WRK05', 'B',   0,  30, 'Overtime: scan in, scan out more than 20 min after the end. Pending overtime appears after the 23:00 job; the Admin adds an overtime shift.'),

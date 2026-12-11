@@ -57,7 +57,7 @@
 16. [Bảng tổng hợp phân quyền (Authorization Matrix)](#16-bảng-tổng-hợp-phân-quyền-authorization-matrix)
 17. [AI Prompt Constraints (CASE 2.0)](#17-ai-prompt-constraints-case-20) ⭐⭐ *CASE 2.0 Core*
 
-> **Adaptations to this stack:** §5.2 Flyway SQL, §8 Java, §9 session + CSRF form endpoints. Violations are **inserted only by the detection service** (YOLO26 + EasyOCR) as `steelsight_detection`; the ERP reviews them.
+> **Adaptations to this stack:** §5.2 Flyway SQL, §8 Java, §9 session + CSRF form endpoints. Violations are **inserted only by the detection service** (YOLO26 + EasyOCR) as `steelsight_detection`; the web app reviews them.
 
 ---
 
@@ -118,7 +118,7 @@
 |----------|-------------|------------|---------------------|------------------|
 | Latency | `GET /workers` (computes every worker's score) | *proposed* `< 800 ms` p95 for ≤ 500 workers | Request log ms | — |
 | Latency | Dashboard safety block (14-day trend) | *proposed* `< 800 ms` | Request log ms | — |
-| Ingest | Violation recorded while ERP sleeps | Always (direct DB insert) | ADR-004 | — |
+| Ingest | Violation recorded while web app sleeps | Always (direct DB insert) | ADR-004 | — |
 
 ### 4.2. Data Integrity & Retention
 
@@ -479,7 +479,7 @@ public interface ViolationRepository extends BaseRepository<Violation, Long> {
   List<Violation> findDetectedSince(OffsetDateTime from);    // JOIN FETCH camera, zone
   long countByDisputeStatus(DisputeStatus s);
   long countByUserIsNull();
-  // The ERP never inserts violations; detection does.
+  // The web app never inserts violations; detection does.
 }
 public interface PpeLinkingRepository extends BaseRepository<PpeLinking, Long> { /* findBy…UnlinkedAtIsNull */ }
 public interface PpeVestRepository extends BaseRepository<PpeVest, Long> { Optional<PpeVest> findByVestCode(String c); }
@@ -775,7 +775,7 @@ curl -s -b $WORKER_JAR -o /dev/null -w '%{http_code}\n' $BASE/violations/review
 | C1 | Score only via `safety_scores()`; rules only in `safety_policy` | `ADR-014`, `BR-PPE-005/006` | `2026-11-06` |
 | C2 | Decide only via `ViolationService.decide`, which resolves the ticket in the same transaction | `ADR-015`, `BR-PPE-004` | `2026-11-06` |
 | C3 | Dispute only via `TicketService.openDispute` | `ADR-015`, `BR-PPE-003` | `2026-11-06` |
-| C4 | The ERP never inserts violations; the vest-link trigger owns `user_id` consistency | `ADR-004`, `BR-PPE-001` | `2026-11-06` |
+| C4 | The web app never inserts violations; the vest-link trigger owns `user_id` consistency | `ADR-004`, `BR-PPE-001` | `2026-11-06` |
 | C5 | Reads go through `ViolationService.get/list*` with VIOLATION_READ_OWN/ALL checks | `ADR-001`, `BR-PPE-007` | `2026-11-06` |
 
 ### 17.2 Constraint Injection Block (Copy-Paste vào AI Prompt)
@@ -789,7 +789,7 @@ Theo TDS STEELSIGHT-PPE-IMP-001 và các ADR liên quan (ADR-003, 004, 005, 014,
 2. Change dispute_status only through TicketService.openDispute (NONE → DISPUTED, own violation, once) and
    ViolationService.decide (DISPUTED → UPHELD|OVERTURNED, VIOLATION_REVIEW, never own, resolves the ticket in
    the same @Transactional method).
-3. Do not insert violations from the ERP. HSE may only set user_id on an unidentified violation, once
+3. Do not insert violations from the web app. HSE may only set user_id on an unidentified violation, once
    (ViolationService.assignWorker).
 4. Every read calls access.require(...VIOLATION_READ_OWN|VIOLATION_READ_ALL|USER_READ_ALL) and own-only reads
    check violation.belongsTo(actorId).

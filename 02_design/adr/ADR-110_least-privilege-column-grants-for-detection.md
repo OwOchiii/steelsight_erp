@@ -7,22 +7,22 @@
 **US References:** `US-SYS-001`, `US-SYS-002` ⭐ *CASE 2.0*
 **BR References:** `BR-SYN-006`, `BR-SYN-007` ⭐ *CASE 2.0*
 
-> Scope: SteelSight **detection app**. Recorded retrospectively from the code Consumer side of ERP ADR-004; the ERP's Flyway migrations own the schema. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
+> Scope: SteelSight **detection app**. Recorded retrospectively from the code Consumer side of web app ADR-004; the web app's Flyway migrations own the schema. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
 
 ---
 
 ## Context — Bối cảnh
-Detection shares the ERP database but must not see names or alter the schema. It runs on a site laptop.
+Detection shares the web app database but must not see names or alter the schema. It runs on a site laptop.
 
 ## Options Considered — Các lựa chọn đã xem xét
 
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
-| A | Connect as the ERP's main role | Nothing to manage | A stolen laptop exposes everything |
+| A | Connect as the web app's main role | Nothing to manage | A stolen laptop exposes everything |
 | B | `steelsight_detection`, with column-level grants, through psycopg and the session pooler | Least privilege | Every new query must fit the grants |
 
 ## Decision — Quyết định
-*We chose option B.* The role reads only `id`, `employee_code`, `face_file_path`, `is_active` and `deleted_at` from `app_user`. ERP secrets come only from `.env` or environment variables.
+*We chose option B.* The role reads only `id`, `employee_code`, `face_file_path`, `is_active` and `deleted_at` from `app_user`. Web app secrets come only from `.env` or environment variables.
 
 ## Rationale — Lý do
 The site machine is the least trusted part of the system.
@@ -49,9 +49,9 @@ The site machine is the least trusted part of the system.
 
 ```
 Theo ADR-110:
-1. Check every new SQL statement against the column GRANTs in the ERP's `V1__init_schema.sql` and `V2__outbox_event_ids.sql`.
-2. Do NOT create or alter ERP tables from detection.
-3. ERP secrets MUST NOT be accepted by `POST /api/settings`.
+1. Check every new SQL statement against the column GRANTs in the web app's `V1__init_schema.sql` and `V2__outbox_event_ids.sql`.
+2. Do NOT create or alter web app tables from detection.
+3. Web app secrets MUST NOT be accepted by `POST /api/settings`.
 4. Local tables live in SQLite only.
 ```
 

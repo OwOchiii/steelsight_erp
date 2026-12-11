@@ -21,7 +21,7 @@ skinparam database {
   BackgroundColor #FFEBEE
   BorderColor #C62828
 }
-title Web ERP: layered architecture
+title Web App: layered architecture
 skinparam linetype ortho
 rectangle "1. Client layer" as L1 #E3F2FD {
   rectangle "Browser: server-rendered pages\n(Thymeleaf HTML, htmx swaps, Tailwind CSS)" as b

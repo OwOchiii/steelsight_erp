@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * SRS workflows 1.2.8 to 1.2.12 and the ticket rules BR-61 to BR-69 (MSG38 to MSG47): appeals, attendance
+ * SRS workflows 1.2.8 to 1.2.13 and the ticket rules BR-61 to BR-69 (MSG38 to MSG47): appeals, attendance
  * errors, missing check-out explanations, day off and leave early requests, cancel, Ask HSE Officer.
  */
 @SpringBootTest(properties = "steelsight.storage.dir=target/test-uploads")
@@ -239,7 +239,7 @@ class SrsTicketRulesTest extends PageTestSupport {
 
     /**
      * SRS 3.2.22: approving an attendance error opens the Attendance Form; saving it resolves the ticket.
-     * SRS 1.2.9 step 8 asks the HSE Officer only "if needed", so no HSE facts are required.
+     * SRS 1.2.9 asks no HSE Officer: the Admin decides from the photo and the gate log, so the ticket has no Ask box.
      */
     @Test
     void br66_approvingAnAttendanceErrorGoesThroughTheAttendanceForm() throws Exception {
@@ -247,7 +247,7 @@ class SrsTicketRulesTest extends PageTestSupport {
         Long ticket = tickets.create(worker, attendanceError(shift, "gate.jpg")).getId();
 
         mvc.perform(get("/tickets/" + ticket).with(as(admin)))
-                .andExpect(content().string(containsString("Optional for an attendance error")));
+                .andExpect(content().string(not(containsString("/tickets/" + ticket + "/ask"))));
         mvc.perform(post("/tickets/" + ticket + "/decide").param("outcome", "APPROVED").param("note", NOTE).with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl("/attendance/new?ticket=" + ticket));
         mvc.perform(get("/attendance/new").param("ticket", ticket.toString()).with(as(admin)))
@@ -263,7 +263,7 @@ class SrsTicketRulesTest extends PageTestSupport {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM check_in WHERE user_id = ? AND method = 'MANUAL'", Integer.class, worker)).isEqualTo(1);
     }
 
-    /** SRS 1.2.9 step 13: the Admin may reject an attendance error without asking an HSE Officer. */
+    /** SRS 1.2.9: the Admin rejects an attendance error without any HSE facts. */
     @Test
     void anAttendanceErrorCanBeRejectedWithoutHseFacts() throws Exception {
         Long shift = pastShift(worker, 1);
@@ -319,6 +319,19 @@ class SrsTicketRulesTest extends PageTestSupport {
 
         assertThatThrownBy(() -> tickets.create(worker, explanation(complete)))
                 .isInstanceOf(BusinessRuleException.class).hasMessage("Only a visit with incomplete attendance can be explained");
+    }
+
+    /** BR-36: a rejected explanation keeps the flag; the visit can't be explained a second time. */
+    @Test
+    void br36_aRejectedExplanationCannotBeSentAgain() {
+        Long shift = pastShift(worker, 1);
+        Long visit = visit(worker, shift, true);
+        Long first = tickets.create(worker, explanation(visit)).getId();
+        tickets.decide(admin, first, TicketOutcome.REJECTED, NOTE);
+
+        assertThatThrownBy(() -> tickets.create(worker, explanation(visit)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("This missing check-out was already explained and rejected; the shift counts half");
     }
 
     @Test
@@ -601,7 +614,7 @@ class SrsTicketRulesTest extends PageTestSupport {
                 .isEqualTo(1);
     }
 
-    /** SRS (5): only a PPE appeal or an attendance error asks an HSE Officer; a missing check-out doesn't. */
+    /** SRS 1.2.8: only a PPE appeal asks an HSE Officer; a missing check-out doesn't. */
     @Test
     void aMissingCheckOutTicketHasNoAskHseAndNoHseFacts() throws Exception {
         Long shift = pastShift(worker, 1);
@@ -612,9 +625,9 @@ class SrsTicketRulesTest extends PageTestSupport {
                 .andExpect(content().string(not(containsString("Ask an HSE Officer"))))
                 .andExpect(content().string(not(containsString("name=\"hseFacts\""))));
         mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", hse.toString()).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("error", "Only a PPE appeal or an attendance error asks an HSE Officer for the facts"));
+                .andExpect(flash().attribute("error", "Only a PPE appeal asks an HSE Officer for the facts"));
         mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("error", "Only a PPE appeal or an attendance error asks an HSE Officer for the facts"));
+                .andExpect(flash().attribute("error", "Only a PPE appeal asks an HSE Officer for the facts"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_participant WHERE ticket_id = ?", Integer.class, ticket)).isZero();
     }
 
@@ -632,22 +645,19 @@ class SrsTicketRulesTest extends PageTestSupport {
                 .andExpect(content().string(containsString("selected=\"selected\">" + onDuty + " (on duty at that time)")));
     }
 
-    /** SRS 1.2.9: for an attendance error, the HSE Officer on duty at the time at the gate comes first. */
+    /** SRS 1.2.9: an attendance error is settled by the Admin alone; no HSE Officer is asked or listed. */
     @Test
-    void anAttendanceErrorSuggestsTheHseOfficerOnDutyAtTheGateTime() throws Exception {
-        Long shift = pastShift(worker, 1);   // the gate time is the shift start, 5 hours ago
-        jdbc.update("""
-                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
-                VALUES (?, ?, now() - interval '6 hours', now() - interval '4 hours', ?)""", otherHse, zone, admin);
+    void anAttendanceErrorAsksNoHseOfficer() throws Exception {
+        Long shift = pastShift(worker, 1);
         Long ticket = tickets.create(worker, attendanceError(shift, "gate.jpg")).getId();
-        String onDuty = textColumn("SELECT full_name FROM app_user WHERE id = ?", otherHse);
 
-        assertThat(tickets.listHseToAsk(admin, ticket).get(0).onDuty()).isTrue();
+        assertThat(tickets.listHseToAsk(admin, ticket)).isEmpty();
         mvc.perform(get("/tickets/" + ticket).with(as(admin)))
-                .andExpect(content().string(containsString("Ask an HSE Officer")))
-                .andExpect(content().string(containsString("selected=\"selected\">" + onDuty + " (on duty at that time)")));
-        mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", otherHse.toString()).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("success", "The HSE Officer was asked to comment."));
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Ask an HSE Officer"))))
+                .andExpect(content().string(not(containsString("name=\"hseFacts\""))));
+        mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", hse.toString()).with(as(admin)).with(csrf()))
+                .andExpect(flash().attribute("error", "Only a PPE appeal asks an HSE Officer for the facts"));
     }
 
     /** BR-62: the creator is told of the decision with the note. */

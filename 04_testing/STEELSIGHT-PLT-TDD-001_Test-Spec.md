@@ -102,7 +102,7 @@
 
 ```
 PLT bao gồm các layer:
-├── Context / wiring          SteelsightErpApplicationTests (Spring context starts against Testcontainers)
+├── Context / wiring          SteelsightApplicationTests (Spring context starts against Testcontainers)
 ├── Schema                    Flyway + SchemaChecksSqlTest (schema_checks.sql), RLS check
 ├── Base entities             equality by id, no recursion on cycles
 ├── Error handling / logging  PageExceptionHandler, RequestLogFilter (CapturedOutput)
@@ -415,7 +415,7 @@ Stale edits keep the form (`PageController.submit`, 409): covered by the existin
 
 | TC ID | Test (class — method) | Condition | Severity | Status |
 |-------|-----------------------|-----------|----------|--------|
-| PLT-TC-001 | `SteelsightErpApplicationTests` — `contextLoads` | COND-001 | CRITICAL | 🟢L |
+| PLT-TC-001 | `SteelsightApplicationTests` — `contextLoads` | COND-001 | CRITICAL | 🟢L |
 | PLT-TC-003 | `RepositoryIntegrationTest` — `entitiesAreEqualById` | COND-003 | MEDIUM | 🟢L |
 | PLT-TC-006 | `RepositoryIntegrationTest` — `managerInOwnTeamDoesNotOverflowTheStack` | COND-003 | MEDIUM | 🟢L |
 | PLT-TC-007 | `DeploymentEndpointsTest` — `otherActuatorPathsStayClosed` | COND-004 | HIGH | 🟢L |
@@ -438,7 +438,7 @@ Stale edits keep the form (`PageController.submit`, 409): covered by the existin
 | TC ID | Test File | 🔴 RED confirmed | 🟢 GREEN (commit) | 🔵 REFACTOR note |
 |-------|-----------|-----------------|-------------------|------------------|
 | `PLT-TC-008…010` | `TranslationsTest.java` | `[ ]` not evidenced | `f005861` (re-run 2026-11-06, 3/3) | — |
-| `PLT-TC-001…007, 011…017` | `SteelsightErpApplicationTests`, `SchemaChecksSqlTest`, `RepositoryIntegrationTest`, `DeploymentEndpointsTest`, `RequestLoggingTest`, `PagesIntegrationTest`, `HsePagesIntegrationTest`, `ManagerPagesIntegrationTest` | `[ ]` | `94a2c3c` (last local run) | — |
+| `PLT-TC-001…007, 011…017` | `SteelsightApplicationTests`, `SchemaChecksSqlTest`, `RepositoryIntegrationTest`, `DeploymentEndpointsTest`, `RequestLoggingTest`, `PagesIntegrationTest`, `HsePagesIntegrationTest`, `ManagerPagesIntegrationTest` | `[ ]` | `94a2c3c` (last local run) | — |
 | `PLT-TC-030…034` | *(new)* | `[ ]` | — | — |
 | `PLT-TC-035…045` | `ErrorPagesTest`, `MultipartLimitFilterTest`, `TextTest` | `[ ]` written after the code | working tree after `8f9d2f1` (full run 2026-11-16, 282/282) | — |
 

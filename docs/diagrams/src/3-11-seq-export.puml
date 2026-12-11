@@ -33,11 +33,13 @@ C -> R : build(actorId, month, teamId)
 R -> R : REPORT_EXPORT_ALL, or REPORT_EXPORT_TEAM for the own team
 alt month not started
   R --> C : "This month has not started yet."
+else month not locked yet
+  R --> C : "The report of MM/yyyy can be exported from dd/MM/yyyy,\nafter the month is locked."
 else
   R -> A : rows(employees, month) -> paid hours, late, early,\nabsences, overtime, Incomplete, leave
   R -> S : inMonth(each SITE employee) -> score, level, reduction
   R -> DB : violations and visits of the month
-  R --> C : Report (provisional unless the month is locked)
+  R --> C : Report of the locked month
   C -> W : write(report) (fastexcel, streamed, reader's language)
   C -> R : logExport(actorId, report) -> report_export
   C --> U : .xlsx download

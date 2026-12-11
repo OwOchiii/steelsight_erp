@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="1451" viewBox="0 0 1060 1451" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-3-shift-scheduling" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">Team and Weekly Shift Scheduling Workflow</text>
+<rect x="30.0" y="44" width="250" height="1397.2" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="155.0" y="66.2">Admin</tspan></text>
+<rect x="280.0" y="44" width="250" height="1397.2" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="280.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="405.0" y="66.2">Manager</tspan></text>
+<rect x="530.0" y="44" width="250" height="1397.2" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="530.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="655.0" y="66.2">Web App</tspan></text>
+<rect x="780.0" y="44" width="250" height="1397.2" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="780.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="905.0" y="66.2">Employee</tspan></text>
+<path d="M155.0,150.0 L155.0,196.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M155.0,248.0 L155.0,288.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M155.0,340.0 L155.0,360.0 L405.0,360.0 L405.0,380.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M405.0,432.0 L405.0,472.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M405.0,524.0 L405.0,549.7 L655.0,549.7 L655.0,575.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M580.0,608.4 L300.0,608.4 L300.0,498.0 L325.0,498.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M655.0,641.4 L655.0,692.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M655.0,744.8 L655.0,774.0 L155.0,774.0 L155.0,803.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M155.0,855.2 L155.0,884.4 L655.0,884.4 L655.0,913.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M655.0,965.6 L655.0,994.8 L905.0,994.8 L905.0,1024.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M825.0,1050.0 L155.0,1050.0 L155.0,1127.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M230.0,1160.4 L575.0,1160.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M735.0,1160.4 L905.0,1160.4 L905.0,1076.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M155.0,1193.4 L155.0,1229.4 L655.0,1229.4 L655.0,1263.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<path d="M655.0,1315.2 L655.0,1361.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-3-shift-scheduling)"/>
+<rect x="100.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="134.2">Start</tspan></text>
+<rect x="75.0" y="196.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="226.2">1. Form teams</tspan></text>
+<rect x="75.0" y="288.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="318.2">2. Assign workers</tspan></text>
+<rect x="325.0" y="380.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="402.7">3. Receive next week's</tspan><tspan x="405.0" y="417.7">plan</tspan></text>
+<rect x="325.0" y="472.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="502.2">4. Plan regular shifts</tspan></text>
+<polygon points="655.0,575.4000000000001 730.0,608.4000000000001 655.0,641.4000000000001 580.0,608.4000000000001" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="655.0" y="612.3">5. Shift valid?</tspan></text>
+<rect x="575.0" y="692.8" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="723.0">6. Save as SCHEDULED</tspan></text>
+<rect x="75.0" y="803.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="825.9">7. Plan office, HSE,</tspan><tspan x="155.0" y="840.9">overtime</tspan></text>
+<rect x="575.0" y="913.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="943.8">8. Send weekly schedule</tspan></text>
+<rect x="825.0" y="1024.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="905.0" y="1054.2">9. Read the schedule</tspan></text>
+<polygon points="155.0,1127.3999999999999 230.0,1160.3999999999999 155.0,1193.3999999999999 80.0,1160.3999999999999" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="155.0" y="1164.2">10. Change needed?</tspan></text>
+<rect x="575.0" y="1134.4" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="1164.6">11. Edit and notify</tspan></text>
+<rect x="575.0" y="1263.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="1293.4">12. Complete the shift</tspan></text>
+<rect x="600.0" y="1361.2" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="1385.4">End</tspan></text>
+<text x="572.0" y="602.4" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">No</text>
+<text x="662.0" y="657.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="238.0" y="1154.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="162.0" y="1209.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+</svg>

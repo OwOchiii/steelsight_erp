@@ -134,7 +134,7 @@
 | Category | Requirement | Target | Verification Method | Compliance Basis |
 |----------|-------------|--------|---------------------|------------------|
 | Password storage | BCrypt hash only | 100% | `password_hash` starts `$2a$`/`$2b$` | PDPL — security measures |
-| Encryption in transit | Browser ↔ Render HTTPS (Render-terminated); ERP ↔ Supabase `sslmode=require` | TLS (version set by Render/Supabase) | `openssl s_client` (§14.3) | PDPL — security measures |
+| Encryption in transit | Browser ↔ Render HTTPS (Render-terminated); web app ↔ Supabase `sslmode=require` | TLS (version set by Render/Supabase) | `openssl s_client` (§14.3) | PDPL — security measures |
 | Session cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in prod | configured | §14.3 curl check | — |
 | Session ending | A password change ends the user's other sessions; an admin reset ends all of them (in memory, single instance) | configured | `AccountSecurityTest` | PDPL — security measures |
 | Brute force | Lock after 5 / 20 failures for 15 min | configured | `DeploymentEndpointsTest` | — |

@@ -12,19 +12,17 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import orochi.steelsight.identity.service.CompanySettings;
 import orochi.steelsight.scheduling.model.ZoneKind;
 import orochi.steelsight.scheduling.repository.TeamRepository;
 import orochi.steelsight.scheduling.service.ZoneService;
 import orochi.steelsight.security.AuthenticatedUser;
 
-/** The Admin's Zones page (SRS 3.2.23) and Company Settings (SRS 3.2.25). */
+/** The Admin's Zones page (SRS 3.2.23). */
 @Controller
 @RequiredArgsConstructor
 public class AdminSettingsController extends PageController {
 
     private final ZoneService zones;
-    private final CompanySettings settings;
     private final TeamRepository teams;
 
     @GetMapping("/zones")
@@ -80,17 +78,5 @@ public class AdminSettingsController extends PageController {
     public String team(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                        @RequestParam(required = false) Long teamId, RedirectAttributes redirect) {
         return attempt(redirect, "/zones", "Saved successfully.", () -> zones.assignTeam(user.getUserId(), id, teamId));
-    }
-
-    @GetMapping("/settings")
-    public String settings(@AuthenticationPrincipal AuthenticatedUser user, Model model) {
-        model.addAttribute("halfDay", settings.halfDayForUnexplained(user.getUserId()));
-        return "admin/settings";
-    }
-
-    @PostMapping("/settings")
-    public String saveSettings(@AuthenticationPrincipal AuthenticatedUser user,
-                               @RequestParam(defaultValue = "false") boolean halfDay, RedirectAttributes redirect) {
-        return attempt(redirect, "/settings", "Saved successfully.", () -> settings.setHalfDayForUnexplained(user.getUserId(), halfDay));
     }
 }

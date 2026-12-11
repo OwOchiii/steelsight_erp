@@ -57,14 +57,14 @@ Detection app login (site laptop): user `__________` / password `__________`
 | HSE duty | HSE01 has a duty shift covering the demo time (otherwise the alert goes to everyone) | ☐ |
 | Background data | Past visits (on time, late, early, overtime), WRK03 at score 80, WRK02's appeal waiting | ☐ |
 | Demo worker score | **100** at the start (no confirmed violation this month) | ☐ |
-| Detection app | **Bật đồng bộ ERP** ticked, CAM-01 role *Máy quét khuôn mặt*, camera codes match the Zones page | ☐ |
+| Detection app | **Bật đồng bộ web app** ticked, CAM-01 role *Máy quét khuôn mặt*, camera codes match the Zones page | ☐ |
 
 ---
 
 ## 4. Setup on the demo day (30 minutes before)
 
 1. Laptop on power, notifications off, screen brightness up, zoom the browser to 125%.
-2. Internet working (hotspot as backup). Open the ERP URL, check it is awake (Render can sleep).
+2. Internet working (hotspot as backup). Open the web app URL, check it is awake (Render can sleep).
 3. Detection app running, **Màn hình cổng ↗** open on the second screen, live view of all cameras visible.
 4. Mark point X on the floor 1.5 to 2 m in front of CAM-01. Even light on the face, no window behind.
 5. Open four Chrome profiles, each signed in (session lasts 30 minutes, so sign in shortly before):
@@ -111,7 +111,7 @@ Detection app login (site laptop): user `__________` / password `__________`
 | --- | --- |
 | Demo worker stands on point X, looks at CAM-01 for 2 seconds | "CAM-01 is the only attendance camera. It must see the same person twice, 1 second apart, with similarity at least 0.45." |
 | Gate screen shows name, code, time; speaker says "Chấm công vào …" | "It works even without Internet; the record waits in a local queue." |
-| Demo worker holds up the phone: Zalo "Check-in at HH:MM, …shift…" | "The ERP attaches the visit to the shift and sends the Zalo message." |
+| Demo worker holds up the phone: Zalo "Check-in at HH:MM, …shift…" | "The web app attaches the visit to the shift and sends the Zalo message." |
 | Tab 4 (demo worker) → **My attendance** shows the open visit | |
 
 ### Step 5: Hard hat off in Area A (WF 1.2.6, UC-09, UC-10). 2 min. Detection app
@@ -151,12 +151,12 @@ Detection app login (site laptop): user `__________` / password `__________`
 > Steps 5 to 7 take more than 5 minutes, so the check-out is accepted. If you went fast, talk through
 > the attendance page for a minute first.
 
-### Step 9: Monthly score, bonus level and report (WF 1.2.13, UC-19, UC-20). 1.5 min. Tab 1, `ADMIN`
+### Step 9: Monthly score, bonus level and report (WF 1.2.14, UC-19, UC-20). 1.5 min. Tab 1, `ADMIN`
 
 | Do | Say |
 | --- | --- |
 | Open WRK03's **Violations** (or the team view): score 80, **Level 1** | "Everyone starts the month at 100. Above 80 full bonus; 80 or less −2%, 70 −4%, 60 −6%." |
-| **Monthly report** → **Month** = this month, **Scope** = Whole site → **Export** | "At 23:59 of the 2nd working day of the next month the month locks automatically; until then the file is marked Provisional." |
+| **Monthly report** → **Month** = last month, **Scope** = Whole site → **Export** | "At 23:59 of the 2nd working day of the next month the month locks automatically. Only a locked month can be exported, from the 3rd working day; this month is refused with the date it opens." |
 | Open the Excel: sheets Site summary, Office summary, Violations, Attendance, Absences; find the demo worker at 95 | "Accounting receives this file and calculates pay and bonus outside SteelSight." |
 
 **Closing line:** "From one face scan to the bonus, every step is automatic except the decisions
@@ -183,10 +183,10 @@ only a person can make: who broke the rule, and appeals."
 | Problem | What to do |
 | --- | --- |
 | Face not recognised after 10 s | Step closer to point X, take off cap or mask, face the light. Second fail: say "this is workflow 1.2.9, the worker reports it in a ticket" and continue with an HSE manual visit (**Attendance** → **Add a check-in**) |
-| No Zalo message | Show the bell / notification in the ERP instead: "every notice is also saved in the ERP" (WF 1.2.14) |
+| No Zalo message | Show the bell / notification in the web app instead: "every notice is also saved in the web app" (WF 1.2.15) |
 | PPE alert does not appear | Check the person is fully in view and big enough (40 px). Second fail: continue in **PPE review** with a violation recorded during preparation |
-| Internet down | Say "the desktop app keeps working with a local queue" (WF 1.2.14), show the gate screen still working, switch to hotspot |
-| ERP sleeping / slow on Render | Open it 30 min before and keep a tab refreshing; backup is the local copy (`scripts/local.sh up`) |
+| Internet down | Say "the desktop app keeps working with a local queue" (WF 1.2.15), show the gate screen still working, switch to hotspot |
+| Web app sleeping / slow on Render | Open it 30 min before and keep a tab refreshing; backup is the local copy (`scripts/local.sh up`) |
 | Session expired | Sign in again; all passwords are on this sheet |
 | Panel asks about testing | Backup opens the Playwright system tests and runs one (UI mode shows the browser) |
 

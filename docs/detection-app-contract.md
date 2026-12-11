@@ -1,7 +1,7 @@
 # Detection app contract (after V19–V22)
 
-The desktop/detection app writes into the same Supabase database as the web ERP, through the
-`steelsight_detection` role. Migrations V19 to V22 change the ERP to the SRS of 23/11/2026 **without
+The desktop/detection app writes into the same Supabase database as the web app, through the
+`steelsight_detection` role. Migrations V19 to V22 change the web app to the SRS of 23/11/2026 **without
 dropping or renaming anything the current detection app writes**, so it keeps working. This file
 lists what the detection app should change to match the SRS, in order of importance.
 
@@ -16,14 +16,14 @@ copy of the app is still accepted.
 
 1. **Stop reading `app_user.telegram_chat_id`.** V19 drops the column; Telegram is gone (Zalo only).
    Any query that selects it now fails.
-2. **Stop sending check-in messages itself.** The ERP sends every notice (in-app first, then Zalo,
+2. **Stop sending check-in messages itself.** The web app sends every notice (in-app first, then Zalo,
    BR-15). Since V23, a check-in or check-out written by the `steelsight_detection` role makes the
    "Check-in at HH:MM, starting shift T3 24/11 08:00–17:00" and "Check-out at HH:MM, finishing shift
    T3 24/11 08:00–17:00, hours worked N.NN" notices by trigger (V24 names the shift; a visit with no shift
    says "(no shift)");
    check-outs the app closes as `auto_closed` send nothing. Read `zalo_chat_id` only if you still need it.
 
-## Should change (the ERP already accepts the new way)
+## Should change (the web app already accepts the new way)
 
 3. **Violations: send a suggestion, not a person.** Write `suggested_user_id` and
    `suggestion_similarity` (0–1, BR-47). If you still write `user_id`, the trigger moves that person
@@ -37,8 +37,8 @@ copy of the app is still accepted.
    `check_in` and `violation` were removed in V26.
 7. **Evidence photos:** upload to the private bucket `evidence-photos` (env `SUPABASE_EVIDENCE_BUCKET`)
    and write its path in `snapshot_path`. Paths may contain folders (`2026/11/23/cam03-….jpg`), never
-   `..`. The ERP shows them only after a permission check (CM-07).
-8. **Check-ins:** leave `shift_id` empty if you like; the ERP attaches the visit to the person's shift
+   `..`. The web app shows them only after a permission check (CM-07).
+8. **Check-ins:** leave `shift_id` empty if you like; the web app attaches the visit to the person's shift
    when it starts at most 60 minutes before the shift (BR-30), not 2 hours. Only cameras with
    `camera.role = 'ATTENDANCE'` should record attendance (BR-27).
 9. **Closing stale visits:** keep calling `close_stale_check_ins()`. It now flags a visit Incomplete
@@ -50,7 +50,7 @@ copy of the app is still accepted.
     day off request (BR-68), that is OPEN, IN_PROGRESS or APPROVED; shifts from yesterday to tomorrow.
     V35 changed only the function body, so the scanner needs no change. The function is
     `SECURITY DEFINER`; the role still has no grant on `ticket`. Paid, unpaid or rejected (Left early,
-    not approved, BR-32) is decided in the ERP from the real check-out time.
+    not approved, BR-32) is decided in the web app from the real check-out time.
 
 ## Zones and cameras
 
@@ -63,7 +63,7 @@ copy of the app is still accepted.
   its own zone.
 - A `WORK_AREA` zone can belong to a team (`zone.team_id`); HSE picks the violator from it first.
 
-## Still the detection app's job (not testable from the ERP)
+## Still the detection app's job (not testable from the web app)
 
 BR-12 duplicate face, BR-27–BR-29 face confirmation and IN/OUT, BR-40–BR-45 PPE timers, reminders and
 cooldown, BR-72–BR-76 Vietnamese texts, desktop login, offline queue, camera offline, evidence cleanup,

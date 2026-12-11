@@ -23,7 +23,7 @@ The gallery was loaded only from Supabase into memory. The school network blocks
 | C | No copy; require a connection | Nothing stored | No recognition offline |
 
 ## Decision — Quyết định
-*We chose option B.* `GalleryCache` (table `face_cache`, 512 float32 per row, with `model_name`) is overwritten in one transaction after every successful `refresh_reference`; an empty ERP result empties it. `AppState` loads it at startup when it matches `FACE_MODEL_PACK`. The face status shows `gallery: erp | cache`.
+*We chose option B.* `GalleryCache` (table `face_cache`, 512 float32 per row, with `model_name`) is overwritten in one transaction after every successful `refresh_reference`; an empty web app result empties it. `AppState` loads it at startup when it matches `FACE_MODEL_PACK`. The face status shows `gallery: erp | cache`.
 
 ## Rationale — Lý do
 A vector is exactly what re-embedding the photo would give with the same model, so photos add only risk.
@@ -36,10 +36,10 @@ A vector is exactly what re-embedding the photo would give with the same model, 
 - New enrolments and deletions reach this machine only on the next successful sync.
 
 **Risks:**
-- A worker deleted in the ERP stays recognisable on an offline machine until it reconnects.
+- A worker deleted in the web app stays recognisable on an offline machine until it reconnects.
 
 **Compliance Impact:** ⭐ *CASE 2.0*
-- Biometric vectors are stored on the gate PC (Luật 91/2025/QH15); every sync replaces the copy, so ERP erasure (ADR-007) reaches it on reconnect. **DPO to confirm the local copy is acceptable.**
+- Biometric vectors are stored on the gate PC (Luật 91/2025/QH15); every sync replaces the copy, so web app erasure (ADR-007) reaches it on reconnect. **DPO to confirm the local copy is acceptable.**
 
 **Decisions unlocked (ADR tiếp theo có thể viết):**
 - —
@@ -50,7 +50,7 @@ A vector is exactly what re-embedding the photo would give with the same model, 
 
 ```
 Theo ADR-117:
-1. Save the cache only from a successful ERP refresh, replacing every row in one transaction.
+1. Save the cache only from a successful web app refresh, replacing every row in one transaction.
 2. Load only rows whose model_name equals FACE_MODEL_PACK.
 3. Store vectors only; never store enrolment photos locally.
 ```

@@ -53,7 +53,7 @@
 
 ## 1. Tổng quan Module
 
-> Notification & Detection API delivers in-app notices: a worker's warning and danger levels (written by a database trigger) and HSE alerts when the detection service reports a burst of violations through the ERP's one REST endpoint. Users read and mark their own notices; the sidebar bell shows the unread count.
+> Notification & Detection API delivers in-app notices: a worker's warning and danger levels (written by a database trigger) and HSE alerts when the detection service reports a burst of violations through the web app's one REST endpoint. Users read and mark their own notices; the sidebar bell shows the unread count.
 
 | Field | Value |
 |-------|-------|
@@ -103,7 +103,7 @@
 |----------|-------------|------------|---------------------|------------------|
 | Latency | `POST /api/v1/detection/alerts` warm | *proposed* `< 200 ms` p95 | Request log ms | — |
 | Availability | Alert API | *configured:* Render wakes on request (≥ 1 min cold start); detection's outbox retries meanwhile | Detection outbox | — |
-| Delivery | Level notice while ERP sleeps | Always (DB trigger) | ADR-014 | — |
+| Delivery | Level notice while web app sleeps | Always (DB trigger) | ADR-014 | — |
 | Throttle | HSE alert notices | ≤ 1 notifying alert per source per 15 min (best effort, gap G5) | `safety_alert.notified` | — |
 
 ### 4.2. Data Integrity & Retention

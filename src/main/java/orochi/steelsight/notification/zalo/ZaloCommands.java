@@ -44,7 +44,7 @@ public class ZaloCommands {
     private static final String[] WEEKDAY = {"T2", "T3", "T4", "T5", "T6", "T7", "CN"};
     /** The flags worth a word in a one-line summary, in the order they are shown. */
     private static final List<Flag> SHOWN = List.of(Flag.ABSENT, Flag.LATE, Flag.EARLY, Flag.INCOMPLETE, Flag.HALF_DAY,
-            Flag.TO_REVIEW, Flag.PAID_LEAVE, Flag.UNPAID_LEAVE, Flag.ON_SITE, Flag.VALID_OT, Flag.PENDING_OT, Flag.ON_TIME);
+            Flag.PAID_LEAVE, Flag.UNPAID_LEAVE, Flag.ON_SITE, Flag.VALID_OT, Flag.PENDING_OT, Flag.ON_TIME);
 
     private final AttendanceCalculator calculator;
     private final SafetyScoreService scores;

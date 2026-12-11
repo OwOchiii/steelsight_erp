@@ -47,7 +47,9 @@
                     <th:block th:unless="${openRequests.containsKey(shiftId)}" sec:authorize="hasAuthority('TICKET_CREATE')">
                         <a th:if="${!r.shift.end.isAfter(now) and r.shift.end.plusHours(48).isAfter(now)}"
                            th:href="@{/tickets/new(category='ATTENDANCE_ERROR', shiftId=${shiftId})}" th:text="#{attendance.reportError}">Report error</a>
-                        <th:block th:if="${r.has(T(orochi.steelsight.attendance.service.ShiftAttendance.Flag).INCOMPLETE)}">
+                        <!-- BR-36: once the flag is kept (rejected or period over) the shift counts half and can't be explained again -->
+                        <th:block th:if="${r.has(T(orochi.steelsight.attendance.service.ShiftAttendance.Flag).INCOMPLETE)
+                                           and !r.has(T(orochi.steelsight.attendance.service.ShiftAttendance.Flag).HALF_DAY)}">
                             <a th:each="v : ${r.visits}" th:if="${v.incomplete}"
                                th:href="@{/tickets/new(category='MISSING_CHECK_OUT', checkInId=${v.id})}" th:text="#{attendance.explain}">Explain</a>
                         </th:block>

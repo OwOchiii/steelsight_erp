@@ -48,7 +48,7 @@
 16. [Bảng tổng hợp phân quyền (Authorization Matrix)](#16-bảng-tổng-hợp-phân-quyền-authorization-matrix)
 17. [AI Prompt Constraints (CASE 2.0)](#17-ai-prompt-constraints-case-20) ⭐⭐ *CASE 2.0 Core*
 
-> **Adaptations to this stack:** this module has no tables; §5.2 shows its configuration and the Supabase objects it uses. It has no endpoints of its own; §9 lists the Supabase Storage REST calls it makes and the ERP endpoints that serve its files.
+> **Adaptations to this stack:** this module has no tables; §5.2 shows its configuration and the Supabase objects it uses. It has no endpoints of its own; §9 lists the Supabase Storage REST calls it makes and the web app endpoints that serve its files.
 
 ---
 
@@ -76,7 +76,7 @@
 | BR-STO-001 | Business Rule | JPEG/PNG/WebP by magic bytes, ≤ 5 MB checked by the app (browser checks first; container ceiling 20 MB) | `PhotoFormat.extensionOf()`, `PhotoStorage.MAX_BYTES`, `app.js`, `MultipartLimitFilter` | PDPL — security | ADR-020, ADR-025 |
 | BR-STO-002 | Business Rule | Random UUID names; only valid names loaded | `PhotoFormat.isStoredName()`, `LocalPhotoStorage.resolve()` | PDPL — security | ADR-020 |
 | BR-STO-003 | Business Rule | Separate face and ticket albums; same bucket refused | `PhotoAlbum`, `SupabasePhotoStorage` ctor | PDPL — sensitive data | ADR-020 |
-| BR-STO-004 | Business Rule | Served only through ERP after permission checks, `no-store` | `TicketController.photo()`, `TeamController.facePhoto()` | PDPL — access control | ADR-020 |
+| BR-STO-004 | Business Rule | Served only through web app after permission checks, `no-store` | `TicketController.photo()`, `TeamController.facePhoto()` | PDPL — access control | ADR-020 |
 | BR-STO-005 | Business Rule | Delete on failed save; delete failures logged, not thrown | Controllers, `SupabasePhotoStorage.delete()` | — | ADR-020 |
 | BR-STO-006 | Business Rule | `prod` needs Supabase URL + key | `application-prod.yaml`, `configured()` | — | ADR-023 |
 | BR-ATT-010 | Business Rule | Old face photo removed only after commit | `UserService.removeFacePhotoAfterCommit()` | PDPL — erasure | ADR-007 |
@@ -333,7 +333,7 @@ public enum PhotoAlbum { TICKET, FACE }
 | `GET` | `/storage/v1/object/{bucket}/{name}` | same | server key | Supabase limits | Yes |
 | `DELETE` | `/storage/v1/object/{bucket}/{name}` | same | server key | Supabase limits | Yes |
 
-**ERP endpoints that serve stored photos (owned by IAM and TKT):**
+**Web app endpoints that serve stored photos (owned by IAM and TKT):**
 
 | Method | Path | Auth Level | Required Roles | Rate Limit | Idempotent? |
 |--------|------|------------|----------------|------------|-------------|
@@ -347,7 +347,7 @@ public enum PhotoAlbum { TICKET, FACE }
 **Request:** headers `apikey: <key>`, `Authorization: Bearer <key>`, `Content-Type: image/png`; body = photo bytes.
 **Response — 200:** stored. Any non-2xx → `RestClientResponseException` → the caller's form shows a 500 page (the photo is reported, not silently lost).
 
-#### `GET /team/{id}/face` (ERP)
+#### `GET /team/{id}/face` (web app)
 
 **Response — 200:** image bytes, `Content-Type: image/png`, `Cache-Control: no-store`. **403** for non-admins. **404** when the user has no face photo or the object is gone.
 
@@ -572,7 +572,7 @@ curl -s -b $JAR -o /dev/null -w '%{http_code} %{content_type}\n' -H 'Accept: */*
 
 ## 16. Bảng tổng hợp phân quyền (Authorization Matrix)
 
-| Operation | `WORKER` | `HSE_OFFICER` | `MANAGER` | `ADMIN` | ERP server key | Detection key |
+| Operation | `WORKER` | `HSE_OFFICER` | `MANAGER` | `ADMIN` | Web app server key | Detection key |
 |-----------|----------|---------------|-----------|---------|----------------|---------------|
 | Upload ticket photo (via `POST /tickets`) | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 | Read ticket photo (`/tickets/{id}/photo`) | ✅ Own ticket | ✅ Own + HSE categories | ✅ Own ticket | ✅ All | ✅ | — |

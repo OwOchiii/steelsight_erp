@@ -12,15 +12,15 @@
 ---
 
 ## Context — Bối cảnh
-Each worker starts the month on 100 and loses 10 points per counted violation; warning at ≤ 70 and danger at ≤ 40, with a notification. A camera reports someone standing in view again and again, so repeats must not stack. The month resets on the 1st in site time. Overturned violations must give points back. The detection service writes violations straight to the database while the ERP may be asleep, yet notifications must still go out.
+Each worker starts the month on 100 and loses 10 points per counted violation; warning at ≤ 70 and danger at ≤ 40, with a notification. A camera reports someone standing in view again and again, so repeats must not stack. The month resets on the 1st in site time. Overturned violations must give points back. The detection service writes violations straight to the database while the web app may be asleep, yet notifications must still go out.
 
 ## Options Considered — Các lựa chọn đã xem xét
 
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
-| A | Stored score column, decremented by the ERP, reset by a monthly job | Fast reads | ERP asleep → missed decrements and resets; overturn must add back exactly |
-| B | `safety_scores(p_at)` SQL function computes from `violation` rows; an `AFTER INSERT OR UPDATE OF user_id, dispute_status` trigger (`SECURITY DEFINER`) inserts the level notification | Always correct; resets itself; works while the ERP sleeps; one copy used by Java and the trigger | Computed on every read |
-| C | Computed in Java | Testable in Java | Trigger can't use it; ERP asleep → no notices |
+| A | Stored score column, decremented by the web app, reset by a monthly job | Fast reads | Web app asleep → missed decrements and resets; overturn must add back exactly |
+| B | `safety_scores(p_at)` SQL function computes from `violation` rows; an `AFTER INSERT OR UPDATE OF user_id, dispute_status` trigger (`SECURITY DEFINER`) inserts the level notification | Always correct; resets itself; works while the web app sleeps; one copy used by Java and the trigger | Computed on every read |
+| C | Computed in Java | Testable in Java | Trigger can't use it; web app asleep → no notices |
 
 ## Decision — Quyết định
 *We chose option B.* `safety_policy` (single row) holds `points_per_violation=10`, `warning_at=70`, `danger_at=40`, `repeat_limit=30 min`, `time_zone`. A hit is a distinct `(violation_type, date_bin(repeat_limit, detected_at))`; `dispute_status = 'OVERTURNED'` is excluded. Only WORKER-role, non-deleted users get a row. The trigger inserts `SAFETY_WARNING`/`SAFETY_DANGER` with `ON CONFLICT (user_id, kind, period) DO NOTHING`, so each level reaches a worker once a month. `safety_time_slots(from, to)` ranks shift slots by violations per 100 worker-hours. Java reads both through `JdbcTemplate`.

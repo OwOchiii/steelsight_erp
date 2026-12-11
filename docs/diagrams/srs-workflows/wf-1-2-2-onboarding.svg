@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="1956" viewBox="0 0 1140 1956" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-2-onboarding" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">New Employee Onboarding: Consent, Account, Face Enrolment and Zalo Link Workflow</text>
+<rect x="30.0" y="44" width="250" height="1901.6" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="155.0" y="66.2">Employee</tspan></text>
+<rect x="280.0" y="44" width="250" height="1901.6" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="280.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="405.0" y="66.2">Admin</tspan></text>
+<rect x="530.0" y="44" width="250" height="1901.6" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="530.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="655.0" y="66.2">Web App</tspan></text>
+<rect x="780.0" y="44" width="330" height="1901.6" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="780.0" y="44" width="330" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="945.0" y="66.2">Desktop App</tspan></text>
+<path d="M155.0,150.0 L155.0,188.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M155.0,240.0 L155.0,256.0 L405.0,256.0 L405.0,272.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M405.0,324.0 L405.0,336.5 L155.0,336.5 L155.0,349.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M230.0,382.0 L325.0,382.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M405.0,408.0 L405.0,446.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M155.0,415.0 L155.0,465.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M155.0,517.2 L155.0,557.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M155.0,609.6 L155.0,629.8 L405.0,629.8 L405.0,650.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M405.0,702.0 L405.0,722.9 L655.0,722.9 L655.0,743.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M580.0,776.8 L300.0,776.8 L300.0,676.0 L325.0,676.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M655.0,809.8 L655.0,851.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M655.0,903.6 L655.0,928.0 L405.0,928.0 L405.0,952.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M405.0,1004.4 L405.0,1028.8 L655.0,1028.8 L655.0,1053.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M655.0,1105.2 L655.0,1129.6 L895.0,1129.6 L895.0,1154.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M895.0,1206.0 L895.0,1247.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M895.0,1313.8 L895.0,1339.6 L855.0,1339.6 L855.0,1364.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M970.0,1280.8 L1020.0,1280.8 L1020.0,1364.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M1090.0,1390.0 L1100.0,1390.0 L1100.0,978.4 L485.0,978.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M855.0,1416.0 L855.0,1444.6 L155.0,1444.6 L155.0,1473.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M155.0,1525.2 L155.0,1549.6 L655.0,1549.6 L655.0,1574.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M655.0,1626.0 L655.0,1650.4 L405.0,1650.4 L405.0,1674.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M405.0,1726.8 L405.0,1751.2 L155.0,1751.2 L155.0,1775.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<path d="M155.0,1827.6 L155.0,1865.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-2-onboarding)"/>
+<rect x="100.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="134.2">Start</tspan></text>
+<rect x="75.0" y="188.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="210.7">1. Come to the site</tspan><tspan x="155.0" y="225.7">office</tspan></text>
+<rect x="325.0" y="272.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="302.2">2. Explain face data use</tspan></text>
+<polygon points="155.0,349.0 230.0,382 155.0,415.0 80.0,382" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="155.0" y="379.0">3. Agree to face</tspan><tspan x="155.0" y="392.7">data use?</tspan></text>
+<rect x="325.0" y="356.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="386.2">4. Stop onboarding</tspan></text>
+<rect x="350.0" y="446.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="470.2">End</tspan></text>
+<rect x="75.0" y="465.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="495.4">5. Sign the consent form</tspan></text>
+<rect x="75.0" y="557.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="580.3">6. Give personal</tspan><tspan x="155.0" y="595.3">information</tspan></text>
+<rect x="325.0" y="650.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="680.2">7. Enter account data</tspan></text>
+<polygon points="655.0,743.8000000000001 730.0,776.8000000000001 655.0,809.8000000000001 580.0,776.8000000000001" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="655.0" y="780.7">8. Data valid?</tspan></text>
+<rect x="575.0" y="851.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="874.3">9. Save account, make</tspan><tspan x="655.0" y="889.3">link code</tspan></text>
+<rect x="325.0" y="952.4" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="975.1">10. Take face photos on</tspan><tspan x="405.0" y="990.1">the spot</tspan></text>
+<rect x="575.0" y="1053.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="1075.9">11. Store photos as</tspan><tspan x="655.0" y="1090.9">PENDING</tspan></text>
+<rect x="815.0" y="1154.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="895.0" y="1184.2">12. Build face vectors</tspan></text>
+<polygon points="895.0,1247.8 970.0,1280.8 895.0,1313.8 820.0,1280.8" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="895.0" y="1277.8">13. One new face</tspan><tspan x="895.0" y="1291.5">found?</tspan></text>
+<rect x="950.0" y="1364.0" width="140" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="1020.0" y="1386.7">15. Mark FAILED,</tspan><tspan x="1020.0" y="1401.7">retake</tspan></text>
+<rect x="790.0" y="1364.0" width="130" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="855.0" y="1394.2">14. Mark READY</tspan></text>
+<rect x="75.0" y="1473.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="1503.4">16. Scan QR, send code</tspan></text>
+<rect x="575.0" y="1574.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="655.0" y="1604.2">17. Link Zalo, confirm</tspan></text>
+<rect x="325.0" y="1674.8" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="1697.5">18. Hand over login</tspan><tspan x="405.0" y="1712.5">details</tspan></text>
+<rect x="75.0" y="1775.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="1798.3">19. Test check-in at the</tspan><tspan x="155.0" y="1813.3">gate</tspan></text>
+<rect x="100.0" y="1865.6" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="1889.8">End</tspan></text>
+<text x="238.0" y="376.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="162.0" y="431.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="572.0" y="770.8" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">No</text>
+<text x="662.0" y="825.8" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="902.0" y="1329.8" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="978.0" y="1274.8" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+</svg>

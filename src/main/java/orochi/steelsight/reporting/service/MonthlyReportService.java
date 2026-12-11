@@ -110,10 +110,22 @@ public class MonthlyReportService {
         return build(actorId, month, null);
     }
 
-    /** An Admin exports the whole site or one team; a Manager his own team (SRS 3.2.24 #2). */
+    /**
+     * An Admin exports the whole site or one team; a Manager his own team (SRS 3.2.24 #2). WF 1.2.14 step 6:
+     * a month is exported only once it is locked, so from the 3rd working day of the next month, after the
+     * 3 working days that tickets and violations have to be decided.
+     */
     public Report build(Long actorId, YearMonth month, Long teamId) {
         Team team = scope(actorId, teamId);
         Period period = period(month);
+        if (!locks.isLocked(month)) {
+            // Display.message turns the numbers into {0}..{4} of msg.the-report-of-n-n-can-be-exported-from-n-n-n-...
+            String notYet = String.format("The report of %s can be exported from %s, after the month is locked.",
+                    month.format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")),
+                    orochi.steelsight.calendar.SiteCalendar.nthWorkingDay(month.plusMonths(1), 3)
+                            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            throw new BusinessRuleException(notYet);
+        }
         List<AppUser> people = (team == null
                 ? users.findAllByDeletedAtIsNull()
                 : users.findAllByTeamIdAndDeletedAtIsNull(team.getId())).stream()

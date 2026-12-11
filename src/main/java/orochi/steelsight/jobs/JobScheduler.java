@@ -27,7 +27,7 @@ import java.util.function.Function;
 /**
  * Runs the scheduled jobs of SRS 3.2.38 in Vietnam time. Every minute it works out, for each job, the
  * latest time it was due; a job_run row for that time means it already ran, so a job never runs twice
- * for the same time, and a run missed while the ERP slept (Render spins down) runs once on the next
+ * for the same time, and a run missed while the web app slept (Render spins down) runs once on the next
  * check, which comes within 60 seconds of the job's time or of startup.
  */
 @Component

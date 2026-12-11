@@ -14,15 +14,15 @@
 ---
 
 ## Context — Bối cảnh
-A worker who leaves without passing the gate camera keeps an open visit, and `uq_check_in_open` then blocks their next check-in. The ERP sleeps; the detection service is the process that's awake when workers arrive. V1 closed visits 2 hours after shift end, which cut short people working late.
+A worker who leaves without passing the gate camera keeps an open visit, and `uq_check_in_open` then blocks their next check-in. The web app sleeps; the detection service is the process that's awake when workers arrive. V1 closed visits 2 hours after shift end, which cut short people working late.
 
 ## Options Considered — Các lựa chọn đã xem xét
 
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
-| A | A Spring `@Scheduled` job in the ERP | Java | ERP is asleep exactly when it's needed |
+| A | A Spring `@Scheduled` job in the web app | Java | Web app is asleep exactly when it's needed |
 | B | V1: close at shift end + 2 h, or check-in + 16 h without a shift | Fast | Cuts off overtime |
-| C | V7: `close_stale_check_ins(p_time_zone)`, called by detection on a timer and before each check-in, closes visits whose site-local day (the shift's end day, or the check-in day) has passed, at shift end or site midnight; sets `auto_closed = true` | Works while the ERP sleeps; overtime on the same day is kept; night shifts stay open past midnight | Check-out is an estimate |
+| C | V7: `close_stale_check_ins(p_time_zone)`, called by detection on a timer and before each check-in, closes visits whose site-local day (the shift's end day, or the check-in day) has passed, at shift end or site midnight; sets `auto_closed = true` | Works while the web app sleeps; overtime on the same day is kept; night shifts stay open past midnight | Check-out is an estimate |
 
 ## Decision — Quyết định
 *We chose option C.* The function is `SECURITY INVOKER`, executable only by `steelsight_detection` (revoked from PUBLIC). Cancelled shifts count as no shift. The close time is at least check-in + 1 minute, so the `check_out_at > check_in_at` check holds for a late arrival.
@@ -38,14 +38,14 @@ The awake process runs the rule; the rule lives once, in SQL; estimates are flag
 - HSE must correct estimated check-outs by hand; a correction clears `auto_closed`.
 
 **Risks:**
-- The ERP never calls the function; if detection is off for days, open visits pile up (gap G7).
+- The web app never calls the function; if detection is off for days, open visits pile up (gap G7).
 - `p_time_zone` must match `safety_policy.time_zone` and `APP_TIME_ZONE`.
 
 **Compliance Impact:** ⭐ *CASE 2.0*
 - Estimated values are marked as such, so pay isn't computed from a guess unknowingly.
 
 **Decisions unlocked (ADR tiếp theo có thể viết):**
-- Future: ERP-side fallback call on page load or startup.
+- Future: web-app-side fallback call on page load or startup.
 
 ---
 

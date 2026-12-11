@@ -29,7 +29,7 @@ BEGIN
     END IF;
 END $$;
 
--- BCrypt hash of Demo@2026 (the ERP's BCryptPasswordEncoder reads it)
+-- BCrypt hash of Demo@2026 (the web app's BCryptPasswordEncoder reads it)
 INSERT INTO app_user (role_id, employee_code, full_name, phone_number, password_hash, is_active, staff_group,
                       face_consent_at, must_change_password)
 SELECT r.id, v.code, v.name, v.phone, '$2a$10$FzqnHmr0PwzigFDY34fmIu7p0dpbKUvfiJ4cFSy5hQymd1u4ldDY6',

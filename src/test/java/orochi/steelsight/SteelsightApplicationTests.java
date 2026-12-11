@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Import;
 
 @SpringBootTest
 @Import(TestDatabase.class)
-class SteelsightErpApplicationTests {
+class SteelsightApplicationTests {
 
     @Test
     void contextLoads() {

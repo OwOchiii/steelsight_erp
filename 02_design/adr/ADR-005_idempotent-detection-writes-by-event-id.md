@@ -23,7 +23,7 @@ The detection laptop can lose its internet connection. Its local outbox holds ev
 | C | Exactly-once delivery with a broker | Strong guarantees | A broker to run on a free tier; far more complexity |
 
 ## Decision — Quyết định
-*We chose option B.* `violation`, `check_in`, `ppe_linking` (V2) and `safety_alert` (V8) have `event_id uuid UNIQUE`. It is NULL for rows the ERP creates by hand (a unique constraint allows many NULLs). Detection inserts with `ON CONFLICT (event_id) DO NOTHING`; the ERP's alert API does the same and answers `200 {"status":"duplicate"}` when nothing was inserted.
+*We chose option B.* `violation`, `check_in`, `ppe_linking` (V2) and `safety_alert` (V8) have `event_id uuid UNIQUE`. It is NULL for rows the web app creates by hand (a unique constraint allows many NULLs). Detection inserts with `ON CONFLICT (event_id) DO NOTHING`; the web app's alert API does the same and answers `200 {"status":"duplicate"}` when nothing was inserted.
 
 ## Rationale — Lý do
 A producer-made UUID identifies the event, not the business facts, so retries are exact and two genuine events never collide. It needs nothing beyond PostgreSQL.
@@ -56,7 +56,7 @@ Theo ADR-005:
 2. An API that accepts detection events MUST require eventId and answer 201 when inserted and 200 with
    {"status":"duplicate"} when the event id already exists; never 409 or 500 for a retry.
 3. Do NOT deduplicate detection events on business fields (worker, time, camera).
-4. Rows the ERP creates itself (manual check-ins, etc.) leave event_id NULL.
+4. Rows the web app creates itself (manual check-ins, etc.) leave event_id NULL.
 ```
 
 ---

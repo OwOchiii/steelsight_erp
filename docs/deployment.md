@@ -1,6 +1,6 @@
 # Deploying Steelsight
 
-The ERP runs on Render from a Docker image, with its database and photos on Supabase. GitHub Actions runs the tests, builds the image from the `Dockerfile`, pushes it to GitHub's container registry, and asks Render to run it.
+The web app runs on Render from a Docker image, with its database and photos on Supabase. GitHub Actions runs the tests, builds the image from the `Dockerfile`, pushes it to GitHub's container registry, and asks Render to run it.
 
 The image is `ghcr.io/owochiii/steelsight_erp`. Each build is tagged with its full commit ID, and the newest build from `master` is also tagged `latest`.
 
@@ -14,7 +14,7 @@ Never put these values in the repository. They belong in Render's environment, G
 4. Copy the session pooler connection details from the project's **Connect** panel. Use the session pooler because Supabase's direct connection is IPv6 unless you buy its IPv4 add-on.
 5. Copy the project URL and server key. If the newer secret key format is refused when uploading a photo, try the `service_role` key.
 
-The first start of the ERP creates the schema through Flyway. After that, give the detection service its login, once, in the SQL editor:
+The first start of the web app creates the schema through Flyway. After that, give the detection service its login, once, in the SQL editor:
 
 ```sql
 ALTER ROLE steelsight_detection LOGIN PASSWORD '<a strong password>';
@@ -49,10 +49,10 @@ Create a web service from an **existing image** with:
 | `ADMIN_EMPLOYEE_CODE` | The first admin's code, or leave unset for `ADMIN` |
 | `ADMIN_PASSWORD` | A strong password for the first admin |
 | `APP_BASE_URL` | `https://<your service>.onrender.com`, for the link at the end of each Zalo message |
-| `ZALO_BOT_TOKEN` | Optional. The bot token from Zalo Bot Creator (bot.zaloplatforms.com). Without it and the link, Zalo is off and notices stay in the web ERP |
+| `ZALO_BOT_TOKEN` | Optional. The bot token from Zalo Bot Creator (bot.zaloplatforms.com). Without it and the link, Zalo is off and notices stay in the web app |
 | `ZALO_BOT_LINK` | The bot's share link (`https://zalo.me/...`), opened from the home page |
 | `ZALO_WEBHOOK_SECRET` | A random string of 8 to 256 characters, for example from `openssl rand -hex 24`. Zalo sends it with each webhook call |
-| `ZALO_WEBHOOK_URL` | `https://<your service>.onrender.com/zalo/webhook`. With the secret set, the ERP registers it with Zalo at startup |
+| `ZALO_WEBHOOK_URL` | `https://<your service>.onrender.com/zalo/webhook`. With the secret set, the web app registers it with Zalo at startup |
 
 **Zalo:** after setting these and redeploying, check the log for the webhook registration. Then log in,
 click **Link Zalo** on the home page, and send the 6-digit code to the bot; it should reply. Render's

@@ -37,10 +37,10 @@ Direction becomes a property of movement, so standing at the camera has no effec
 
 **Risks:**
 - A lost track mid-crossing misses that crossing.
-- A worker recognised entering but not leaving stays open until auto-closed; the ERP flags this for review when no vest is linked (ADR-111).
+- A worker recognised entering but not leaving stays open until auto-closed; the web app flags this for review when no vest is linked (ADR-111).
 
 **Compliance Impact:** ⭐ *CASE 2.0*
-- Gate snapshots and face similarity are personal data; check-ins go to the ERP under its retention rules.
+- Gate snapshots and face similarity are personal data; check-ins go to the web app under its retention rules.
 
 **Decisions unlocked (ADR tiếp theo có thể viết):**
 - ADR-111.

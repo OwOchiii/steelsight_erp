@@ -126,7 +126,7 @@
 | Category | Requirement | Target | Verification Method | Compliance Basis |
 |----------|-------------|--------|---------------------|------------------|
 | Encryption in transit | Browser → Render | HTTPS (Render certificate) | §14.3 | PDPL |
-| Encryption in transit | ERP → Supabase | `sslmode=require` | `DB_URL` | PDPL |
+| Encryption in transit | Web app → Supabase | `sslmode=require` | `DB_URL` | PDPL |
 | Public data API | Supabase Data API blocked | RLS on every table | `RepositoryIntegrationTest.everyPublicTableHasRowLevelSecurity` | PDPL |
 | Container | Non-root user (uid 1001), JRE only | configured | `Dockerfile` | — |
 | Secrets | None in Git; env only | configured | `.env.example`, `.gitignore` | PDPL |

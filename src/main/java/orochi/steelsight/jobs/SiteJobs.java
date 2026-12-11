@@ -80,7 +80,7 @@ public class SiteJobs {
                 + " completed=" + completed;
     }
 
-    /** 07:00: the Admin gets the overdue violations and the pending overtime; each team leader his team's. */
+    /** 07:00 (WF 1.2.11 step 3): the Admin gets the overdue violations and the pending overtime list. */
     @Transactional
     public String morning(LocalDateTime scheduledFor) {
         long overdue = count("SELECT count(*) FROM violation WHERE review_status = 'OVERDUE'");
@@ -92,13 +92,6 @@ public class SiteJobs {
         if (pending > 0) {
             notifications.notifyAll(admins, NotificationKind.PENDING_OVERTIME_LIST, Map.of("count", pending), "/overtime");
         }
-        jdbc.query("""
-                SELECT t.manager_id, count(*) FROM pending_overtime p JOIN app_user u ON u.id = p.user_id
-                JOIN team t ON t.id = u.team_id
-                WHERE p.status = 'PENDING' AND p.expires_at > now() AND t.manager_id IS NOT NULL
-                GROUP BY t.manager_id""", row -> {
-            notifications.notify(row.getLong(1), NotificationKind.PENDING_OVERTIME_LIST, Map.of("count", row.getLong(2)), "/attendance/team");
-        });
         return "overdue=" + overdue + " pendingOvertime=" + pending;
     }
 

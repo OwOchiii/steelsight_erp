@@ -20,7 +20,7 @@ A worker who leaves still has shifts, check-ins and violations that past pay was
 |--------|-------|------|------|
 | A | Hard delete users and tickets | Data is really gone | Breaks foreign keys; loses pay history |
 | B | Soft delete everything, including the embedding | Simple, uniform | Keeps biometric data after it's needed |
-| C | Soft delete (`deleted_at`) for `app_user` and `ticket`; on a user's soft delete a trigger deletes the `face_embedding` row in the same transaction, and the ERP clears `face_file_path` and removes the photo file after commit | History kept; biometrics erased | Two mechanisms to understand |
+| C | Soft delete (`deleted_at`) for `app_user` and `ticket`; on a user's soft delete a trigger deletes the `face_embedding` row in the same transaction, and the web app clears `face_file_path` and removes the photo file after commit | History kept; biometrics erased | Two mechanisms to understand |
 
 ## Decision — Quyết định
 *We chose option C.* `UserService.softDelete()` sets `deleted_at`, `is_active = false`, clears `face_file_path`, and registers deletion of the photo file for after commit. `trg_user_erase_embedding` deletes the embedding row when `deleted_at` goes from NULL to a value. `SoftDeletableRepository.require()` treats soft-deleted rows as not found; sign-in uses `findByEmployeeCodeAndDeletedAtIsNull`.

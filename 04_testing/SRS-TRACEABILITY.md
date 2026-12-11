@@ -1,4 +1,4 @@
-# SRS traceability: web ERP
+# SRS traceability: web app
 
 Maps each business rule (BR), change request (CR) and main workflow of
 `Report3_Software_Requirement_Specification.docx` (revision 23/11/2026) to the tests that check it.
@@ -55,7 +55,7 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-37 | Pending OT 48 h / 2nd of month | `SrsShiftsAndJobsTest.br37_…`, `srs/ShiftAttendanceTest.br37_…` |
 | BR-38 | Valid OT = overlap | `srs/ShiftAttendanceTest.br38_…` |
 | BR-39 | Manual entry: reason 10–500, history | `ServiceIntegrationTest.aCorrectionKeeps…`, `HsePagesIntegrationTest.anOfficerCanAddAndCorrectACheckIn` |
-| BR-40–BR-45 | PPE detection, timers, cooldown, combined type | *Desktop*: `steelsight-demo` `test_safety.py`, `test_erp_mapping.py`; ERP accepts `NO_HARD_HAT_AND_VEST` (`SrsViolationReviewTest`) |
+| BR-40–BR-45 | PPE detection, timers, cooldown, combined type | *Desktop*: `steelsight-demo` `test_safety.py`, `test_erp_mapping.py`; web app accepts `NO_HARD_HAT_AND_VEST` (`SrsViolationReviewTest`) |
 | BR-46 | Gate suggestion ±30 s | `SrsViolationReviewTest.br46_…` (3) |
 | BR-47 | Zone suggestion is never a decision | `SrsViolationReviewTest.br47_…` |
 | BR-48 | PENDING_REVIEW, HSE confirms | `SrsViolationReviewTest.br48_…`, `RepositoryIntegrationTest`, `schema_checks.sql` |
@@ -79,16 +79,16 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-68 | Day off request | `SrsTicketRulesTest.msg43_…`, `msg44_aDayOff…`, `msg45_twoLiveDayOff…`, `br68_…`; `srs/ShiftAttendanceTest.br68_…` |
 | BR-69 | Age in working days; month-end list | `SrsTicketRulesTest.br69_…`, `SrsShiftsAndJobsTest` |
 | BR-70 | Month lock freezes scores, blocks changes | `SafetyScoreTest.br70_…`, `SrsShiftsAndJobsTest.br70_…`, `SrsViolationReviewTest.msg33_…` |
-| BR-71 | Report sheets, provisional, export log | `TeamsTicketsAndReportTest` |
+| BR-71 | Report sheets, export only after the lock, export log | `TeamsTicketsAndReportTest` |
 | BR-72–BR-76 | Desktop texts, login, offline queue, camera offline, evidence retention | *Desktop*: `steelsight-demo` `test_srs_desktop.py`, `test_outbox.py`, `test_sync.py`; Zalo texts in Vietnamese: `ZaloNoticesTest` |
 | BR-77 | Leave early request; the scanner lets the person out early | `SrsTicketRulesTest.br77_…`, `msg44_leaveEarly…`, `br77_aShiftHasOnlyOneLeaveEarlyRequest`, `br67_anExplainedCheckOutAfterALeaveEarlyRequest…`, `msg45_leaveEarlyIsRefusedOnADayThatAlreadyHasADayOff`, `theDetectionRoleSeesWhichShiftsHaveTimeOff`; `srs/ShiftAttendanceTest.br77_…`, `br68_br77_overlappingTimeOffIsCountedOnce` |
 
 ## Change requests (SRS 5.5)
 
-| CR | Status in the ERP |
+| CR | Status in the web app |
 |---|---|
 | CR-01 Remove vest numbers | Done: V26 drops `ppe_vest`, `ppe_linking` and both `ppe_linking_id` columns (`schema_checks.sql`); the detection app stopped writing them on 23/11/2026 |
-| CR-02 Remove burst alert | Done: V26 drops `safety_alert` and the ERP removes `POST /api/v1/detection/alerts` (`schema_checks.sql`); the detection app no longer calls it |
+| CR-02 Remove burst alert | Done: V26 drops `safety_alert` and the web app removes `POST /api/v1/detection/alerts` (`schema_checks.sql`); the detection app no longer calls it |
 | CR-03 Zones with kind and name | Done, plus owning team (`SrsViolationReviewTest.cr03_…`) |
 | CR-04 CAM-02 in/out, any time | *Desktop*: PPE rules run on every camera at any time |
 | CR-05 Review statuses, dismiss, stranger | Done |
@@ -100,10 +100,10 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | CR-11 Alert routing by duty | Done |
 | CR-12 Scheduled jobs with run log and catch-up | Done (`job_run`, `SrsShiftsAndJobsTest`) |
 | CR-13 Uptime monitor | Deployment: set up outside the code |
-| CR-14 FRONT photo and consent | Done in the ERP; the detection app must not enrol without READY FRONT |
+| CR-14 FRONT photo and consent | Done in the web app; the detection app must not enrol without READY FRONT |
 | CR-15 My/Team Attendance | Done |
 | CR-16 Regular/Overtime shifts, notices | Done |
-| CR-17 Attendance rules | Done in both; the detection app attaches within 60 min, like the ERP trigger |
+| CR-17 Attendance rules | Done in both; the detection app attaches within 60 min, like the web app trigger |
 | CR-18 Incomplete flag, 4 h close, explanation, half day | Done |
 | CR-19 Pending overtime | Done |
 | CR-20 Day off and leave early requests | Done |
@@ -128,13 +128,14 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | 1.2.2 Onboarding, consent, face, Zalo | `AccountPagesTest`, `ZaloNoticesTest` |
 | 1.2.3 Teams and weekly scheduling | `SrsShiftsAndJobsTest`, `ManagerPagesIntegrationTest` |
 | 1.2.4 Gate check-in/out | `SrsWorkflowTest.workflow124_…`, `AutoCloseCheckInTest` |
-| 1.2.5 Gate PPE check | `SrsViolationReviewTest.br46_…` (ERP side) |
+| 1.2.5 Gate PPE check | `SrsViolationReviewTest.br46_…` (web app side) |
 | 1.2.6 Work-zone monitoring and alert | `SrsWorkflowTest.workflow126_127_…`, `SrsViolationReviewTest.br54_…` |
 | 1.2.7 Review and confirmation | `SrsWorkflowTest.workflow126_127_…`, `SrsViolationReviewTest` |
 | 1.2.8 Appeal | `SrsWorkflowTest.workflow128_…`, `SrsTicketRulesTest` |
 | 1.2.9 Attendance error | `SrsTicketRulesTest.br66_…` |
 | 1.2.10 Missing check-out | `SrsWorkflowTest.workflow1210_…` |
 | 1.2.11 Pending overtime | `SrsWorkflowTest.workflow1211_…`, `SrsShiftsAndJobsTest.br37_…` |
-| 1.2.12 Day off and leave early | `SrsWorkflowTest.workflow1212_…` |
-| 1.2.13 Score, bonus, report | `SrsWorkflowTest.workflow1213_…`, `SafetyScoreTest`, `TeamsTicketsAndReportTest` |
-| 1.2.14 Offline queue and notifications | Notifications: `ZaloNoticesTest`; event-ID retries: `schema_checks.sql`; offline queue: *Desktop* |
+| 1.2.12 Day off request | `SrsWorkflowTest.workflow1212_…` |
+| 1.2.13 Leave early request | `SrsWorkflowTest.workflow1213_…` |
+| 1.2.14 Score, bonus, report | `SrsWorkflowTest.workflow1214_…`, `SafetyScoreTest`, `TeamsTicketsAndReportTest` |
+| 1.2.15 Offline queue and notifications | Notifications: `ZaloNoticesTest`; event-ID retries: `schema_checks.sql`; offline queue: *Desktop* |

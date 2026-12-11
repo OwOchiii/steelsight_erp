@@ -278,7 +278,7 @@ async def auth_guard(request, call_next): return await call_next(request)   # to
 
 ### Suspension Criteria
 
-- ERP schema change blocks a mapped write
+- Web app schema change blocks a mapped write
 - A new architecture question needs an ADR
 - The test run is broken by an unrelated change
 

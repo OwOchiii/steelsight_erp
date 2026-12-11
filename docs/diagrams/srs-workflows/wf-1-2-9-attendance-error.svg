@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1230" height="1368" viewBox="0 0 1230 1368" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-9-attendance-error" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">Attendance Error Report Workflow</text>
+<rect x="30.0" y="44" width="250" height="1314.3999999999999" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="155.0" y="66.2">Employee</tspan></text>
+<rect x="280.0" y="44" width="370" height="1314.3999999999999" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="280.0" y="44" width="370" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="465.0" y="66.2">Desktop App</tspan></text>
+<rect x="650.0" y="44" width="300" height="1314.3999999999999" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="650.0" y="44" width="300" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="800.0" y="66.2">Web App</tspan></text>
+<rect x="950.0" y="44" width="250" height="1314.3999999999999" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="950.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="1075.0" y="66.2">Admin</tspan></text>
+<path d="M155.0,150.0 L155.0,196.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M155.0,248.0 L155.0,264.5 L385.0,264.5 L385.0,281.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M460.0,314.0 L510.0,314.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M385.0,347.0 L385.0,377.3 L155.0,377.3 L155.0,407.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M155.0,459.6 L155.0,518.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M155.0,570.0 L155.0,595.7 L800.0,595.7 L800.0,621.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M725.0,654.4 L50.0,654.4 L50.0,544.0 L75.0,544.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M800.0,687.4 L800.0,738.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M800.0,790.8 L800.0,820.0 L1075.0,820.0 L1075.0,849.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M1075.0,901.2 L1075.0,952.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M1000.0,985.6 L880.0,985.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M800.0,1011.6 L800.0,1057.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M1075.0,1018.6 L1075.0,1070.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M1075.0,1122.0 L1075.0,1151.2 L800.0,1151.2 L800.0,1180.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<path d="M800.0,1232.4 L800.0,1278.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-9-attendance-error)"/>
+<rect x="100.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="134.2">Start</tspan></text>
+<rect x="75.0" y="196.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="226.2">1. Stand at point X</tspan></text>
+<polygon points="385.0,281.0 460.0,314 385.0,347.0 310.0,314" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="385.0" y="317.9">2. Recognized?</tspan></text>
+<rect x="510.0" y="290.0" width="130" height="48" rx="24.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="575.0" y="310.7">Normal check-in</tspan><tspan x="575.0" y="325.7">(1.2.4)</tspan></text>
+<rect x="75.0" y="407.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="430.3">3. Photograph the gate</tspan><tspan x="155.0" y="445.3">screen</tspan></text>
+<rect x="75.0" y="518.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="155.0" y="548.2">4. Report the error</tspan></text>
+<polygon points="800.0,621.4 875.0,654.4 800.0,687.4 725.0,654.4" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="800.0" y="651.4">5. Report</tspan><tspan x="800.0" y="665.1">complete?</tspan></text>
+<rect x="720.0" y="738.8" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="800.0" y="769.0">6. Queue for the Admin</tspan></text>
+<rect x="995.0" y="849.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="1075.0" y="879.4">7. Check the evidence</tspan></text>
+<polygon points="1075.0,952.6 1150.0,985.6 1075.0,1018.6 1000.0,985.6" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="1075.0" y="989.5">8. Report correct?</tspan></text>
+<rect x="720.0" y="959.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="800.0" y="989.8">11. Reject with note</tspan></text>
+<rect x="745.0" y="1057.6" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="800.0" y="1081.8">End</tspan></text>
+<rect x="995.0" y="1070.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="1075.0" y="1100.2">9. Record by hand</tspan></text>
+<rect x="720.0" y="1180.4" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="800.0" y="1203.1">10. Keep history,</tspan><tspan x="800.0" y="1218.1">resolve</tspan></text>
+<rect x="745.0" y="1278.4" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="800.0" y="1302.6">End</tspan></text>
+<text x="468.0" y="308.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="392.0" y="363.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="717.0" y="648.4" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">No</text>
+<text x="807.0" y="703.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="992.0" y="979.6" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">No</text>
+<text x="1082.0" y="1034.6" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+</svg>

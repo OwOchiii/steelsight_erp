@@ -1,4 +1,4 @@
-# ADR-109 — Detection creates stable event IDs for every ERP write
+# ADR-109 — Detection creates stable event IDs for every web app write
 
 **Status:** `Accepted`
 **Date:** 2026-11-09
@@ -7,12 +7,12 @@
 **US References:** `US-SYS-001` ⭐ *CASE 2.0*
 **BR References:** `BR-SYN-004`, `BR-SYN-005` ⭐ *CASE 2.0*
 
-> Scope: SteelSight **detection app**. Recorded retrospectively from the code (`erp/mapping.py`, `gate/monitor.py`). This is the producer side of ERP ADR-005. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
+> Scope: SteelSight **detection app**. Recorded retrospectively from the code (`erp/mapping.py`, `gate/monitor.py`). This is the producer side of web app ADR-005. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
 
 ---
 
 ## Context — Bối cảnh
-The outbox can resend after a lost acknowledgement. One local `missing_both` violation becomes two ERP rows, and both must stay stable across retries.
+The outbox can resend after a lost acknowledgement. One local `missing_both` violation becomes two web app rows, and both must stay stable across retries.
 
 ## Options Considered — Các lựa chọn đã xem xét
 
@@ -25,7 +25,7 @@ The outbox can resend after a lost acknowledgement. One local `missing_both` vio
 *We chose option B.* `gate_in` also carries a separate `link_event_id` for its `ppe_linking` row.
 
 ## Rationale — Lý do
-ERP uniqueness only works if the producer never changes the ID.
+Web app uniqueness only works if the producer never changes the ID.
 
 ## Consequences — Hệ quả
 **Positive:**

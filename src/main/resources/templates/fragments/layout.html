@@ -90,7 +90,6 @@
             <th:block sec:authorize="hasAuthority('USER_READ_ALL')"><a th:replace="~{fragments/layout :: navItem(@{/workers}, 'user-round', #{nav.workers}, ${active == 'workers'}, null)}"></a></th:block>
             <th:block sec:authorize="hasAnyAuthority('REPORT_EXPORT_TEAM', 'REPORT_EXPORT_ALL')"><a th:replace="~{fragments/layout :: navItem(@{/reports}, 'clipboard-check', #{nav.reports}, ${active == 'reports'}, null)}"></a></th:block>
             <th:block sec:authorize="hasAuthority('USER_MANAGE')"><a th:replace="~{fragments/layout :: navItem(@{/zones}, 'map-pin', #{nav.zones}, ${active == 'zones'}, null)}"></a></th:block>
-            <th:block sec:authorize="hasAuthority('USER_MANAGE')"><a th:replace="~{fragments/layout :: navItem(@{/settings}, 'layout-dashboard', #{nav.settings}, ${active == 'settings'}, null)}"></a></th:block>
         </div>
     </nav>
 </aside>

@@ -1,6 +1,6 @@
 # Steelsight: Detailed Design
 
-This is section 3 of the design (Report 4). It lists the features of the web ERP and the detection app,
+This is section 3 of the design (Report 4). It lists the features of the web app and the detection app,
 with the classes and operations that carry each one. The class diagrams, sequence diagrams and state
 machines are PlantUML in the technical design specifications (TDS) of `03_implement/`, one per module.
 Each feature below points to the TDS that draws it.
@@ -27,18 +27,18 @@ The detection app's own TDS are in its repository, `steelsight-demo/03_implement
 
 | # | Feature | Runs in | Main tables | TDS |
 | --- | --- | --- | --- | --- |
-| 3.1 | Sign-in and session | Web ERP | app_user, role, permission | IAM |
-| 3.2 | Accounts, face photos and Zalo link | Web ERP | app_user, face_embedding, zalo_link_code | IAM, STO, NTF |
-| 3.3 | Teams, zones and cameras | Web ERP | team, zone, camera | SCH |
-| 3.4 | Shift planning and timetable | Web ERP | shift, schedule_notice | SCH |
-| 3.5 | Attendance and pending overtime | Web ERP, database | check_in, check_in_correction, pending_overtime | ATT |
-| 3.6 | Violation review and appeal | Web ERP, database | violation | PPE |
-| 3.7 | Safety score and bonus level | Web ERP, database | violation, safety_policy, monthly_score | PPE, RPT |
-| 3.8 | Tickets | Web ERP | ticket, ticket_category, ticket_comment, ticket_participant | TKT |
-| 3.9 | Notifications and the Zalo bot | Web ERP, database | notification, notification_delivery | NTF |
-| 3.10 | Scheduled jobs and month closing | Web ERP | job_run, month_lock, monthly_score | PLT |
-| 3.11 | Home page and monthly report | Web ERP | all of the above, report_export | RPT |
-| 3.12 | Photo storage | Web ERP | (files) | STO |
+| 3.1 | Sign-in and session | Web App | app_user, role, permission | IAM |
+| 3.2 | Accounts, face photos and Zalo link | Web App | app_user, face_embedding, zalo_link_code | IAM, STO, NTF |
+| 3.3 | Teams, zones and cameras | Web App | team, zone, camera | SCH |
+| 3.4 | Shift planning and timetable | Web App | shift, schedule_notice | SCH |
+| 3.5 | Attendance and pending overtime | Web App, database | check_in, check_in_correction, pending_overtime | ATT |
+| 3.6 | Violation review and appeal | Web App, database | violation | PPE |
+| 3.7 | Safety score and bonus level | Web App, database | violation, safety_policy, monthly_score | PPE, RPT |
+| 3.8 | Tickets | Web App | ticket, ticket_category, ticket_comment, ticket_participant | TKT |
+| 3.9 | Notifications and the Zalo bot | Web App, database | notification, notification_delivery | NTF |
+| 3.10 | Scheduled jobs and month closing | Web App | job_run, month_lock, monthly_score | PLT |
+| 3.11 | Home page and monthly report | Web App | all of the above, report_export | RPT |
+| 3.12 | Photo storage | Web App | (files) | STO |
 | 3.13 | Detection: gate check-in, PPE monitoring, outbox and sync | Detection app | check_in, violation, face_embedding | DET-* |
 
 In the tables below, *Controller* classes are in `web`, and the operations are the public methods.
@@ -116,7 +116,7 @@ Diagrams: SCH §6 (plan a shift, overlap refused, shift state machine).
 ## 3.5 Attendance and Pending Overtime
 
 The detection app records face check-ins and check-outs (3.13). A database trigger attaches each visit
-to the person's shift if it starts at most 60 minutes before (BR-30). The ERP judges each visit against
+to the person's shift if it starts at most 60 minutes before (BR-30). The web app judges each visit against
 its shift: late after 5 minutes, early leave, paid hours by the shift frame, visits under 10 minutes
 ignored (BR-31 to BR-33). A visit with no check-out 20 minutes after the shift is flagged Incomplete and
 closed 4 hours after, with no guessed time (BR-35). An HSE Officer, or the Admin, records or corrects a
@@ -131,7 +131,7 @@ overtime shift (BR-34, BR-37).
 | `AttendanceRules` | Service | `assess(visit)`: late, early, missing check-out, too short |
 | `AttendanceCalculator`, `ShiftAttendance` | Service | Paid hours, absences, half day for an unexplained missing check-out (company setting, BR-36), valid and pending overtime |
 | `CheckOutHours` | Component | `fill`: adds the paid hours to CHECK_OUT notices before Zalo sends them |
-| `PendingOvertimeService` | Service | `createFromVisits`, `expire`, `cancel`, `leaderNote`, `listOpen` |
+| `PendingOvertimeService` | Service | `createFromVisits`, `expire`, `cancel`, `listOpen` |
 | `CheckIn`, `CheckInCorrection`, `PendingOvertime` | Entity | See [database-design.md](database-design.md) 2.3 |
 
 Diagrams: ATT §5 and §6 (gate check-in, manual correction, visit and enrolment state machines). See the
@@ -184,9 +184,9 @@ Anyone can open a ticket in one of six categories: PPE appeal, attendance error,
 day off request, leave early request and other (BR-60). A day off covers every regular shift of the
 person from one day to another (BR-68); a leave early request has no clock times and counts from the
 real check-out to the shift end (BR-77). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
-ticket they opened. The team leader of the author can read and comment. For a PPE appeal or an attendance
-error, the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
-officer on duty at that time (the detection time, or the time at the gate) is listed first and already
+ticket they opened. The team leader of the author can read and comment. For a PPE appeal (and only
+then), the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
+officer on duty at that time (the detection time) is listed first and already
 chosen. The author can cancel an open ticket.
 The Admin decides: APPROVED or REJECTED, or UPHELD or OVERTURNED for an appeal. Approving an attendance
 error or a missing check-out corrects the visit, and the correction names the ticket.
@@ -201,10 +201,10 @@ Diagrams: TKT §5 and §6 show routing to HSE and the older categories; the rule
 
 ## 3.9 Notifications and the Zalo Bot
 
-Every notice is saved first and shown in the web ERP (the bell and the Notifications page), then a
+Every notice is saved first and shown in the web app (the bell and the Notifications page), then a
 delivery row says whether Zalo must send it (BR-15, BR-16). Notices store a kind and parameters, so each
 reader sees them in their own language; the Zalo copy is Vietnamese. Violation alerts and gate check-in
-and check-out notices are made by database triggers; the rest by the ERP.
+and check-out notices are made by database triggers; the rest by the web app.
 
 1. A notice is inserted (by a service through `NotificationService.notify`, or by a trigger).
 2. A trigger adds its delivery row: PENDING if the person linked Zalo, otherwise SKIPPED.
@@ -253,7 +253,7 @@ on-site list; the Admin's open tickets and failed face photos; team rosters for 
 worked out in Java (`Charts`) and drawn in HTML and CSS.
 
 The monthly report is exported by a team leader for their own team or by the Admin for the site
-(BR-71). Before the month is locked it says "Provisional". Each export is logged. The sheets are in
+(BR-71). A month can be exported only once it is locked, from the 3rd working day of the next month. Each export is logged. The sheets are in
 [security-and-report-design.md](security-and-report-design.md), section 4.
 
 | Class | Stereotype | Main operations |
@@ -277,7 +277,7 @@ Storage URL.
 | --- | --- | --- |
 | `PhotoStorage` | Interface | `store(album, photo)` returns the stored name; `load(album, name)`; `delete(album, name)`; `contentType(name)` |
 | `LocalPhotoStorage`, `SupabasePhotoStorage` | Component | The two implementations, chosen by `steelsight.storage.type` |
-| `PhotoAlbum`, `PhotoFormat` | Enum | TICKET, FACE and EVIDENCE, each with its bucket (the ERP only reads EVIDENCE); the image type from its bytes |
+| `PhotoAlbum`, `PhotoFormat` | Enum | TICKET, FACE and EVIDENCE, each with its bucket (the web app only reads EVIDENCE); the image type from its bytes |
 
 Diagrams: STO §5 and §6.
 

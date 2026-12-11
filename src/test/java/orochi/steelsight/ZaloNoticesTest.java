@@ -172,9 +172,9 @@ class ZaloNoticesTest extends PageTestSupport {
         assertThat(chatOf(worker)).isEqualTo(CHAT);
     }
 
-    /** BR-15: every notice is saved in the ERP first; someone without Zalo gets it there only. */
+    /** BR-15: every notice is saved in the web app first; someone without Zalo gets it there only. */
     @Test
-    void br15_aNoticeIsSavedInTheErpEvenWithoutZalo() {
+    void br15_aNoticeIsSavedInTheWebAppEvenWithoutZalo() {
         OffsetDateTime in = LocalDateTime.of(2026, 11, 20, 7, 55).atZone(SITE).toOffsetDateTime();
         checkIns.recordManual(hse, new CheckInService.ManualCheckIn(worker, null, null, in, null, "Gate camera was down"));
 
@@ -228,11 +228,11 @@ class ZaloNoticesTest extends PageTestSupport {
     void br17_aLongTextIsCutAndEndsWithTheLink() throws Exception {
         var fit = ZaloDispatcher.class.getDeclaredMethod("fit", String.class, String.class);
         fit.setAccessible(true);
-        String text = (String) fit.invoke(null, "x".repeat(2500), "https://erp/tickets/1");
+        String text = (String) fit.invoke(null, "x".repeat(2500), "https://app/tickets/1");
 
         assertThat(text.length()).isLessThanOrEqualTo(2000);
-        assertThat(text).startsWith("x".repeat(1900)).endsWith("https://erp/tickets/1");
-        assertThat((String) fit.invoke(null, "short", "https://erp/a")).isEqualTo("short\nhttps://erp/a");
+        assertThat(text).startsWith("x".repeat(1900)).endsWith("https://app/tickets/1");
+        assertThat((String) fit.invoke(null, "short", "https://app/a")).isEqualTo("short\nhttps://app/a");
     }
 
     /** BR-07: deleting an account removes its Zalo link. */
@@ -475,13 +475,13 @@ class ZaloNoticesTest extends PageTestSupport {
         assertThat(jdbc.queryForObject("SELECT params ->> 'hours' FROM notification WHERE id = " + notice, String.class)).isNull();
     }
 
-    /** Only the gate speaks: the ERP's own writes, corrections and automatic closes send no check-in or check-out notice. */
+    /** Only the gate speaks: the web app's own writes, corrections and automatic closes send no check-in or check-out notice. */
     @Test
-    void erpWritesAndAutomaticClosesSendNoGateNotice() {
-        Long byErp = jdbc.queryForObject("""
+    void appWritesAndAutomaticClosesSendNoGateNotice() {
+        Long byWebApp = jdbc.queryForObject("""
                 INSERT INTO check_in (user_id, check_in_at, method, face_similarity, event_id)
                 VALUES (?, now() - interval '3 hours', 'FACE', 60, gen_random_uuid()) RETURNING id""", Long.class, worker);
-        jdbc.update("UPDATE check_in SET check_out_at = now() - interval '1 hour' WHERE id = ?", byErp);
+        jdbc.update("UPDATE check_in SET check_out_at = now() - interval '1 hour' WHERE id = ?", byWebApp);
         Long stale = asDetection("""
                 INSERT INTO check_in (user_id, check_in_at, method, face_similarity, event_id)
                 VALUES (?, now() - interval '2 days', 'FACE', 60, gen_random_uuid()) RETURNING id""", other);

@@ -8,7 +8,7 @@ import orochi.steelsight.model.BaseModel;
 
 /**
  * One face photo of a worker in the enrolment queue: one row per worker and angle (FacePose).
- * The ERP only queues photos; the detection service computes and matches the vectors, so the
+ * The web app only queues photos; the detection service computes and matches the vectors, so the
  * embedding column is deliberately not mapped here.
  */
 @Getter

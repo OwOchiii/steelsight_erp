@@ -1,4 +1,4 @@
-# ADR-011 — Face enrolment is a database queue; the ERP never handles vectors
+# ADR-011 — Face enrolment is a database queue; the web app never handles vectors
 
 **Status:** `Accepted`
 **Date:** 2026-11-04
@@ -12,21 +12,21 @@
 ---
 
 ## Context — Bối cảnh
-Gate check-in matches faces with InsightFace on the GPU laptop. Someone must turn an admin's uploaded photo into a 512-dimension vector. The ERP has no GPU and sleeps when idle; the detection service is not always running.
+Gate check-in matches faces with InsightFace on the GPU laptop. Someone must turn an admin's uploaded photo into a 512-dimension vector. The web app has no GPU and sleeps when idle; the detection service is not always running.
 
 ## Options Considered — Các lựa chọn đã xem xét
 
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
-| A | ERP calls detection synchronously to enrol | Instant feedback | Fails whenever the laptop is off |
-| B | ERP computes the embedding | No dependency | Needs the model and a GPU on Render; impossible on the free tier |
-| C | `face_embedding` row per worker as a queue: ERP upserts `PENDING` with the photo path; detection picks up `PENDING`, writes `embedding` + `model_name` and sets `READY` or `FAILED` with `error_message` | Works asynchronously; ERP never touches vectors | Enrolment status lags until detection runs |
+| A | Web app calls detection synchronously to enrol | Instant feedback | Fails whenever the laptop is off |
+| B | Web app computes the embedding | No dependency | Needs the model and a GPU on Render; impossible on the free tier |
+| C | `face_embedding` row per worker as a queue: Web app upserts `PENDING` with the photo path; detection picks up `PENDING`, writes `embedding` + `model_name` and sets `READY` or `FAILED` with `error_message` | Works asynchronously; web app never touches vectors | Enrolment status lags until detection runs |
 
 ## Decision — Quyết định
 *We chose option C.* `queueForEnrolment(userId, path)` is one atomic `INSERT … ON CONFLICT (user_id) DO UPDATE` that resets status to `PENDING` and clears `embedding`, `model_name`, `error_message`. The JPA entity deliberately doesn't map the `embedding` column. `CHECK (status <> 'READY' OR (embedding IS NOT NULL AND model_name IS NOT NULL))` keeps READY honest.
 
 ## Rationale — Lý do
-Decoupled through the shared database (ADR-004), safe when either side is offline, and the ERP process never holds biometric vectors.
+Decoupled through the shared database (ADR-004), safe when either side is offline, and the web app process never holds biometric vectors.
 
 ## Consequences — Hệ quả
 **Positive:**
@@ -57,7 +57,7 @@ Theo ADR-011:
    Extra angles (V14): queueForEnrolment(userId, "LEFT"|"RIGHT", storedPhotoName) through
    UserService.changeFaceAngle, and deleteAngle through UserService.removeFaceAngle. Only the FRONT row
    mirrors app_user.face_file_path; LEFT/RIGHT photos live only in source_file_path.
-2. Do NOT map, read or log face_embedding.embedding in the ERP.
+2. Do NOT map, read or log face_embedding.embedding in the web app.
 3. Only USER_MANAGE holders may change or view face photos and enrolment status (UserService.faceEnrolment,
    faceStatuses, facePhotoPath, changeFaceAngle, removeFaceAngle, faceAngles, faceAnglePath).
 4. face_file_path holds only the stored file name in the FACE album, never a path or URL.

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1359" viewBox="0 0 1120 1359" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-13-leave-early" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">Leave Early Request Workflow</text>
+<rect x="30.0" y="44" width="260" height="1305.2" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="260" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="160.0" y="66.2">Employee</tspan></text>
+<rect x="290.0" y="44" width="260" height="1305.2" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="290.0" y="44" width="260" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="420.0" y="66.2">Desktop App</tspan></text>
+<rect x="550.0" y="44" width="280" height="1305.2" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="550.0" y="44" width="280" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="690.0" y="66.2">Web App</tspan></text>
+<rect x="830.0" y="44" width="260" height="1305.2" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="830.0" y="44" width="260" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="960.0" y="66.2">Admin</tspan></text>
+<path d="M160.0,150.0 L160.0,196.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M160.0,248.0 L160.0,273.7 L690.0,273.7 L690.0,299.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M615.0,332.4 L45.0,332.4 L45.0,222.0 L80.0,222.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M690.0,365.4 L690.0,416.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M690.0,468.8 L690.0,498.0 L160.0,498.0 L160.0,527.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M160.0,579.2 L160.0,604.9 L420.0,604.9 L420.0,630.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M495.0,663.6 L960.0,663.6 L960.0,851.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M420.0,696.6 L420.0,774.0 L240.0,774.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M160.0,800.0 L160.0,884.4 L885.0,884.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M960.0,917.4 L960.0,994.8 L790.0,994.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M1035.0,884.4 L1065.0,884.4 L1065.0,1197.2 L790.0,1197.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M710.0,1020.8 L710.0,1066.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<path d="M710.0,1223.2 L710.0,1269.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-13-leave-early)"/>
+<rect x="105.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="160.0" y="134.2">Start</tspan></text>
+<rect x="80.0" y="196.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="160.0" y="218.7">1. Create leave early</tspan><tspan x="160.0" y="233.7">request</tspan></text>
+<polygon points="690.0,299.4 765.0,332.4 690.0,365.4 615.0,332.4" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="690.0" y="336.2">2. Request valid?</tspan></text>
+<rect x="605.0" y="416.8" width="170" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="690.0" y="439.5">3. Queue for the Admin,</tspan><tspan x="690.0" y="454.5">allow early check-out</tspan></text>
+<rect x="80.0" y="527.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="160.0" y="557.4">4. Check out at the gate</tspan></text>
+<polygon points="420.0,630.6 495.0,663.6 420.0,696.6 345.0,663.6" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="420.0" y="660.6">5. Face</tspan><tspan x="420.0" y="674.3">recognized?</tspan></text>
+<rect x="80.0" y="748.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="160.0" y="770.7">6. Report the missed</tspan><tspan x="160.0" y="785.7">check-out (1.2.9)</tspan></text>
+<polygon points="960.0,851.4 1035.0,884.4 960.0,917.4 885.0,884.4" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="960.0" y="888.2">7. Approve?</tspan></text>
+<rect x="630.0" y="968.8" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="710.0" y="999.0">8. Apply time off</tspan></text>
+<rect x="655.0" y="1066.8" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="710.0" y="1091.0">End</tspan></text>
+<rect x="630.0" y="1171.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="710.0" y="1201.4">9. Reject: early leave</tspan></text>
+<rect x="655.0" y="1269.2" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="710.0" y="1293.4">End</tspan></text>
+<text x="607.0" y="326.4" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">No</text>
+<text x="697.0" y="381.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="503.0" y="657.6" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="427.0" y="712.6" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="967.0" y="933.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="1043.0" y="878.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+</svg>

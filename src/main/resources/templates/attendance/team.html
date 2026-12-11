@@ -73,17 +73,5 @@
         </table>
     </div>
 
-    <section class="panel mt-6" th:unless="${pending.isEmpty()}">
-        <div class="panel-head"><h2 th:text="#{overtime.title}">Pending overtime</h2></div>
-        <div class="panel-body">
-            <p class="quiet" th:text="#{overtime.leaderHint}">Tell the Admin who really worked overtime. The Admin adds the overtime shift.</p>
-            <form class="divider" method="post" th:each="row : ${pending}" th:action="@{/overtime/{id}/note(id=${row.id})}">
-                <strong th:text="|${row.name}: ${@display.dateTime(row.start)} - ${@display.time(row.end)} (${row.hours} h)|">Row</strong>
-                <label th:for="|note-${row.id}|" th:text="#{overtime.note}">Note to the Admin</label>
-                <input th:id="|note-${row.id}|" name="note" maxlength="500" th:value="${row.leaderNote}">
-                <div class="actions"><button type="submit" class="btn secondary" th:text="#{common.save}">Save</button></div>
-            </form>
-        </div>
-    </section>
 </main>
 </html>

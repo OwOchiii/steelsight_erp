@@ -35,7 +35,7 @@ public class PendingOvertimeService {
     private final SiteTime siteTime;
 
     public record Row(long id, long userId, String name, String code, String team, OffsetDateTime start,
-                      OffsetDateTime end, BigDecimal hours, OffsetDateTime expiresAt, String leaderNote) {
+                      OffsetDateTime end, BigDecimal hours, OffsetDateTime expiresAt) {
 
         public boolean endsSoon() {
             return Duration.between(OffsetDateTime.now(), expiresAt).compareTo(Duration.ofHours(12)) < 0;
@@ -50,7 +50,7 @@ public class PendingOvertimeService {
             access.require(actorId, Permissions.SHIFT_READ_TEAM);
         }
         return jdbc.query("""
-                SELECT p.id, p.user_id, u.full_name, u.employee_code, t.name, p.start_at, p.end_at, p.expires_at, p.leader_note
+                SELECT p.id, p.user_id, u.full_name, u.employee_code, t.name, p.start_at, p.end_at, p.expires_at
                 FROM pending_overtime p JOIN app_user u ON u.id = p.user_id LEFT JOIN team t ON t.id = u.team_id
                 WHERE p.status = 'PENDING' AND p.expires_at > now()
                   AND (? OR t.manager_id = ?)
@@ -59,7 +59,7 @@ public class PendingOvertimeService {
             OffsetDateTime start = time(row.getTimestamp(6));
             OffsetDateTime end = time(row.getTimestamp(7));
             return new Row(row.getLong(1), row.getLong(2), row.getString(3), row.getString(4), row.getString(5), start, end,
-                    ShiftAttendance.hoursOf(Duration.between(start, end)), time(row.getTimestamp(8)), row.getString(9));
+                    ShiftAttendance.hoursOf(Duration.between(start, end)), time(row.getTimestamp(8)));
         }, admin, actorId, teamId, teamId);
     }
 
@@ -89,22 +89,6 @@ public class PendingOvertimeService {
         }
         return jdbc.update("UPDATE pending_overtime SET status = 'CANCELLED', decided_at = now() WHERE status = 'PENDING' AND id = ANY (?)",
                 (Object) ids.toArray(Long[]::new));
-    }
-
-    /** The team leader says who really worked overtime (SRS 3.2.15: by a comment). */
-    public void leaderNote(Long actorId, Long pendingId, String note) {
-        access.require(actorId, Permissions.SHIFT_READ_TEAM);
-        String text = note == null ? null : note.strip();
-        if (text != null && text.length() > 500) {
-            throw new BusinessRuleException("A note can be at most 500 characters");
-        }
-        int changed = jdbc.update("""
-                UPDATE pending_overtime p SET leader_note = ?
-                FROM app_user u JOIN team t ON t.id = u.team_id
-                WHERE p.id = ? AND u.id = p.user_id AND t.manager_id = ? AND p.status = 'PENDING'""", text, pendingId, actorId);
-        if (changed == 0) {
-            throw new BusinessRuleException("This pending overtime is not of your team");
-        }
     }
 
     /**

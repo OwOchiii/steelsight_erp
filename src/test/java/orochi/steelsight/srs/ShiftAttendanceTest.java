@@ -64,7 +64,7 @@ class ShiftAttendanceTest {
     @Test
     void br32_br68_approvedLeaveIsLeaveNotEarlyLeave() {
         Leave leave = new Leave(LeaveType.PAID, at("2026-11-02T10:30"), at("2026-11-02T11:30"));
-        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "10:30")), List.of(leave), List.of(), NOW, d -> d, false);
+        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "10:30")), List.of(leave), List.of(), NOW, d -> d);
 
         assertThat(result.flags()).contains(Flag.PAID_LEAVE).doesNotContain(Flag.EARLY);
         assertThat(result.paidLeaveHours()).isEqualByComparingTo("1.00");
@@ -73,7 +73,7 @@ class ShiftAttendanceTest {
 
     @Test
     void br68_aDayOffWithNoVisitIsTheWholeShiftOffNotAbsent() {
-        Result result = ShiftAttendance.of(MORNING, List.of(), List.of(Leave.dayOff(LeaveType.PAID)), List.of(), NOW, d -> d, false);
+        Result result = ShiftAttendance.of(MORNING, List.of(), List.of(Leave.dayOff(LeaveType.PAID)), List.of(), NOW, d -> d);
 
         assertThat(result.flags()).contains(Flag.PAID_LEAVE).doesNotContain(Flag.ABSENT);
         assertThat(result.paidLeaveHours()).isEqualByComparingTo("4.50");
@@ -83,7 +83,7 @@ class ShiftAttendanceTest {
     @Test
     void br68_aDayOffNeverTakesAwayHoursOnSiteAndIsNotLate() {
         Result result = ShiftAttendance.of(MORNING, List.of(visit("09:00", "10:30")), List.of(Leave.dayOff(LeaveType.UNPAID)),
-                List.of(), NOW, d -> d, false);
+                List.of(), NOW, d -> d);
 
         assertThat(result.flags()).contains(Flag.UNPAID_LEAVE).doesNotContain(Flag.LATE, Flag.EARLY);
         assertThat(result.paidHours()).isEqualByComparingTo("1.50");
@@ -94,16 +94,16 @@ class ShiftAttendanceTest {
     @Test
     void br77_leaveEarlyCountsFromTheRealCheckOut() {
         Result left = ShiftAttendance.of(MORNING, List.of(visit("07:00", "10:10")), List.of(Leave.leaveEarly(LeaveType.PAID)),
-                List.of(), NOW, d -> d, false);
+                List.of(), NOW, d -> d);
         assertThat(left.flags()).contains(Flag.PAID_LEAVE, Flag.ON_TIME).doesNotContain(Flag.EARLY);
         assertThat(left.paidLeaveHours()).isEqualByComparingTo("1.33");
         assertThat(left.paidHours()).isEqualByComparingTo("3.17");
 
         Result onSite = ShiftAttendance.of(MORNING, List.of(visit("07:00", null)), List.of(Leave.leaveEarly(LeaveType.PAID)),
-                List.of(), at("2026-11-02T09:00"), d -> d, false);
+                List.of(), at("2026-11-02T09:00"), d -> d);
         assertThat(onSite.paidLeaveHours()).isEqualByComparingTo("0.00");
 
-        Result neverCame = ShiftAttendance.of(MORNING, List.of(), List.of(Leave.leaveEarly(LeaveType.PAID)), List.of(), NOW, d -> d, false);
+        Result neverCame = ShiftAttendance.of(MORNING, List.of(), List.of(Leave.leaveEarly(LeaveType.PAID)), List.of(), NOW, d -> d);
         assertThat(neverCame.flags()).contains(Flag.ABSENT);
     }
 
@@ -111,7 +111,7 @@ class ShiftAttendanceTest {
     @Test
     void br68_br77_overlappingTimeOffIsCountedOnce() {
         Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "10:00")),
-                List.of(Leave.dayOff(LeaveType.PAID), Leave.leaveEarly(LeaveType.PAID)), List.of(), NOW, d -> d, false);
+                List.of(Leave.dayOff(LeaveType.PAID), Leave.leaveEarly(LeaveType.PAID)), List.of(), NOW, d -> d);
 
         assertThat(result.paidLeaveHours()).isEqualByComparingTo("1.50");
         assertThat(result.paidHours()).isEqualByComparingTo("3.00");
@@ -121,7 +121,7 @@ class ShiftAttendanceTest {
     @Test
     void br33_paidHoursSubtractApprovedLeaveInsideTheVisit() {
         Leave leave = new Leave(LeaveType.UNPAID, at("2026-11-02T09:00"), at("2026-11-02T10:00"));
-        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "11:30")), List.of(leave), List.of(), NOW, d -> d, false);
+        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "11:30")), List.of(leave), List.of(), NOW, d -> d);
 
         assertThat(result.paidHours()).isEqualByComparingTo("3.50");
         assertThat(result.unpaidLeaveHours()).isEqualByComparingTo("1.00");
@@ -142,7 +142,7 @@ class ShiftAttendanceTest {
 
     @Test
     void aShiftStillAheadIsUpcomingNotAbsent() {
-        Result result = ShiftAttendance.of(MORNING, List.of(), List.of(), List.of(), at("2026-11-02T06:00"), d -> d, false);
+        Result result = ShiftAttendance.of(MORNING, List.of(), List.of(), List.of(), at("2026-11-02T06:00"), d -> d);
 
         assertThat(result.flags()).containsExactly(Flag.UPCOMING);
     }
@@ -150,7 +150,7 @@ class ShiftAttendanceTest {
     @Test
     void br33_aWholeShiftOnApprovedLeaveIsNotAbsent() {
         Leave leave = new Leave(LeaveType.PAID, MORNING.start(), MORNING.end());
-        Result result = ShiftAttendance.of(MORNING, List.of(), List.of(leave), List.of(), NOW, d -> d, false);
+        Result result = ShiftAttendance.of(MORNING, List.of(), List.of(leave), List.of(), NOW, d -> d);
 
         assertThat(result.flags()).containsExactly(Flag.PAID_LEAVE);
     }
@@ -182,7 +182,7 @@ class ShiftAttendanceTest {
     @Test
     void br37_pendingOvertimeShowsItsHoursAndWhenItEnds() {
         PendingOvertime pending = new PendingOvertime("PENDING", at("2026-11-02T11:50"), at("2026-11-02T12:50"), at("2026-11-04T11:50"));
-        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "12:50")), List.of(), List.of(pending), NOW, d -> d, false);
+        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "12:50")), List.of(), List.of(pending), NOW, d -> d);
 
         assertThat(result.flags()).contains(Flag.PENDING_OT);
         assertThat(result.pendingOvertimeHours()).isEqualByComparingTo("1.00");
@@ -192,7 +192,7 @@ class ShiftAttendanceTest {
     @Test
     void br37_cancelledPendingOvertimeIsShownAsCancelled() {
         PendingOvertime cancelled = new PendingOvertime("CANCELLED", at("2026-11-02T11:50"), at("2026-11-02T12:50"), at("2026-11-04T11:50"));
-        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "12:50")), List.of(), List.of(cancelled), NOW, d -> d, false);
+        Result result = ShiftAttendance.of(MORNING, List.of(visit("07:00", "12:50")), List.of(), List.of(cancelled), NOW, d -> d);
 
         assertThat(result.flags()).contains(Flag.CANCELLED_OT).doesNotContain(Flag.PENDING_OT);
         assertThat(result.pendingOvertimeHours()).isEqualByComparingTo("0");
@@ -201,7 +201,7 @@ class ShiftAttendanceTest {
     @Test
     void br38_anOvertimeShiftCountsTheOverlapAsValidOvertime() {
         Shift evening = new Shift(2, at("2026-11-02T18:00"), at("2026-11-02T22:00"), true);
-        Result result = ShiftAttendance.of(evening, List.of(visit("17:45", "21:30")), List.of(), List.of(), NOW, d -> d, false);
+        Result result = ShiftAttendance.of(evening, List.of(visit("17:45", "21:30")), List.of(), List.of(), NOW, d -> d);
 
         assertThat(result.flags()).contains(Flag.VALID_OT);
         assertThat(result.validOvertimeHours()).isEqualByComparingTo("3.50");
@@ -211,35 +211,35 @@ class ShiftAttendanceTest {
     @Test
     void br35_anIncompleteVisitCountsZeroUntilExplained() {
         Visit incomplete = new Visit(9, at("2026-11-02T07:00"), at("2026-11-02T15:30"), true, true, at("2026-11-02T23:00"), false);
-        Result result = ShiftAttendance.of(MORNING, List.of(incomplete), List.of(), List.of(), at("2026-11-03T10:00"),
-                flagged -> flagged.plusDays(3), false);
+        Result result = ShiftAttendance.of(MORNING, List.of(incomplete), List.of(), List.of(), at("2026-11-03T10:00"), flagged -> flagged.plusDays(3));
 
-        assertThat(result.flags()).contains(Flag.INCOMPLETE).doesNotContain(Flag.HALF_DAY, Flag.TO_REVIEW);
+        assertThat(result.flags()).contains(Flag.INCOMPLETE).doesNotContain(Flag.HALF_DAY);
         assertThat(result.paidHours()).isEqualByComparingTo("0");
     }
 
     @Test
-    void br36_whenTheExplanationPeriodEndsTheShiftCountsHalfWithTheSettingOn() {
+    void br36_whenTheExplanationPeriodEndsTheShiftCountsHalf() {
         Visit incomplete = new Visit(9, at("2026-11-02T07:00"), null, false, true, at("2026-11-02T23:00"), false);
-        Result result = ShiftAttendance.of(MORNING, List.of(incomplete), List.of(), List.of(), NOW, flagged -> flagged.plusDays(3), true);
+        Result result = ShiftAttendance.of(MORNING, List.of(incomplete), List.of(), List.of(), NOW, flagged -> flagged.plusDays(3));
 
         assertThat(result.flags()).contains(Flag.INCOMPLETE, Flag.HALF_DAY);
         assertThat(result.paidHours()).isEqualByComparingTo("2.25");
     }
 
     @Test
-    void br36_withTheSettingOffItCountsZeroAndIsToReview() {
-        Visit incomplete = new Visit(9, at("2026-11-02T07:00"), null, false, true, at("2026-11-02T23:00"), false);
-        Result result = ShiftAttendance.of(MORNING, List.of(incomplete), List.of(), List.of(), NOW, flagged -> flagged.plusDays(3), false);
+    void br36_aRejectedExplanationKeepsTheFlagAndCountsHalfAtOnce() {
+        Visit rejected = new Visit(9, at("2026-11-02T07:00"), null, false, true, at("2026-11-02T23:00"), false, true);
+        Result result = ShiftAttendance.of(MORNING, List.of(rejected), List.of(), List.of(), at("2026-11-03T10:00"),
+                flagged -> flagged.plusDays(3));
 
-        assertThat(result.flags()).contains(Flag.INCOMPLETE, Flag.TO_REVIEW);
-        assertThat(result.paidHours()).isEqualByComparingTo("0");
+        assertThat(result.flags()).contains(Flag.INCOMPLETE, Flag.HALF_DAY);
+        assertThat(result.paidHours()).isEqualByComparingTo("2.25");
     }
 
     @Test
     void someoneStillOnSiteIsPaidSoFarAndNotEarly() {
         Result result = ShiftAttendance.of(MORNING, List.of(new Visit(9, at("2026-11-02T07:00"), null, false, false, null, false)),
-                List.of(), List.of(), at("2026-11-02T09:00"), d -> d, false);
+                List.of(), List.of(), at("2026-11-02T09:00"), d -> d);
 
         assertThat(result.flags()).contains(Flag.ON_SITE).doesNotContain(Flag.EARLY, Flag.ON_TIME);
         assertThat(result.paidHours()).isEqualByComparingTo("2.00");
@@ -257,8 +257,8 @@ class ShiftAttendanceTest {
         Shift evening = new Shift(2, at("2026-11-02T18:00"), at("2026-11-02T22:00"), true);
         ShiftAttendance.Summary summary = ShiftAttendance.Summary.of(List.of(
                 of(visit("07:20", "11:00")),
-                ShiftAttendance.of(MORNING, List.of(), List.of(), List.of(), NOW, d -> d, false),
-                ShiftAttendance.of(evening, List.of(visit("18:00", "20:00")), List.of(), List.of(), NOW, d -> d, false)));
+                ShiftAttendance.of(MORNING, List.of(), List.of(), List.of(), NOW, d -> d),
+                ShiftAttendance.of(evening, List.of(visit("18:00", "20:00")), List.of(), List.of(), NOW, d -> d)));
 
         assertThat(summary.planned()).isEqualTo(2);
         assertThat(summary.worked()).isEqualTo(1);
@@ -271,7 +271,7 @@ class ShiftAttendanceTest {
     }
 
     private static Result of(Visit... visits) {
-        return ShiftAttendance.of(MORNING, List.of(visits), List.of(), List.of(), NOW, d -> d, false);
+        return ShiftAttendance.of(MORNING, List.of(visits), List.of(), List.of(), NOW, d -> d);
     }
 
     private static Visit visit(String in, String out) {

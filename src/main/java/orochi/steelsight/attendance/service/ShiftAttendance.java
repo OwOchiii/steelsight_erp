@@ -38,7 +38,7 @@ public final class ShiftAttendance {
     public static final Duration BUFFER = Duration.ofMinutes(20);
 
     public enum Flag {
-        ON_TIME, LATE, EARLY, ABSENT, ON_SITE, INCOMPLETE, HALF_DAY, TO_REVIEW, PAID_LEAVE, UNPAID_LEAVE,
+        ON_TIME, LATE, EARLY, ABSENT, ON_SITE, INCOMPLETE, HALF_DAY, PAID_LEAVE, UNPAID_LEAVE,
         EDITED, PENDING_OT, VALID_OT, CANCELLED_OT, UPCOMING
     }
 
@@ -49,8 +49,14 @@ public final class ShiftAttendance {
     }
 
     /** One visit of the person. out is null while on site. */
+    /** explanationRejected: the Admin rejected the Missing check-out ticket of this visit, so the flag is kept (BR-36). */
     public record Visit(long id, OffsetDateTime in, OffsetDateTime out, boolean closedBySystem, boolean incomplete,
-                        OffsetDateTime incompleteAt, boolean edited) {
+                        OffsetDateTime incompleteAt, boolean edited, boolean explanationRejected) {
+
+        public Visit(long id, OffsetDateTime in, OffsetDateTime out, boolean closedBySystem, boolean incomplete,
+                     OffsetDateTime incompleteAt, boolean edited) {
+            this(id, in, out, closedBySystem, incomplete, incompleteAt, edited, false);
+        }
     }
 
     /**
@@ -99,11 +105,9 @@ public final class ShiftAttendance {
 
     /**
      * @param explanationEnds when the explanation period of an Incomplete visit ends (BR-67)
-     * @param halfDayForUnexplained the company setting of BR-36
      */
     public static Result of(Shift shift, List<Visit> allVisits, List<Leave> leaves, List<PendingOvertime> pending,
-                            OffsetDateTime now, Function<OffsetDateTime, OffsetDateTime> explanationEnds,
-                            boolean halfDayForUnexplained) {
+                            OffsetDateTime now, Function<OffsetDateTime, OffsetDateTime> explanationEnds) {
         Set<Flag> flags = EnumSet.noneOf(Flag.class);
         List<Visit> visits = allVisits.stream().filter(ShiftAttendance::counts).toList();
         leaves = windows(shift, visits, leaves);
@@ -168,13 +172,10 @@ public final class ShiftAttendance {
             flags.add(Flag.INCOMPLETE);
             OffsetDateTime ends = unexplained.incompleteAt() == null ? now : explanationEnds.apply(unexplained.incompleteAt());
             BigDecimal paid = BigDecimal.ZERO.setScale(2);
-            if (now.isAfter(ends)) {
-                if (halfDayForUnexplained) {
-                    flags.add(Flag.HALF_DAY);
-                    paid = hoursOf(shift.length().dividedBy(2));
-                } else {
-                    flags.add(Flag.TO_REVIEW);
-                }
+            // BR-36: the flag is kept when the explanation is rejected or its period ends; the shift then counts half
+            if (unexplained.explanationRejected() || now.isAfter(ends)) {
+                flags.add(Flag.HALF_DAY);
+                paid = hoursOf(shift.length().dividedBy(2));
             }
             return new Result(shift, flags, paid, BigDecimal.ZERO.setScale(2), 0, 0,
                     paidLeave, unpaidLeave, pendingHours, pendingEnds, visits);

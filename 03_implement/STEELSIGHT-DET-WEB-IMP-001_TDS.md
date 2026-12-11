@@ -462,7 +462,7 @@ Also mounted: `/static`, `/evidence`, `/attendance-img`. Error bodies are `{"ok"
 
 ### 9.2. Request / Response Schemas
 
-#### `POST /api/cameras/config` — Set role, ERP code or gate line
+#### `POST /api/cameras/config` — Set role, web app code or gate line
 
 ```json
 { "id": "CAM-1", "role": "gate", "code": "CAM-GATE",
@@ -514,7 +514,7 @@ Only keys in the route's `allowed` set are saved. A blank `telegram_bot_token` o
 ### 11.2. Pre-Migration Checklist
 
 - [ ] Back up `data/` before upgrading (`violations.db`, `users.db`, `settings.json`, `cameras.json`)
-- [ ] Local SQLite changes go through `core/db.py` `migrate`; ERP schema changes belong to the ERP's Flyway migrations
+- [ ] Local SQLite changes go through `core/db.py` `migrate`; web app schema changes belong to the web app's Flyway migrations
 
 ### 11.3. Implementation Steps
 

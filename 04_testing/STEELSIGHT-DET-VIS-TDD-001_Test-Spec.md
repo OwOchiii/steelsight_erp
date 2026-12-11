@@ -265,7 +265,7 @@ def iou(a, b): return 1.0   # every box matches; the tracker TCs must FAIL
 
 ### Suspension Criteria
 
-- ERP schema change blocks a mapped write
+- Web app schema change blocks a mapped write
 - A new architecture question needs an ADR
 - The test run is broken by an unrelated change
 

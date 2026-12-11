@@ -75,7 +75,6 @@ entity pending_overtime {
   * expires_at : timestamptz
   decided_at : timestamptz
   overtime_shift_id : bigint <<FK>>
-  leader_note : text
 }
 entity app_user {
   * id : bigint <<PK>>
