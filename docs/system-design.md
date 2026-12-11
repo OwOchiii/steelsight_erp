@@ -1,7 +1,7 @@
 # Steelsight: System Design
 
-This is section 1 of the design (Report 4). It describes the system as built, after migration V27
-(25 November 2026). The versions of every tool and the ports of every connection are in
+This is section 1 of the design (Report 4). It describes the system as built, after migration V36
+(10 December 2026). The versions of every tool and the ports of every connection are in
 [tech-stack.md](tech-stack.md), and how to deploy is in [deployment.md](deployment.md).
 
 ## 1. System Architecture
@@ -32,8 +32,8 @@ flowchart LR
         B[Browser<br/>Worker, Team Leader,<br/>HSE Officer, Admin]
         Z[Zalo app]
     end
-    subgraph Render["Render (free web service)"]
-        web app["Web App<br/>Spring Boot 4, Thymeleaf, htmx<br/>Flyway, scheduled jobs"]
+    subgraph Render["Render (Starter web service)"]
+        WEB["Web App<br/>Spring Boot 4, Thymeleaf, htmx<br/>Flyway, scheduled jobs"]
     end
     subgraph Supabase
         DB[("PostgreSQL 17<br/>pgvector, btree_gist<br/>RLS on every table")]
@@ -46,11 +46,11 @@ flowchart LR
     end
     ZB[Zalo Bot Platform]
 
-    B -- HTTPS --> web app
-    web app -- JDBC/TLS, table owner --> DB
-    web app -- HTTPS, server key --> ST
-    web app -- sendMessage, setWebhook --> ZB
-    ZB -- webhook --> web app
+    B -- HTTPS --> WEB
+    WEB -- JDBC/TLS, table owner --> DB
+    WEB -- HTTPS, server key --> ST
+    WEB -- sendMessage, setWebhook --> ZB
+    ZB -- webhook --> WEB
     ZB --> Z
     CAM -- RTSP --> DET
     DET -- psycopg/TLS, steelsight_detection --> DB
@@ -58,7 +58,7 @@ flowchart LR
     DET --> SPK
 ```
 
-Rules that must hold even while the web app sleeps on Render's free tier live in the database: attaching a
+Rules that must hold even while the web app restarts or is being deployed live in the database: attaching a
 visit to its shift, turning a named person into a suggestion, alerting the HSE Officers on duty about a
 new violation, the check-in and check-out notices, and a check-out completing its shift. They are
 listed in [database-design.md](database-design.md), section 3.
@@ -136,7 +136,7 @@ would remove most of the arrows back to `web`.
 | 12 | `calendar` | `SiteCalendar` (Vietnam time, working days) and `MonthLocks` |
 | 13 | `jobs` | `JobScheduler` (every 60 seconds, with the `job_run` log) and `SiteJobs` (the jobs of SRS 3.2.38) |
 | 14 | `model`, `repository`, `exception`, `validation` | Base entities (id equality, timestamps, soft delete, version), base repositories, `BusinessRuleException`, `NotFoundException`, `StaleEditException`, text checks |
-| 15 | resources | `templates/` (Thymeleaf), `static/css/app.css` (Tailwind), `static/js/app.js`, the icon sprite, `messages.properties` and `messages_vi.properties`, `db/migration` V1 to V27 (Flyway) |
+| 15 | resources | `templates/` (Thymeleaf), `static/css/app.css` (Tailwind), `static/js/app.js`, the icon sprite, `messages.properties` and `messages_vi.properties`, `db/migration` V1 to V36 (Flyway) |
 
 ### 2.2 Detection app
 
@@ -159,14 +159,13 @@ repository's `03_implement/STEELSIGHT-DET-*-IMP-001_TDS.md`.
 
 | # | Node | Description |
 | --- | --- | --- |
-| 1 | Render free web service | One container of the web app image (Java 17 JRE, non-root, sized for 512 MB) behind Render's HTTPS proxy, on `$PORT`. Render checks `/actuator/health` before switching to a new release. Flyway migrates the schema at start-up. The service sleeps after 15 minutes idle; an uptime monitor keeps it awake |
+| 1 | Render web service (Starter plan) | One container of the web app image (Java 17 JRE, non-root, sized for 512 MB) behind Render's HTTPS proxy, on `$PORT`. Render checks `/actuator/health` before switching to a new release. Flyway migrates the schema at start-up. The Starter plan (0.5 CPU, 512 MB) does not sleep; an uptime monitor checks `/actuator/health` every 5 minutes |
 | 2 | Supabase | PostgreSQL 17 with pgvector and btree_gist, reached through the session pooler over TLS; private Storage buckets |
 | 3 | Site laptop | Windows with an NVIDIA GPU. The detection app is installed with `setup.bat` and started with `run.bat`, or packaged as `SteelSightAI.exe` |
 | 4 | Cameras | Hikvision IP cameras on the site network, RTSP on port 554: CAM-01 attendance, CAM-02 gate PPE, CAM-03 and CAM-04 work areas |
 | 5 | Zalo Bot Platform | The Steelsight bot. The web app registers its webhook at start-up |
-| 6 | GitHub (for now) | GitHub Actions runs `mvn verify` on every push and pull request; from `master` it builds the image into `ghcr.io/owochiii/steelsight_erp` and calls Render's deploy hook |
-| 7 | GitLab (planned main repository) | The same pipeline with Semgrep and Trivy scans, the GitLab Container Registry and deploys from `main` |
-| 8 | Cloudflare Tunnel (demo backup) | Exposes a web app running on the laptop if Render is too slow on demo day |
+| 6 | GitHub | GitHub Actions runs `mvn verify` on every push and pull request; from `master` it builds the image into `ghcr.io/owochiii/steelsight_erp` and calls Render's deploy hook |
+| 7 | Cloudflare Tunnel (demo backup) | Exposes a web app running on the laptop if Render is too slow on demo day |
 
 Release order: deploy the web app before a detection app that depends on a new migration, because only the
 Web app changes the schema.

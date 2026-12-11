@@ -384,12 +384,12 @@ actor "Worker, Team Leader,\nHSE Officer, Admin" as users
 actor "Guard at the gate" as guard
 node "Browser\n(phone or desktop)" as browser
 node "Zalo app\n(phone)" as zaloapp
-cloud "Render (free web service)" as render {
+cloud "Render (Starter web service)" as render {
   node "Render HTTPS proxy\n(TLS, onrender.com)" as proxy
   node "Docker: web app\nJava 17 JRE, non-root" as erpc {
     rectangle "Spring Boot 4\nSpring MVC + Security\nThymeleaf + htmx\nTailwind CSS" as web
     rectangle "Services and\nscheduled jobs\n(JobScheduler)" as services
-    rectangle "Spring Data JPA\nFlyway V1-V27" as data
+    rectangle "Spring Data JPA\nFlyway V1-V36" as data
   }
 }
 cloud "Supabase" as supa {
@@ -408,7 +408,7 @@ node "Site laptop (Windows, NVIDIA GPU)" as laptop {
 }
 node "Cameras (RTSP 554)\nCAM-01 attendance\nCAM-02 gate PPE\nCAM-03, CAM-04 work areas" as cams
 node "Gate screen\n+ speaker" as screen
-node "GitHub Actions\n(GitLab CI later)\nmvn verify, image" as ci
+node "GitHub Actions\nmvn verify, image" as ci
 node "Container registry\nghcr.io" as reg
 
 users --> browser
@@ -578,12 +578,12 @@ node "Developer machine" as dev {
   artifact "git repository" as repo
   artifact "scripts/local.sh\n(compose.local.yaml)" as local
 }
-node "GitHub (GitLab planned)" as gh {
+node "GitHub" as gh {
   component "Actions: mvn verify\n(Testcontainers)" as test
   component "Build image\nfrom master" as build
   artifact "ghcr.io/owochiii/\nsteelsight_erp:<sha>" as image
 }
-node "Render free web service" as render {
+node "Render web service (Starter)" as render {
   node "Container (512 MB)" as cont {
     artifact "app.jar\nSPRING_PROFILES_ACTIVE=prod" as jar
   }
@@ -1104,7 +1104,7 @@ PENDING --> CANCELLED : Admin cancels it
 PENDING --> CANCELLED : 48 h pass, or the 2nd of\nnext month (BR-37)
 VALID --> [*]
 CANCELLED --> [*]
-PENDING : paid at 0%,\nleader may add a note
+PENDING : paid at 0%,\nthe Admin decides
 '''), "3.5")
 
 # 3.6 Violation review and appeal
@@ -1604,7 +1604,7 @@ actor Admin
 rectangle "Own: timetable, attendance,\nviolations and score, tickets,\nnotifications, Zalo link" as own
 rectangle "Team: shift grid (regular),\nteam attendance, team tickets\n(read, comment), team report" as team
 rectangle "Safety: review queue, violation\nlist, time slots, record and\ncorrect visits, facts when asked" as safety
-rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, overtime, settings, site report" as admin
+rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, overtime, site report" as admin
 Worker --> own
 TL --> own
 TL --> team

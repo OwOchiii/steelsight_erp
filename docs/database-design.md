@@ -4,8 +4,8 @@
 
 The Steelsight database has 27 tables in 7 logical domains, stored in PostgreSQL 17 on Supabase with the
 pgvector and btree_gist extensions. It is the shared record for the web app and the detection app. Only
-the web app changes the schema, with the Flyway migrations V1 to V27 in `src/main/resources/db/migration`.
-This document describes the schema after V27, which changed only role permissions after V26.
+the web app changes the schema, with the Flyway migrations V1 to V36 in `src/main/resources/db/migration`.
+This document describes the schema after V36.
 
 V26 applied the data model of the SRS (3.1.5, CR-01, CR-02, CR-23): the vest tables `ppe_vest` and
 `ppe_linking`, the burst alert table `safety_alert` and the column `team.late_after_minutes` are gone,
@@ -769,7 +769,7 @@ Every notice is saved in the web app first and shown in the web app; then a deli
 still has to send it (BR-15, BR-16). A notice stores its kind and parameters, not words, so each page
 shows it in the reader's language and the Zalo copy is written in Vietnamese when it is sent. Some
 notices come from database triggers, because the detection app writes violations and check-ins
-directly and the web app may be asleep: one VIOLATION_ALERT per violation to the HSE Officers on duty
+directly and the web app may be down: one VIOLATION_ALERT per violation to the HSE Officers on duty
 (BR-54), and CHECK_IN and CHECK_OUT after each gate scan.
 
 ```mermaid
@@ -923,7 +923,7 @@ time, and a run missed while the web app slept is caught up once (SRS 3.2.38, CR
 ## 3. Functions, Triggers and Row Level Security
 
 Some rules live in the database, because the detection app writes straight to it and the web app may be
-asleep on Render's free tier.
+down or restarting.
 
 | # | Name | Kind | Description |
 | --- | --- | --- | --- |

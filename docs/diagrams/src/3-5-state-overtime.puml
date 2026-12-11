@@ -22,5 +22,5 @@ PENDING --> CANCELLED : Admin cancels it
 PENDING --> CANCELLED : 48 h pass, or the 2nd of\nnext month (BR-37)
 VALID --> [*]
 CANCELLED --> [*]
-PENDING : paid at 0%,\nleader may add a note
+PENDING : paid at 0%,\nthe Admin decides
 @enduml

@@ -64,7 +64,7 @@ Detection app login (site laptop): user `__________` / password `__________`
 ## 4. Setup on the demo day (30 minutes before)
 
 1. Laptop on power, notifications off, screen brightness up, zoom the browser to 125%.
-2. Internet working (hotspot as backup). Open the web app URL, check it is awake (Render can sleep).
+2. Internet working (hotspot as backup). Open the web app URL, check that it loads and `/actuator/health` shows UP.
 3. Detection app running, **Màn hình cổng ↗** open on the second screen, live view of all cameras visible.
 4. Mark point X on the floor 1.5 to 2 m in front of CAM-01. Even light on the face, no window behind.
 5. Open four Chrome profiles, each signed in (session lasts 30 minutes, so sign in shortly before):

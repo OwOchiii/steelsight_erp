@@ -15,7 +15,7 @@ is protected, and what the monthly report contains.
 | 6 | CSRF and XSS | A CSRF token on every page POST, sent by htmx in a header. Thymeleaf escapes all output |
 | 7 | Zalo webhook | No session and no CSRF; every call must carry the `X-Bot-Api-Secret-Token` chosen at `setWebhook`, or it is refused |
 | 8 | API key | The `/api/**` chain needs the `X-Api-Key` and limits calls per minute (`ApiKeyFilter`, `ApiLimiter`). No endpoint is left there since V26 |
-| 9 | Secrets | Render environment variables, the GitHub (later GitLab) masked variables, and the laptop's `.env`. The Supabase server key is only in the web app |
+| 9 | Secrets | Render environment variables, the GitHub Actions secrets, and the laptop's `.env`. The Supabase server key is only in the web app |
 | 10 | Transport | HTTPS for browsers, Zalo and Storage; TLS for PostgreSQL. The laptop opens no ports, and the desktop app's own server listens only on `127.0.0.1` |
 | 11 | Logs | Request, error and sign-in logs share a request ID. Passwords, keys and tokens are never logged |
 | 12 | Desktop app | Its own local accounts, stored as PBKDF2 hashes with a salt on the laptop, with a lock against guessing (BR-73). The gate screen needs no sign-in |
@@ -25,7 +25,7 @@ is protected, and what the monthly report contains.
 Each role holds a set of permissions (`role_permission`), and the Admin holds every one. Spring Security
 loads them as authorities, Thymeleaf hides the links and buttons a user can't use, and every request is
 checked again in the service by `AccessPolicy`, including the record's scope. The table shows the
-permissions after V27.
+permissions after V36.
 
 | Function | Worker | Team Leader (MANAGER) | HSE Officer | Admin | Permission |
 | --- | --- | --- | --- | --- | --- |
