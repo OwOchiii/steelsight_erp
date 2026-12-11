@@ -23,9 +23,10 @@ quoted message is what the server says if the value gets past the browser.
 - [9. Attendance error report (WF 1.2.9)](#9-attendance-error-report-wf-129)
 - [10. Missing check-out explanation (WF 1.2.10)](#10-missing-check-out-explanation-wf-1210)
 - [11. Pending overtime (WF 1.2.11)](#11-pending-overtime-wf-1211)
-- [12. Day off and leave early request (WF 1.2.12)](#12-day-off-and-leave-early-request-wf-1212)
-- [13. Monthly safety score, bonus level and report (WF 1.2.13)](#13-monthly-safety-score-bonus-level-and-report-wf-1213)
-- [14. Offline queue and notification delivery (WF 1.2.14)](#14-offline-queue-and-notification-delivery-wf-1214)
+- [12. Day off request (WF 1.2.12)](#12-day-off-request-wf-1212)
+- [13. Leave early request (WF 1.2.13)](#13-leave-early-request-wf-1213)
+- [14. Monthly safety score, bonus level and report (WF 1.2.14)](#14-monthly-safety-score-bonus-level-and-report-wf-1214)
+- [15. Offline queue and notification delivery (WF 1.2.15)](#15-offline-queue-and-notification-delivery-wf-1215)
 - [15. Quick reference: rules and their messages](#15-quick-reference-rules-and-their-messages)
 
 ---
@@ -80,7 +81,7 @@ You need the first Admin account, which the server creates at start-up from `ADM
 
 **Who:** everyone.
 
-1. Open the ERP address. On **Sign in**, type your **Employee code** and **Password**, and click
+1. Open the web app address. On **Sign in**, type your **Employee code** and **Password**, and click
    **Sign in**.
 2. If an Admin chose your password (a new account or a reset), you land on **Change password** with
    "An admin set your password. Choose your own before you continue." Type the **Current password**
@@ -224,17 +225,17 @@ overtime.
 
 1. Start the app with `run.bat` (or `SteelSightAI.exe`) and sign in with the app's own account
    (**Tên đăng nhập**, **Mật khẩu**, **Đăng nhập**).
-2. First time only, in **Cài đặt** (Settings): under **Đồng bộ ERP Steelsight (Supabase)** tick **Bật
-   đồng bộ ERP** and fill in the database settings; add each camera with **＋ Thêm camera**, its RTSP
-   address (**Địa chỉ RTSP**), its role (**Máy quét khuôn mặt** for CAM-01) and its **mã camera ERP**
-   (CAM-01 to CAM-04, exactly as on the ERP's Zones page). Click **Lưu & áp dụng**.
+2. First time only, in **Cài đặt** (Settings): under **Đồng bộ web app Steelsight (Supabase)** tick **Bật
+   đồng bộ web app** and fill in the database settings; add each camera with **＋ Thêm camera**, its RTSP
+   address (**Địa chỉ RTSP**), its role (**Máy quét khuôn mặt** for CAM-01) and its **mã camera web app**
+   (CAM-01 to CAM-04, exactly as on the web app's Zones page). Click **Lưu & áp dụng**.
 3. Open **Màn hình cổng ↗** on the second screen at the gate.
 
 **The check-in**
 
 4. The worker stands in front of CAM-01 and looks at it. When the face is recognised twice about a
    second apart, the gate screen shows their name and the time, and the speaker greets them (BR-28).
-5. In the ERP, the visit appears on the worker's **My attendance**, attached to their shift if it
+5. In the web app, the visit appears on the worker's **My attendance**, attached to their shift if it
    starts within the next 60 minutes (BR-30). If they linked Zalo, they get "Check-in at 07:52, starting
    shift T3 24/11 08:00–17:00."
 6. **The check-out:** the same worker scans again at least 5 minutes later. The gate screen shows the
@@ -279,7 +280,7 @@ overtime.
 2. The speaker gives a spoken reminder at once. If the item is still missing, the app records a
    violation with an evidence photo. Both missing is one violation, "Hard hat and vest" (BR-45).
 3. The person is suggested from the latest gate scan within 30 seconds (BR-46). The suggestion is never
-   a decision: the violation reaches the ERP as **Pending review** with no person.
+   a decision: the violation reaches the web app as **Pending review** with no person.
 4. The same person and item aren't recorded again for 60 seconds (BR-44).
 
 **Try this**
@@ -289,7 +290,7 @@ overtime.
 | Take the hard hat off for 5 seconds and put it back | A reminder, no violation |
 | Take both off for 15 seconds | One violation of type "Hard hat and vest" |
 | Stand without a vest for 2 minutes | One violation per 60 seconds at most |
-| Pull the network cable, cause a violation, plug it back | The violation arrives in the ERP once the laptop is back online (see section 14) |
+| Pull the network cable, cause a violation, plug it back | The violation arrives in the web app once the laptop is back online (see section 14) |
 
 ---
 
@@ -402,11 +403,8 @@ from the HSE officer.
    the gate**, and attach a **Photo** of the gate screen (required). Type a **Subject** and **Details**,
    then click **Send ticket**: "Your ticket was sent."
 3. The Admin opens the ticket in the **Ticket queue** and clicks **Take**, then compares the photo with
-   the gate log. Asking the HSE Officer is optional here (SRS 1.2.9 step 8, "if needed"): only when the
-   gate log and the photo don't settle it, choose the officer under **Ask an HSE Officer for the facts**
-   (the one on duty at the time at the gate is already chosen), click **Ask**, and write **What the HSE
-   Officer of that shift said** and **Save**. For office staff, or when nobody was on duty, skip it.
-   Then write the **Note to the employee** and click **Approve**. The
+   the gate log and the CAM-02 records (SRS 1.2.9 step 7). No HSE Officer is asked: **Ask an HSE Officer
+   for the facts** is only on a PPE appeal. Then write the **Note to the employee** and click **Approve**. The
    **Attendance** form opens with the change; "This change answers ticket #…; saving it approves the
    ticket." Clicking **Save correction** corrects the visit and resolves the ticket. Or **Reject** with a
    note.
@@ -422,7 +420,7 @@ from the HSE officer.
 | Subject of 3 characters, or details of 5 | "A subject must have 5 to 100 characters" / "The details must have 10 to 2000 characters" |
 | A second open ticket for the same shift and category | "You already have an open request for this. Open it to add more details." |
 | Cancel your open ticket with **Cancel this ticket** | It shows Cancelled; a resolved one: "Only an open ticket can be cancelled" |
-| Admin approves or rejects without asking an HSE Officer | Allowed: the HSE facts are optional for an attendance error |
+| Admin opens an attendance error ticket | No **Ask an HSE Officer for the facts** box: that is only for a PPE appeal |
 
 ---
 
@@ -437,8 +435,8 @@ from the HSE officer.
 2. The worker opens **My attendance**, clicks **Explain** on that day, and the ticket **Missing
    check-out** opens with the **Visit to explain**. They write what happened and click **Send ticket**.
 3. The Admin approves (entering the real check-out on the Attendance form) or rejects.
-4. Not explained in time: the day counts 0 hours and **To review**, or a **Half day** if **Company
-   settings** has **Half day for unexplained missing check-out** on (BR-36).
+4. Not explained within 3 working days, or rejected: the shift counts **Half day** (50%) and **Explain**
+   is gone, so it can't be explained again (BR-36).
 
 **Try this**
 
@@ -456,8 +454,7 @@ from the HSE officer.
 
 1. A worker who checks out more than 20 minutes after the shift end without an overtime shift gets
    **Pending OT** for the time after the end, when the check-out is more than 20 minutes late (BR-34; shift end 17:30, check-out 19:05: 1.58 h). It's paid at 0% until made valid.
-2. The team leader sees it on **Team attendance** and adds a **Team leader's note** ("Tell the Admin who
-   really worked overtime").
+2. At 07:00 the Admin gets the list of open pending overtime on Zalo and in the web app (SRS 1.2.11 step 3).
 3. The Admin opens **Pending overtime**, and for a real one clicks **Add overtime shift**: the shift form
    opens with Kind **Overtime** and the times; type the **Reason** and save. The pending time becomes
    **Valid OT** where the shift covers it (BR-38).
@@ -474,12 +471,11 @@ from the HSE officer.
 | Check out 1 hour after | 40 minutes pending |
 | Make a cancelled pending overtime valid | "This pending overtime was cancelled and can no longer be made valid." |
 | Overtime shift for a different person | "The overtime shift must be for the same person" |
-| A leader's note over 500 characters | "A note can be at most 500 characters" |
-| A team leader adds a note for another team's pending overtime | "This pending overtime is not of your team" |
+| A team leader opens **Pending overtime** | Not in their menu; the 07:00 list goes to the Admin only |
 
 ---
 
-## 12. Day off and leave early request (WF 1.2.12)
+## 12. Day off request (WF 1.2.12)
 
 **Who:** the employee asks; their team leader can comment; the Admin decides.
 
@@ -494,6 +490,23 @@ from the HSE officer.
    Approved, every regular shift on those days shows **Paid time off** or **Unpaid time off**, not
    **Absent**, including shifts planned after the approval.
 
+**Try this**
+
+| Try | Expected result |
+| --- | --- |
+| No time off type | "Choose paid or unpaid time off" |
+| Last day before the first day | "Enter the first and the last day off; the last day can't be before the first." |
+| 32 days | "A day off request covers at most 31 days." |
+| First day yesterday | "A day off request must be sent before the shift of the first day ends." |
+| A second day off that shares a day with an open one | "You already have an open request for this. Open it to add more details." |
+| A team leader tries to decide | No decision buttons; by address it's refused |
+
+---
+
+## 13. Leave early request (WF 1.2.13)
+
+**Who:** the employee asks; their team leader can comment; the Admin decides.
+
 **Leaving early today (BR-77)**
 1. On today's shift, click **Leave early** on **My attendance**. Choose paid or unpaid and write the reason.
    There are no times to fill in.
@@ -506,10 +519,6 @@ from the HSE officer.
 | Try | Expected result |
 | --- | --- |
 | No time off type | "Choose paid or unpaid time off" |
-| Last day before the first day | "Enter the first and the last day off; the last day can't be before the first." |
-| 32 days | "A day off request covers at most 31 days." |
-| First day yesterday | "A day off request must be sent before the shift of the first day ends." |
-| A second day off that shares a day with an open one | "You already have an open request for this. Open it to add more details." |
 | Leave early on a shift that has ended | "A leave early request must be sent before the shift ends." |
 | Leave early on tomorrow's shift | "Leave early is for today's shift. For a later day, send a day off request." |
 | A second leave early request for the same shift, even after the first was rejected | "A shift can have only one leave early request." |
@@ -518,7 +527,7 @@ from the HSE officer.
 
 ---
 
-## 13. Monthly safety score, bonus level and report (WF 1.2.13)
+## 14. Monthly safety score, bonus level and report (WF 1.2.14)
 
 **Who:** every Site employee has a score; the team leader exports their team; the Admin exports the
 site.
@@ -535,8 +544,8 @@ site.
    are frozen and nothing in that month can change (BR-64, BR-70).
 4. To export, open **Monthly report**, choose the **Month** and, for the Admin, the **Scope** (Whole site
    or a team), and click **Export**. A team leader can also use **Download Excel** on **Team**. The Excel file has the
-   sheets Site summary, Office summary, Violations, Attendance and Absences. Before the lock it's marked
-   **Provisional**. **Earlier exports** lists every export.
+   sheets Site summary, Office summary, Violations, Attendance and Absences. A month can be exported only
+   once it is locked, from the 3rd working day of the next month. **Earlier exports** lists every export.
 
 **Try this**
 
@@ -544,7 +553,7 @@ site.
 | --- | --- |
 | Confirm 5 violations for one worker this month | Score 75, Level 1, bonus −2% |
 | Overturn one of them on appeal | Score 80 again |
-| Export the current month | The file says Provisional |
+| Export the current month | "The report of MM/yyyy can be exported from dd/MM/yyyy, after the month is locked." |
 | Export a month that hasn't started | "This month has not started yet." |
 | A team leader exports another team | Only their own team is offered |
 | A worker or HSE officer opens **Monthly report** | Not in their menu; refused by address |
@@ -553,14 +562,14 @@ site.
 
 ---
 
-## 14. Offline queue and notification delivery (WF 1.2.14)
+## 15. Offline queue and notification delivery (WF 1.2.15)
 
-**Who:** the detection app and the ERP, by themselves.
+**Who:** the detection app and the web app, by themselves.
 
 1. **Offline queue.** If the laptop loses the internet, every check-in, check-out and violation waits in
    the app's local queue with its own ID. When the connection comes back they are sent oldest first, and
    a repeat is stored once.
-2. **Notification delivery.** Every notice is saved in the ERP first (the bell and **Notifications**),
+2. **Notification delivery.** Every notice is saved in the web app first (the bell and **Notifications**),
    then sent on Zalo to people who linked it. The Notifications page shows each one's state: **Zalo:
    waiting**, **Zalo: sent**, **Zalo: failed** or **Zalo: not linked**. A failed send is retried after
    1, 5 and 15 minutes, then marked failed (BR-16). A long text is cut and ends with a link (BR-17).
@@ -570,7 +579,7 @@ site.
 
 | Try | Expected result |
 | --- | --- |
-| Disconnect the laptop, do a check-in and a check-out, reconnect | Both appear in the ERP in order; the gate log showed them at once |
+| Disconnect the laptop, do a check-in and a check-out, reconnect | Both appear in the web app in order; the gate log showed them at once |
 | A person who never linked Zalo gets a notice | It's on their bell with **Zalo: not linked** |
 | Block the bot in Zalo, then trigger a notice | After three retries the notice shows **Zalo: failed**; the Admin's dashboard counts **Failed Zalo messages** |
 | `/chamcong` for a long month | Several messages, totals first |
@@ -594,7 +603,7 @@ site.
 | Dismiss reason Other | 10 to 500 characters | "Choose the reason. For Other, write the reason (10 to 500 characters)." |
 | Ticket subject / details | 5 to 100 / 10 to 2,000 characters | "A subject must have 5 to 100 characters" / "The details must have 10 to 2000 characters" |
 | Comment | at most 1,000 characters | "A comment can be at most 1000 characters" |
-| HSE facts | 10 to 1,000 characters; required to decide an appeal, optional for an attendance error | "Write what the HSE Officer of that shift said (10 to 1,000 characters)" |
+| HSE facts | 10 to 1,000 characters; required to decide an appeal (appeals only) | "Write what the HSE Officer of that shift said (10 to 1,000 characters)" |
 | Decision note | 10 to 500 characters | "Write a note for the employee (10 to 500 characters)." |
 | Zone name | 2 to 50 characters, unique | "A zone name has 2 to 50 characters" / "A zone with this name already exists." |
 | Camera code | 2 to 50 letters, digits, dots, dashes or underscores | "A camera code has 2 to 50 letters, digits, dots, dashes or underscores" |

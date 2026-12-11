@@ -12,7 +12,7 @@
 ---
 
 ## Context — Bối cảnh
-Detection needs direct access to an NVIDIA GPU, Windows audio for spoken alerts, and local cameras on the site laptop. The ERP is a separate Spring Boot program sharing one Supabase database.
+Detection needs direct access to an NVIDIA GPU, Windows audio for spoken alerts, and local cameras on the site laptop. The web app is a separate Spring Boot program sharing one Supabase database.
 
 ## Options Considered — Các lựa chọn đã xem xét
 
@@ -38,10 +38,10 @@ The hardware and audio needs are local, and the operator is a site administrator
 - The packaged `.exe` downloads face and OCR models on first run and needs internet then.
 
 **Compliance Impact:** ⭐ *CASE 2.0*
-- Biometric processing stays on the site machine, except what is written to the ERP.
+- Biometric processing stays on the site machine, except what is written to the web app.
 
 **Decisions unlocked (ADR tiếp theo có thể viết):**
-- ADR-108 (offline-tolerant ERP writes).
+- ADR-108 (offline-tolerant web app writes).
 
 ---
 

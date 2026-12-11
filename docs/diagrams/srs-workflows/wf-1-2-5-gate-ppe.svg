@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="1276" viewBox="0 0 1150 1276" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-5-gate-ppe" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">Gate PPE Check Workflow</text>
+<rect x="30.0" y="44" width="230" height="1222.3999999999999" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="230" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="145.0" y="66.2">Worker</tspan></text>
+<rect x="260.0" y="44" width="380" height="1222.3999999999999" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="260.0" y="44" width="380" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="450.0" y="66.2">Desktop App</tspan></text>
+<rect x="640.0" y="44" width="230" height="1222.3999999999999" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="640.0" y="44" width="230" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="755.0" y="66.2">Guard or HSE</tspan></text>
+<rect x="870.0" y="44" width="250" height="1222.3999999999999" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="870.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="995.0" y="66.2">Web App</tspan></text>
+<path d="M145.0,150.0 L145.0,196.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M145.0,248.0 L145.0,268.0 L405.0,268.0 L405.0,288.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M405.0,340.0 L405.0,391.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M480.0,424.4 L530.0,424.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M405.0,457.4 L405.0,511.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M330.0,544.0 L280.0,544.0 L280.0,314.0 L325.0,314.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M405.0,577.0 L405.0,637.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M405.0,689.6 L405.0,718.8 L755.0,718.8 L755.0,748.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M755.0,800.0 L755.0,825.7 L405.0,825.7 L405.0,851.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M480.0,884.4 L530.0,884.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M405.0,917.4 L405.0,978.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M405.0,1030.0 L405.0,1059.2 L995.0,1059.2 L995.0,1088.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<path d="M995.0,1140.4 L995.0,1186.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-5-gate-ppe)"/>
+<rect x="90.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="145.0" y="134.2">Start</tspan></text>
+<rect x="65.0" y="196.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="145.0" y="226.2">1. Walk past CAM-02</tspan></text>
+<rect x="325.0" y="288.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="318.2">2. Detect person and PPE</tspan></text>
+<polygon points="405.0,391.40000000000003 480.0,424.40000000000003 405.0,457.40000000000003 330.0,424.40000000000003" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="405.0" y="428.3">3. PPE complete?</tspan></text>
+<rect x="530.0" y="404.4" width="90" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="575.0" y="428.6">End</tspan></text>
+<polygon points="405.0,511.0 480.0,544.0 405.0,577.0 330.0,544.0" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="405.0" y="541.0">4. Missing for 1.5</tspan><tspan x="405.0" y="554.7">s?</tspan></text>
+<rect x="325.0" y="637.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="667.8">5. Play gate reminder</tspan></text>
+<rect x="675.0" y="748.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="755.0" y="778.2">6. Remind the worker</tspan></text>
+<polygon points="405.0,851.4 480.0,884.4 405.0,917.4 330.0,884.4" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="405.0" y="888.2">7. Still missing?</tspan></text>
+<rect x="530.0" y="864.4" width="90" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="575.0" y="888.6">End</tspan></text>
+<rect x="325.0" y="978.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="405.0" y="1000.7">8. Save violation,</tspan><tspan x="405.0" y="1015.7">suggest a person</tspan></text>
+<rect x="915.0" y="1088.4" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="995.0" y="1118.6">9. Queue for HSE review</tspan></text>
+<rect x="940.0" y="1186.4" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="995.0" y="1210.6">End</tspan></text>
+<text x="488.0" y="418.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="412.0" y="473.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="322.0" y="538.0" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">No</text>
+<text x="412.0" y="593.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="488.0" y="878.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="412.0" y="933.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+</svg>

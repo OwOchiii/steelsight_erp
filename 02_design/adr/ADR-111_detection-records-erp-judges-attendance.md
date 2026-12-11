@@ -1,4 +1,4 @@
-# ADR-111 — Detection records every crossing; the ERP judges attendance
+# ADR-111 — Detection records every crossing; the web app judges attendance
 
 **Status:** `Accepted`
 **Date:** 2026-11-09
@@ -7,7 +7,7 @@
 **US References:** `US-WRK-001`, `US-WRK-002` ⭐ *CASE 2.0*
 **BR References:** `BR-IDG-008` ⭐ *CASE 2.0*
 
-> Scope: SteelSight **detection app**. Lunch decision by the developer on 2026-11-06; minimum-visit and needs-review rules decided on 2026-11-09 and implemented in the ERP. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
+> Scope: SteelSight **detection app**. Lunch decision by the developer on 2026-11-06; minimum-visit and needs-review rules decided on 2026-11-09 and implemented in the web app. IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
 
 ---
 
@@ -18,14 +18,14 @@ A worker leaving for lunch creates extra visits. Attendance can also be gamed by
 
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
-| A | Filter lunch and short visits in detection | Cleaner ERP data | Business rules on the edge; facts lost |
-| B | Detection records every crossing; the ERP applies attendance rules when reading | One owner for the rules; facts are kept | ERP reports must interpret the visits |
+| A | Filter lunch and short visits in detection | Cleaner web app data | Business rules on the edge; facts lost |
+| B | Detection records every crossing; the web app applies attendance rules when reading | One owner for the rules; facts are kept | Web app reports must interpret the visits |
 
 ## Decision — Quyết định
-*We chose option B.* In the ERP, a recorded visit under `MINIMUM_VISIT_MINUTES` (default 10) does not count as attending a shift, and a face visit that is auto-closed with no vest link shows as *needs review*. Hours are unchanged.
+*We chose option B.* In the web app, a recorded visit under `MINIMUM_VISIT_MINUTES` (default 10) does not count as attending a shift, and a face visit that is auto-closed with no vest link shows as *needs review*. Hours are unchanged.
 
 ## Rationale — Lý do
-Rules change more often than crossings do, and only the ERP has shifts.
+Rules change more often than crossings do, and only the web app has shifts.
 
 ## Consequences — Hệ quả
 **Positive:**
@@ -50,8 +50,8 @@ Rules change more often than crossings do, and only the ERP has shifts.
 ```
 Theo ADR-111:
 1. Do NOT suppress crossings in detection for lunch, short stays or shift times.
-2. Attendance tags, minimum visit and needs-review logic belong in the ERP.
-3. `auto_closed` is set only by the ERP-side close logic and the next-entry close in `gate_in`.
+2. Attendance tags, minimum visit and needs-review logic belong in the web app.
+3. `auto_closed` is set only by the web-app-side close logic and the next-entry close in `gate_in`.
 ```
 
 ---

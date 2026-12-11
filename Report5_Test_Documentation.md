@@ -3,7 +3,7 @@
 **Capstone Project Report** · Steelsight: PPE monitoring and attendance for construction sites · Hanoi, Nov 2026
 
 This is the test documentation of release 1.0, written against the code after migration V26. Every
-figure comes from the test runs of 25 November 2026: the web ERP's Maven suite with JaCoCo coverage and
+figure comes from the test runs of 25 November 2026: the web app's Maven suite with JaCoCo coverage and
 two rounds of the detection app's pytest suite. The test case sheets are generated from the same runs by
 `scripts/report5_test_cases.py`, so they can be rebuilt after any change.
 
@@ -13,7 +13,8 @@ two rounds of the detection app's pytest suite. The test case sheets are generat
 | --- | --- | --- | --- |
 | | | | **Version 1.0.0** |
 | 25/11/2026 | A | Claude Code (AI-assisted) | Create the report from the Report 5 template: scope, strategy, plan, the test case sheets generated from the real test results, and the test report of the runs of 25/11/2026. |
-| 25/11/2026 | M | Claude Code (AI-assisted) | DEF-01 fixed by V27 (team leaders see and appeal their own violations); the ERP suite re-run after the fix, 402 of 402; the case sheets rebuilt from that run. |
+| 25/11/2026 | M | Claude Code (AI-assisted) | DEF-01 fixed by V27 (team leaders see and appeal their own violations); the web app suite re-run after the fix, 402 of 402; the case sheets rebuilt from that run. |
+| 11/12/2026 | M | Claude Code (AI-assisted) | Report 3 workflow 1.2.12 split into 1.2.12 Day Off Request and 1.2.13 Leave Early Request; month close is now 1.2.14 and the offline queue 1.2.15. The automated month-lock row renumbered; a manual scenario for leave early added to sheet "System manual" (16 scenarios, not run yet). The 25/11/2026 results are unchanged. |
 
 \*A - Added M - Modified D - Deleted
 
@@ -25,14 +26,14 @@ two rounds of the detection app's pytest suite. The test case sheets are generat
 
 Steelsight has two applications that share one PostgreSQL database on Supabase (Report 4, section 1):
 
-- **The web ERP**, a Spring Boot 4 application with server-rendered pages (Thymeleaf and htmx), used by
+- **The web app**, a Spring Boot 4 application with server-rendered pages (Thymeleaf and htmx), used by
   the Worker, Team Leader, HSE Officer and Admin. It owns the schema (Flyway V1 to V27), the business
   rules, the scheduled jobs and the notices (web first, then Zalo).
 - **The detection app**, a Windows desktop app in Python that reads the cameras, runs YOLO26 and
   InsightFace, and writes check-ins, check-outs and violations to the database through a local outbox.
 
 The functional scope is the SRS of 23/11/2026 (Report 3): 14 workflows, 24 use cases, 41 functions and
-76 business rules. For testing it is split into nine ERP modules and six detection modules:
+76 business rules. For testing it is split into nine web app modules and six detection modules:
 
 | Module | Name | Main SRS items |
 | --- | --- | --- |
@@ -49,21 +50,21 @@ The functional scope is the SRS of 23/11/2026 (Report 3): 14 workflows, 24 use c
 
 ### 1.2 Features in Scope
 
-- Every business rule the ERP enforces, at the service and page level, as each role.
+- Every business rule the web app enforces, at the service and page level, as each role.
 - The rules that live in the database: triggers, constraints, row level security and the detection
   role's column grants (Report 4, section 2.3).
 - Authentication, authorization and the scope of each role (own record, own team, all).
 - Every scheduled job and its run log, the Zalo bot's webhook and commands (with the Zalo API mocked),
   the monthly .xlsx report read back cell by cell.
 - The detection app's logic that runs without cameras: the gate decision, PPE timers and cooldown,
-  identity bookkeeping, the outbox, the mapping to ERP rows, the desktop pages and their launch token.
+  identity bookkeeping, the outbox, the mapping to web app rows, the desktop pages and their launch token.
 
 ### 1.3 Features out of Scope
 
 - **Real devices and models:** detection accuracy on real cameras, the GPU and TensorRT engine, voice
   output. These depend on the site and are checked on rehearsal day (section 3.3).
 - **External services:** the real Zalo Bot Platform, Supabase Storage in production, Render. Each is
-  replaced by a mock server or local storage in the tests; only the ERP's side is asserted.
+  replaced by a mock server or local storage in the tests; only the web app's side is asserted.
 - **Non-functional testing:** load, stress, penetration testing and cross-browser testing.
 - **Look and layout:** colours, spacing and the light and dark themes; pages are checked for content
   and behaviour, not pixels.
@@ -123,7 +124,7 @@ The functional scope is the SRS of 23/11/2026 (Report 3): 14 workflows, 24 use c
 
 | Purpose | Tool | Vendor/In-house | Version |
 | --- | --- | --- | --- |
-| Build and test run (ERP) | Apache Maven through the Maven Wrapper, Surefire | Apache Software Foundation | 3.10.0, Surefire 3.5.4 |
+| Build and test run (web app) | Apache Maven through the Maven Wrapper, Surefire | Apache Software Foundation | 3.10.0, Surefire 3.5.4 |
 | Unit test framework and assertions | JUnit Jupiter, AssertJ, Hamcrest, Mockito | Open source | 6.0.1, 3.27.6, 3.0, 5.20.0 |
 | Page and HTTP testing | Spring MockMvc (spring-boot-starter-test) | Spring | Spring Boot 4.0.0 |
 | Security test support | spring-security-test | Spring | 7.0.0 |
@@ -133,7 +134,7 @@ The functional scope is the SRS of 23/11/2026 (Report 3): 14 workflows, 24 use c
 | Excel report checks | fastexcel-reader | dhatim | 0.18.4 |
 | Code coverage | JaCoCo, attached from the command line | EclEmma | 0.8.13 |
 | Detection app tests | pytest | Open source | 9.2.0 |
-| Detection integration check | `tests/erp_integration_check.py` against the ERP's real migrations | In-house | V1 to V26 |
+| Detection integration check | `tests/erp_integration_check.py` against the web app's real migrations | In-house | V1 to V26 |
 | Test case sheets | `scripts/report5_test_cases.py` (openpyxl) | In-house | current |
 | Continuous integration | GitHub Actions (`mvn verify` on every push and pull request) | GitHub | SaaS |
 | Version control and review | Git, GitHub (GitLab planned), CodeRabbit reviews | GitHub, CodeRabbit | SaaS |
@@ -156,12 +157,12 @@ The team members are those named in Reports 3 and 4; their testing roles are for
 | Purpose | Tool | Provider | Version |
 | --- | --- | --- | --- |
 | Developer workstation | Windows 11 with WSL2 (Ubuntu 24.04.1 LTS) | Team-owned hardware | - |
-| Runtime of the ERP under test | OpenJDK, Spring Boot | Ubuntu / Spring | 17.0.21.1 / 4.0.0 |
+| Runtime of the web app under test | OpenJDK, Spring Boot | Ubuntu / Spring | 17.0.21.1 / 4.0.0 |
 | Container runtime | Docker Engine through Docker Desktop | Docker Inc. | 29.5.3 |
 | Test database | PostgreSQL 17 with pgvector and btree_gist, one fresh container per run | Testcontainers / pgvector | pg17 |
 | Test data | Flyway V1 to V27 (schema and seeded roles, permissions and categories) plus accounts each test creates; synthetic only | In-house | V26 |
 | Detection app test runtime | Python with the CPU builds of NumPy, OpenCV, FastAPI, SQLAlchemy, InsightFace and ONNX Runtime | Python Software Foundation | 3.12.3 |
-| Manual system testing (planned) | The deployed ERP on Render, Supabase, the site laptop (Windows, NVIDIA GPU) with CAM-01 to CAM-04, a phone with Zalo | Render, Supabase, team hardware | - |
+| Manual system testing (planned) | The deployed web app on Render, Supabase, the site laptop (Windows, NVIDIA GPU) with CAM-01 to CAM-04, a phone with Zalo | Render, Supabase, team hardware | - |
 | Source of truth for test artifacts | Git repository, branch `feature/erp-backend` | GitHub (GitLab planned) | - |
 
 ### 3.3 Test Milestones
@@ -180,7 +181,7 @@ The full-suite runs below come from the AI usage log (`chatlog/ai-log.md`).
 | M8 | Zalo notices and bot commands (402 passing) | 24/11/2026 | 24/11/2026 | Completed |
 | M9 | Round 1 of this report: V26 regression with JaCoCo coverage (402 of 402), detection round 1 (166 of 167) | 25/11/2026 | 25/11/2026 | Completed |
 | M10 | Round 2 of this report: detection re-run (167 of 167) | 25/11/2026 | 25/11/2026 | Completed |
-| M11 | DEF-01 fixed (V27) and the ERP suite re-run: 402 of 402 | 25/11/2026 | 25/11/2026 | Completed |
+| M11 | DEF-01 fixed (V27) and the web app suite re-run: 402 of 402 | 25/11/2026 | 25/11/2026 | Completed |
 | M12 | Manual system testing on the deployed build and the site devices (sheet "System manual") | To be scheduled | | Not started |
 | M13 | Acceptance testing with the supervisor | To be scheduled | | Not started |
 
@@ -198,7 +199,7 @@ can't drift from the code without the next run showing it.
     type, procedure (the automated test), pre-conditions, expected result, round result, date, tester
     and defect ID;
   - "System automated": the 7 SRS workflow tests;
-  - "System manual": 15 scenarios for the deployed build and the site devices, not run yet (M12);
+  - "System manual": 16 scenarios for the deployed build and the site devices, not run yet (M12);
   - "Detection app": the 167 pytest cases with their round 1 and round 2 results.
 
 The module Test-Specs in `04_testing/STEELSIGHT-*-TDD-001_Test-Spec.md` give the test design behind
@@ -210,7 +211,7 @@ and N/A/B from words in the test name.
 
 ## 5. Test Reports
 
-The ERP figures are from the full run after V27 on 25/11/2026 (402 of 402); the coverage is from the
+The web app figures are from the full run after V27 on 25/11/2026 (402 of 402); the coverage is from the
 run just before it, which also passed 402 of 402. The detection figures are from its two rounds the same day.
 
 ### 5.1 Unit Test Results
@@ -287,9 +288,9 @@ database. All 7 passed on 25/11/2026.
 | 1.2.10 Missing check-out flagged, explained and approved | MF03 | Passed |
 | 1.2.11 Pending overtime listed and the overtime shift form opened | MF03 | Passed |
 | 1.2.12 Leave request sent, read by the leader and approved | MF05 | Passed |
-| 1.2.13 Month locked and the report final | MF07 | Passed |
+| 1.2.14 Month locked and the report final | MF07 | Passed |
 
-**Manual system tests.** The 15 scenarios of sheet "System manual" cover what the automated levels
+**Manual system tests.** The 16 scenarios of sheet "System manual" cover what the automated levels
 can't: the real cameras and models, the real Zalo bot on a phone, the deployed site, and every page in
 both languages on a phone. They have **not been run yet** (M12).
 
@@ -308,12 +309,12 @@ The detection app's pytest suite ran twice on 25/11/2026, on Linux with the CPU 
 | **TOTAL** | **167** | **166** | **167** | **100%** |
 
 The one round 1 failure is a flaky test in the vest-number OCR code, which the app no longer uses (DEF-04).
-The detection app's integration check (`tests/erp_integration_check.py`) also ran against the ERP's
+The detection app's integration check (`tests/erp_integration_check.py`) also ran against the web app's
 migrations V1 to V26 as the `steelsight_detection` role: 22 of 22 checks passed.
 
 ### 5.5 Code Coverage
 
-JaCoCo measured the ERP during the full run before V27 (V27 changes only role permissions, no Java code). Overall: **89.2% of lines (3,440 of 3,856) and 70.6% of
+JaCoCo measured the web app during the full run before V27 (V27 changes only role permissions, no Java code). Overall: **89.2% of lines (3,440 of 3,856) and 70.6% of
 branches.**
 
 | Package | Module | Line coverage | Branch coverage |
@@ -339,7 +340,7 @@ The detection app's coverage was not measured.
 
 - **Coverage follows the risk.** Security and authorization make up 101 of the 315 integration cases
   (32.1%). Every role is tested against the pages it may and may not open, including other people's
-  records and tampered form values. The database rules that must hold while the ERP sleeps (triggers,
+  records and tampered form values. The database rules that must hold while the web app sleeps (triggers,
   grants, row level security) are checked by `schema_checks.sql`, once as the owner and once as the
   detection role.
 - **The SRS is traced to tests.** 65 distinct business rules, messages, change requests and workflows
@@ -356,7 +357,7 @@ The detection app's coverage was not measured.
   team leader still can't see anyone else's violation or the review pages.
 - **Limitations.** The manual system tests and acceptance haven't been run, so nothing here proves the
   system works with the real cameras, the real Zalo bot or the deployed site. All automated cases ran
-  in one round each on 25/11 (the ERP suite has run in full on every working day since 04/11, but only
+  in one round each on 25/11 (the web app suite has run in full on every working day since 04/11, but only
   this run is recorded case by case). The N/A/B types and the testing types are derived from test names,
   not chosen by hand.
 
@@ -376,7 +377,7 @@ Defects found by the tests, by code review or by checking the code against the S
 
 ### 5.8 Conclusion and Recommendations
 
-**Result.** On 25/11/2026, all 402 automated ERP cases passed: 80 of 80 at unit level, 315 of 315 at
+**Result.** On 25/11/2026, all 402 automated web app cases passed: 80 of 80 at unit level, 315 of 315 at
 integration level and 7 of 7 automated system workflows, with 89.2% line and 70.6% branch coverage. The
 detection app's 167 cases passed in round 2 (166 in round 1, because of one flaky test in unused code).
 DEF-01 (team leaders couldn't see their own violations) was fixed the same day by V27, and the suite
@@ -385,7 +386,7 @@ DEF-04 (a flaky test in unused detection code). The manual system tests and acce
 
 **Recommendations, in order of priority:**
 
-1. Run the 15 manual system scenarios (M12) on the deployed build with the real cameras and Zalo bot,
+1. Run the 16 manual system scenarios (M12) on the deployed build with the real cameras and Zalo bot,
    recording each result and defect in sheet "System manual", then hold the acceptance session (M13).
 2. Give the scheduled jobs and the calendar an injectable clock, test the month-end and catch-up paths,
    and fix DEF-02 the same way.

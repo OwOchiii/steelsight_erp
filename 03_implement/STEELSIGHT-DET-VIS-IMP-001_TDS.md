@@ -474,7 +474,7 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
 ### 11.2. Pre-Migration Checklist
 
 - [ ] Back up `data/` before upgrading (`violations.db`, `users.db`, `settings.json`, `cameras.json`)
-- [ ] Local SQLite changes go through `core/db.py` `migrate`; ERP schema changes belong to the ERP's Flyway migrations
+- [ ] Local SQLite changes go through `core/db.py` `migrate`; web app schema changes belong to the web app's Flyway migrations
 
 ### 11.3. Implementation Steps
 
@@ -652,7 +652,7 @@ curl -i http://127.0.0.1:8765/api/cameras/0/frame   # 404 {"ok":false,"error":"C
 
 | # | Constraint | Source (ADR/BR) | Last Verified |
 |---|---|---|---|
-| C1 | `The engine thread MUST NOT block on I/O, identity models or the ERP` | `ADR-103` | `2026-11-09` |
+| C1 | `The engine thread MUST NOT block on I/O, identity models or the web app` | `ADR-103` | `2026-11-09` |
 | C2 | `Capture workers keep only the newest frame` | `BR-VIS-001` | `2026-11-09` |
 | C3 | `Catch failures per camera step so video keeps streaming` | `NFR-1` | `2026-11-09` |
 | C4 | `Publish UI events through `EventBus`` | `ADR-112` | `2026-11-09` |
@@ -664,7 +664,7 @@ curl -i http://127.0.0.1:8765/api/cameras/0/frame   # 404 {"ok":false,"error":"C
 [CONSTRAINT BLOCK — Module: Vision & Engine]
 Theo TDS STEELSIGHT-DET-VIS-IMP-001 và các ADR liên quan:
 
-1. The engine thread MUST NOT block on I/O, identity models or the ERP
+1. The engine thread MUST NOT block on I/O, identity models or the web app
 2. Capture workers keep only the newest frame
 3. Catch failures per camera step so video keeps streaming
 4. Publish UI events through `EventBus`

@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * Keeps photos in private Supabase Storage buckets, one per album. The server key stays on the server
- * and browsers only ever get photos through the ERP's pages, so their permission checks still apply.
+ * and browsers only ever get photos through the web app's pages, so their permission checks still apply.
  */
 @Component
 @ConditionalOnProperty(name = "steelsight.storage.type", havingValue = "supabase")

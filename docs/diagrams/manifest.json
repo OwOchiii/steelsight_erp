@@ -7,13 +7,13 @@
  },
  {
   "id": "1-2-layers",
-  "title": "Layered software architecture of the web ERP",
+  "title": "Layered software architecture of the web app",
   "kind": "architecture",
   "section": "1.1"
  },
  {
   "id": "1-3-erp-packages",
-  "title": "Package diagram of the web ERP",
+  "title": "Package diagram of the web app",
   "kind": "package",
   "section": "1.2"
  },

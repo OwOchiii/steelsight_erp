@@ -22,10 +22,10 @@ import java.util.concurrent.Executors;
 /**
  * The SteelSight bot on the Zalo Bot Platform (bot.zaloplatforms.com), which works with a token,
  * sendMessage, and a webhook. Without a token and the bot's link it is switched off, and
- * every send does nothing, so the ERP runs the same with or without Zalo.
+ * every send does nothing, so the web app runs the same with or without Zalo.
  *
  * Messages go out on one background thread, so a slow or unreachable Zalo never holds up a page. A
- * message that fails is logged and dropped: a notice is a convenience, the ERP is the record.
+ * message that fails is logged and dropped: a notice is a convenience, the web app is the record.
  */
 @Component
 public class ZaloBot {
@@ -107,7 +107,7 @@ public class ZaloBot {
         sender.execute(() -> call("/sendMessage", Map.of("chat_id", chatId, "text", body), "message to chat " + chatId));
     }
 
-    /** Points Zalo at this ERP. Needs ZALO_WEBHOOK_URL and ZALO_WEBHOOK_SECRET; otherwise set it by hand. */
+    /** Points Zalo at this web app. Needs ZALO_WEBHOOK_URL and ZALO_WEBHOOK_SECRET; otherwise set it by hand. */
     @EventListener(ApplicationReadyEvent.class)
     public void registerWebhook() {
         if (!enabled() || webhookUrl.isBlank() || secret.isBlank()) {

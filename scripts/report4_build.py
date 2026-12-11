@@ -112,13 +112,13 @@ security = read("security-and-report-design.md")
 arch_text = section(system, "1. System Architecture")
 arch_text = no_mermaid(arch_text.split("### 1.1 Monitoring")[0]).strip()
 zones_text = section(system, "1.1 Monitoring zones and cameras")
-erp_pkg = no_mermaid(section(system, "2.1 Web ERP")).strip()
+erp_pkg = no_mermaid(section(system, "2.1 Web App")).strip()
 det_pkg = section(system, "2.2 Detection app")
 deploy = section(system, "3. Deployment")
 matrix = section(stack, "1. Matrix")
 ports = section(stack, "2. Communication protocols and ports")
 
-LAYERS = """The web ERP is a single Spring Boot application in six layers. A request goes down the layers and
+LAYERS = """The web app is a single Spring Boot application in six layers. A request goes down the layers and
 never skips one: pages never reach the database except through a service.
 
 1. **Client layer:** the browser shows server-rendered HTML (Thymeleaf), swaps parts of a page with htmx
@@ -149,7 +149,7 @@ source), and rendered to `docs/diagrams/png` by `scripts/render-diagrams.sh`.
 | Date | A\\*M, D | In charge | Change Description |
 | --- | --- | --- | --- |
 | | | | **Version 1.0.0** |
-| 30/10/2026 | A | SonLQT | Create the report from the Report 4 template. Add 1.1 System Architecture and 1.2 Package Diagrams for the web ERP and the desktop application. |
+| 30/10/2026 | A | SonLQT | Create the report from the Report 4 template. Add 1.1 System Architecture and 1.2 Package Diagrams for the web app and the desktop application. |
 | 30/10/2026 | A | SonLQT | Add 1.3 Deployment Diagram and 1.4 Technology Stack. |
 | 02/11/2026 | A | AnNV | Add 2. Database Design: ERD, table descriptions, data dictionary, local SQLite database and file storage. |
 | 02/11/2026 | A | SonLQT | Add 3. Detailed Design for 15 features with class diagrams, class specifications and sequence diagrams. |
@@ -160,6 +160,7 @@ source), and rendered to `docs/diagrams/png` by `scripts/render-diagrams.sh`.
 | 25/11/2026 | M | Claude Code (AI-assisted) | Rebuild the report around 61 PlantUML figures: architecture, layers, packages, deployment, an ERD per domain, and a class diagram, sequence diagrams and state diagrams for each feature. |
 | 07/12/2026 | M | Claude Code (AI-assisted) | Pending overtime counts from the shift end (BR-34). Appeals and the month lock: the appeal deadline is never after the lock and an appeal still undecided at the lock is overturned (appeal and month state diagrams, month-lock job). |
 | 08/12/2026 | M | Claude Code (AI-assisted) | V35, SRS 1.2.12: day off requests from one day to another (`ticket.day_from`, `day_to`, BR-68) and leave early requests with no clock times (category LEAVE_EARLY, BR-77); six ticket categories; ticket ERD and class diagram updated. |
+| 08/12/2026 | M | Claude Code (AI-assisted) | Time off covered by both a day off and a leave early request counts once (`ShiftAttendance`); an explained missing check-out after a leave early request ends when the request was sent, and a shift can have only one leave early request (`TicketService`, BR-67, BR-77). |
 
 \\*A - Added M - Modified D - Deleted
 
@@ -175,7 +176,7 @@ parts.append("#### 1.1.2 Technology Stack and Component Matrix\n\n" + matrix + "
 parts.append("#### 1.1.3 Communication Protocols and Ports\n\n" + ports + "\n")
 parts.append("#### 1.1.4 Software Architecture\n\n" + LAYERS + "\n\n" + fig("1-2-layers"))
 parts.append("#### 1.1.5 Monitoring Zones and Cameras\n\n" + zones_text + "\n")
-parts.append("### 1.2 Package Diagram\n\n#### 1.2.1 Web ERP\n\n" + fig("1-3-erp-packages") + "\n" + erp_pkg + "\n")
+parts.append("### 1.2 Package Diagram\n\n#### 1.2.1 Web App\n\n" + fig("1-3-erp-packages") + "\n" + erp_pkg + "\n")
 parts.append("#### 1.2.2 Detection App\n\n" + fig("1-4-detection-packages") + "\n" + det_pkg + "\n")
 parts.append("### 1.3 Deployment Diagram\n\n" + fig("1-5-deployment") + "\n" + deploy + "\n")
 
@@ -208,9 +209,9 @@ its check-in, and an evidence photo is uploaded before its violation row (see Se
 ### 2.5 File Storage Design
 
 Photos are files in three private Supabase Storage buckets, and tables store only their path:
-`face-photos` (written by the ERP, Admin only), `ticket-photos` (written by the ERP for the ticket's
+`face-photos` (written by the web app, Admin only), `ticket-photos` (written by the web app for the ticket's
 author) and `evidence-photos` (written by the detection app). Browsers never get a Storage URL; each
-photo goes through an ERP route that checks the permission first. Section 4.3 lists which column refers
+photo goes through a web app route that checks the permission first. Section 4.3 lists which column refers
 to which bucket and the route that serves it.
 """)
 parts.append("### 2.6 Differences from the SRS Data Model\n\n" + section(database, "4. Differences from the SRS") + "\n")
@@ -218,7 +219,7 @@ parts.append("### 2.6 Differences from the SRS Data Model\n\n" + section(databas
 # 3. Detailed design -------------------------------------------------------------------------------
 intro = detailed.split("\n## 3.1 ")[0]
 features_table = intro[intro.index("| # | Feature"):].split("\n\n")[0]
-parts.append("## 3. Detailed Design\n\nThis section gives the detailed design of the 13 features of the web ERP and the detection app. "
+parts.append("## 3. Detailed Design\n\nThis section gives the detailed design of the 13 features of the web app and the detection app. "
              "Each feature has a class diagram with its class specification, its sequence diagrams and, where its data "
              "has a lifecycle, its state diagrams. In the class diagrams, colours show the stereotype: blue for "
              "controllers, green for services, yellow for repositories, grey for entities, purple for components and "

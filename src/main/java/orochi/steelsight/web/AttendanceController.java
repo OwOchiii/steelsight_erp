@@ -101,7 +101,6 @@ public class AttendanceController extends PageController {
                     m -> calculator.summary(perPerson.getOrDefault(m.getId(), List.of())))));
             model.addAttribute("people", members);
         }
-        model.addAttribute("pending", overtime.listOpen(user.getUserId(), null));
         return "attendance/team";
     }
 
@@ -250,13 +249,6 @@ public class AttendanceController extends PageController {
                                  @RequestParam(required = false) List<Long> ids, RedirectAttributes redirect) {
         return attempt(redirect, "/overtime", "The selected pending overtime was cancelled.",
                 () -> overtime.cancel(user.getUserId(), ids));
-    }
-
-    @PostMapping("/overtime/{id}/note")
-    public String overtimeNote(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
-                               @RequestParam(required = false) String note, RedirectAttributes redirect) {
-        return attempt(redirect, "/attendance/team", "Saved successfully.",
-                () -> overtime.leaderNote(user.getUserId(), id, note));
     }
 
     private String showEditForm(AuthenticatedUser user, CheckIn visit, Model model) {

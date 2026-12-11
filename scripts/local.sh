@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs a local copy of Steelsight with Docker (see docs/local-run.md).
 #
-#   scripts/local.sh up      build and start the database and the ERP, wait until it answers
+#   scripts/local.sh up      build and start the database and the web app, wait until it answers
 #   scripts/local.sh seed    load the sample people and work (once, after up)
-#   scripts/local.sh logs    follow the ERP's log
+#   scripts/local.sh logs    follow the web app's log
 #   scripts/local.sh psql    open psql on the local database
 #   scripts/local.sh stop    stop both, keeping the data
 #   scripts/local.sh reset   stop both and delete the data, to start again from nothing
@@ -18,16 +18,16 @@ psql_local() {
 }
 
 wait_for_app() {
-    printf 'Waiting for the ERP to start'
+    printf 'Waiting for the web app to start'
     for _ in $(seq 1 90); do
         if curl -fs "$URL/actuator/health" 2>/dev/null | grep -q '"UP"'; then
-            printf '\nThe ERP is up at %s\n' "$URL"
+            printf '\nThe web app is up at %s\n' "$URL"
             return 0
         fi
         printf '.'
         sleep 2
     done
-    printf '\nThe ERP did not start in 3 minutes. Look at: scripts/local.sh logs\n' >&2
+    printf '\nThe web app did not start in 3 minutes. Look at: scripts/local.sh logs\n' >&2
     return 1
 }
 

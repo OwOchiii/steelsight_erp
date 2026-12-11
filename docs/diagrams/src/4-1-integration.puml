@@ -24,7 +24,7 @@ skinparam database {
 title Interfaces between the parts
 left to right direction
 rectangle "Browser" as b
-rectangle "Web ERP" as e #E8F5E9
+rectangle "Web App" as e #E8F5E9
 database "PostgreSQL" as db
 storage "Supabase Storage" as st
 rectangle "Zalo Bot Platform" as z

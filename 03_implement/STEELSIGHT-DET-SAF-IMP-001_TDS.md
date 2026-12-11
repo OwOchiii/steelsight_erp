@@ -130,7 +130,7 @@
 
 | Category | Requirement | Target | Verification Method | Compliance Basis |
 |----------|-------------|--------|---------------------|------------------|
-| Link integrity | A vest link is attached only if it matches the identified worker | `link.worker_id == wid` | `SafetyMonitor.process` | ERP trigger rejects a mismatch |
+| Link integrity | A vest link is attached only if it matches the identified worker | `link.worker_id == wid` | `SafetyMonitor.process` | Web app trigger rejects a mismatch |
 | Spoken names | Sentences use the employee code | `name` comes from `ErpGallery` / `LinkBook` | Code review | ADR-110 |
 
 ### 4.4. Scalability & Capacity Planning
@@ -418,7 +418,7 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
 ### 11.2. Pre-Migration Checklist
 
 - [ ] Back up `data/` before upgrading (`violations.db`, `users.db`, `settings.json`, `cameras.json`)
-- [ ] Local SQLite changes go through `core/db.py` `migrate`; ERP schema changes belong to the ERP's Flyway migrations
+- [ ] Local SQLite changes go through `core/db.py` `migrate`; web app schema changes belong to the web app's Flyway migrations
 
 ### 11.3. Implementation Steps
 
@@ -435,7 +435,7 @@ curl -X POST http://127.0.0.1:8765/api/settings -H "Content-Type: application/js
 .venv\Scripts\python.exe -m pytest -q tests/test_safety.py
 ```
 
-> ⚠️ Changing the rule timings changes who gets safety points deducted in the ERP.
+> ⚠️ Changing the rule timings changes who gets safety points deducted in the web app.
 
 ### 11.4. Deployment Checklist
 
@@ -599,7 +599,7 @@ curl -s http://127.0.0.1:8765/api/state   # tts.enabled, tts.spoken, tts.error
 | C2 | `Apply cooldown through the shared `CooldownBook`` | `BR-SAF-003` | `2026-11-09` |
 | C3 | `A hard hat counts only in the top `HELMET_HEAD_ZONE`` | `BR-SAF-004` | `2026-11-09` |
 | C4 | `Never block the engine on speech; `Speaker.say` only queues` | `ADR-103` | `2026-11-09` |
-| C5 | `Store violations through `Storage`, and ERP rows through the outbox` | `ADR-108` | `2026-11-09` |
+| C5 | `Store violations through `Storage`, and web app rows through the outbox` | `ADR-108` | `2026-11-09` |
 
 ### 17.2 Constraint Injection Block (Copy-Paste vào AI Prompt)
 
@@ -611,7 +611,7 @@ Theo TDS STEELSIGHT-DET-SAF-IMP-001 và các ADR liên quan:
 2. Apply cooldown through the shared `CooldownBook`
 3. A hard hat counts only in the top `HELMET_HEAD_ZONE`
 4. Never block the engine on speech; `Speaker.say` only queues
-5. Store violations through `Storage`, and ERP rows through the outbox
+5. Store violations through `Storage`, and web app rows through the outbox
 
 [CONTEXT BLOCK]
 - Bounded Context: PPE association, violation timers, reminders and spoken alerts

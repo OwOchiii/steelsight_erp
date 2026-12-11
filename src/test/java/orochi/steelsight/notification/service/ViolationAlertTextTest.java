@@ -60,8 +60,8 @@ class ViolationAlertTextTest {
         params.put("nobodyOnDuty", true);
         String body = text.renderForZalo(NotificationKind.VIOLATION_ALERT, params, VI);
         assertThat(body).endsWith("\nKhông có cán bộ HSE nào trực.");
-        assertThat(ZaloDispatcher.fit(body, "https://erp.example/violations/42"))
-                .isEqualTo(body + "\nhttps://erp.example/violations/42");
+        assertThat(ZaloDispatcher.fit(body, "https://app.example/violations/42"))
+                .isEqualTo(body + "\nhttps://app.example/violations/42");
     }
 
     @Test

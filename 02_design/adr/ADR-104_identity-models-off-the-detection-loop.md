@@ -38,7 +38,7 @@ Voting tolerates a late or bad frame, and detection speed is the priority.
 - A very fast walker may not give enough crops for two votes.
 
 **Compliance Impact:** ⭐ *CASE 2.0*
-- Face vectors are biometric data (Luật 91/2025/QH15); they are processed in memory and stored by the ERP, not in local SQLite.
+- Face vectors are biometric data (Luật 91/2025/QH15); they are processed in memory and stored by the web app, not in local SQLite.
 
 **Decisions unlocked (ADR tiếp theo có thể viết):**
 - ADR-105, ADR-106.

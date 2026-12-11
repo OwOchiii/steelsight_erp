@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 
 /**
- * SRS workflows 1.2.5 to 1.2.7 on the ERP side: suggestions, the person list, confirm, stranger, dismiss,
+ * SRS workflows 1.2.5 to 1.2.7 on the web app side: suggestions, the person list, confirm, stranger, dismiss,
  * overdue, alerts and the score notice (BR-46 to BR-55, BR-59), with the team's decision that a work zone
  * has any number of cameras and belongs to one team.
  */

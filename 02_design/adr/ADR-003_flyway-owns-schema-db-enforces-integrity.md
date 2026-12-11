@@ -12,7 +12,7 @@
 ---
 
 ## Context — Bối cảnh
-Two programs write the same tables: the ERP through JPA, and the Python detection service through plain SQL. Rules such as "one open visit per worker", "no overlapping shifts", "a violation's worker matches its vest link" must hold whoever writes. The schema had to be reviewable as SQL (the database design document is written from it) and deployable to Supabase.
+Two programs write the same tables: the web app through JPA, and the Python detection service through plain SQL. Rules such as "one open visit per worker", "no overlapping shifts", "a violation's worker matches its vest link" must hold whoever writes. The schema had to be reviewable as SQL (the database design document is written from it) and deployable to Supabase.
 
 ## Options Considered — Các lựa chọn đã xem xét
 

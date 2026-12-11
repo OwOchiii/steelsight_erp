@@ -21,7 +21,7 @@ skinparam database {
   BackgroundColor #FFEBEE
   BorderColor #C62828
 }
-title Web ERP: package diagram (orochi.steelsight)
+title Web App: package diagram (orochi.steelsight)
 skinparam linetype ortho
 package web #E3F2FD
 package security #F3E5F5

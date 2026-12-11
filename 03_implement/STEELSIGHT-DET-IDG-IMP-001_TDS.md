@@ -26,7 +26,7 @@
 | 2026-11-09 | Claude Code (Opus 5.5) — documentation | Tạo tài liệu lần đầu, from the code as built after the package refactor |
 | 2026-11-09 | Claude Code (Opus 5.5) — documentation | v1.1: rebuilt from the source code. Added class diagrams and missing diagrams, Gherkin scenarios, separate NFR tables, module-specific deployment, verification and error sections |
 | 2026-11-17 | Claude Code (Opus 5.5) — documentation | Face matching at any angle with straight-on misses only toward Unknown (ADR-116), several photos per worker, offline gallery copy (ADR-117), vest OCR crop and reading rules (ADR-118), manual vest correction (ADR-120), scanner re-scan window in seconds, gate screen vest column, face and OCR diagnostics. `FaceService.update` now also returns `debug` and `face_bbox_full`; `VestService.update` returns `ocr_debug` |
-| 2026-11-17 | Claude Code (Opus 5.5) — documentation | Vest numbers from ArUco markers by default (ADR-122, `steelsight/people/marker.py`, `VEST_ID_METHOD`), OCR confirmation changed to 3 reads in a row at 0.90 (BR-IDG-016), unknown vest in a manual correction linked locally and cleared in the ERP (BR-IDG-013) |
+| 2026-11-17 | Claude Code (Opus 5.5) — documentation | Vest numbers from ArUco markers by default (ADR-122, `steelsight/people/marker.py`, `VEST_ID_METHOD`), OCR confirmation changed to 3 reads in a row at 0.90 (BR-IDG-016), unknown vest in a manual correction linked locally and cleared in the web app (BR-IDG-013) |
 
 ---
 
@@ -93,7 +93,7 @@
 | ADR-104 | Decision | Face and OCR models run off the detection loop | see ADR | — | [ADR-104](../02_design/adr/ADR-104_identity-models-off-the-detection-loop.md) |
 | ADR-105 | Decision | A virtual line decides entering from leaving | see ADR | — | [ADR-105](../02_design/adr/ADR-105_virtual-gate-line-decides-entry-and-exit.md) |
 | ADR-106 | Decision | Identify by face at the gate and by vest number in the zones | see ADR | — | [ADR-106](../02_design/adr/ADR-106_face-at-gate-vest-number-in-zones.md) |
-| ADR-111 | Decision | Detection records every crossing; the ERP judges attendance | see ADR | — | [ADR-111](../02_design/adr/ADR-111_detection-records-erp-judges-attendance.md) |
+| ADR-111 | Decision | Detection records every crossing; the web app judges attendance | see ADR | — | [ADR-111](../02_design/adr/ADR-111_detection-records-erp-judges-attendance.md) |
 | BR-IDG-009 | Business Rule | Every face is matched; only straight-on misses count toward Unknown | `FaceService._worker`, `estimate_yaw` | — | ADR-116 |
 | BR-IDG-010 | Business Rule | Best match over all of a worker's angles | `ErpGallery.match` | — | ADR-116 |
 | BR-IDG-011 | Business Rule | No-vest OCR crop, OSD band, zero-only reads ignored | `torso_crop`, `VestOCR.read_detail` | — | ADR-118 |
@@ -145,7 +145,7 @@
 
 > Full text: [ADR-106](../02_design/adr/ADR-106_face-at-gate-vest-number-in-zones.md). **Decision:** *We chose option B.* Only cameras with a `GateMonitor` run face recognition. `LinkBook` holds active links locally, one vest per worker and one worker per vest.
 
-### ADR-111 — Detection records every crossing; the ERP judges attendance
+### ADR-111 — Detection records every crossing; the web app judges attendance
 
 | Field | Value |
 |-------|-------|
@@ -154,7 +154,7 @@
 | **Date** | `2026-11-09` |
 | **Supersedes** | `—` |
 
-> Full text: [ADR-111](../02_design/adr/ADR-111_detection-records-erp-judges-attendance.md). **Decision:** *We chose option B.* In the ERP, a recorded visit under `MINIMUM_VISIT_MINUTES` (default 10) does not count as attending a shift, and a face visit that is auto-closed with no vest link shows as *needs review*. Hours are unchanged.
+> Full text: [ADR-111](../02_design/adr/ADR-111_detection-records-erp-judges-attendance.md). **Decision:** *We chose option B.* In the web app, a recorded visit under `MINIMUM_VISIT_MINUTES` (default 10) does not count as attending a shift, and a face visit that is auto-closed with no vest link shows as *needs review*. Hours are unchanged.
 
 ---
 
@@ -186,7 +186,7 @@
 | Category | Requirement | Target | Verification Method | Compliance Basis |
 |----------|-------------|--------|---------------------|------------------|
 | Biometric minimisation | Faces only on gate cameras | `face.update` only with a gate | IDG / VIS-TC-001 | ADR-106 |
-| Vectors | Stored in the ERP; held in memory here | Not in local SQLite | `ErpGallery` | Luật 91/2025/QH15 |
+| Vectors | Stored in the web app; held in memory here | Not in local SQLite | `ErpGallery` | Luật 91/2025/QH15 |
 | Enrolment safety | A face matching another worker is refused | `embed_photo` | IDG-TC-015 (new) | FR-5.2 |
 
 ### 4.4. Scalability & Capacity Planning
@@ -491,7 +491,7 @@ class LinkBook:
     def link_of_user(self, user_id: int): ...
     def link(self, vest_code, user_id, employee_code, link_event_id, at, link_id=None): ...
     def unlink_user(self, user_id: int): ...        # vest_code or None
-    def seed(self, rows) -> None: ...               # replaces everything with the ERP's active links
+    def seed(self, rows) -> None: ...               # replaces everything with the web app's active links
 
 # steelsight/people/faceid.py
 class FaceService:
@@ -552,13 +552,13 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
 ### 11.2. Pre-Migration Checklist
 
 - [ ] Back up `data/` before upgrading (`violations.db`, `users.db`, `settings.json`, `cameras.json`)
-- [ ] Local SQLite changes go through `core/db.py` `migrate`; ERP schema changes belong to the ERP's Flyway migrations
+- [ ] Local SQLite changes go through `core/db.py` `migrate`; web app schema changes belong to the web app's Flyway migrations
 
 ### 11.3. Implementation Steps
 
 #### Chặng 1 — Configure the gate camera
 
-1. In Settings, set the camera's ERP code and choose **Cổng**.
+1. In Settings, set the camera's web app code and choose **Cổng**.
 2. Press **Vạch cổng**, click point A, point B, then one point on the site side. Save.
 
 #### Chặng 2 — Line placement
@@ -755,7 +755,7 @@ curl -i -X POST http://127.0.0.1:8765/api/cameras/config -H "Content-Type: appli
 | C2 | `A check-in needs a face; a check-out accepts a face or linked vest` | `BR-IDG-003` | `2026-11-09` |
 | C3 | `Only the gate creates or ends vest links` | `ADR-106` | `2026-11-09` |
 | C4 | `Face recognition stays on gate cameras` | `BR-IDG-007` | `2026-11-09` |
-| C5 | `Do NOT filter crossings for lunch or short visits; the ERP judges them` | `ADR-111` | `2026-11-09` |
+| C5 | `Do NOT filter crossings for lunch or short visits; the web app judges them` | `ADR-111` | `2026-11-09` |
 
 ### 17.2 Constraint Injection Block (Copy-Paste vào AI Prompt)
 
@@ -767,7 +767,7 @@ Theo TDS STEELSIGHT-DET-IDG-IMP-001 và các ADR liên quan:
 2. A check-in needs a face; a check-out accepts a face or linked vest
 3. Only the gate creates or ends vest links
 4. Face recognition stays on gate cameras
-5. Do NOT filter crossings for lunch or short visits; the ERP judges them
+5. Do NOT filter crossings for lunch or short visits; the web app judges them
 
 [CONTEXT BLOCK]
 - Bounded Context: Face recognition, vest numbers, vest links and gate check-in/out
@@ -809,7 +809,7 @@ Tests phải cover §13 Test Scenarios.
 | Crossing | The foot point changing side of the line |
 | Dead band | `GATE_LINE_MARGIN` around the line, ignored |
 | Vest link | Active pairing of a vest and worker |
-| Gallery | READY face vectors from the ERP |
+| Gallery | READY face vectors from the web app |
 | PII | Personally Identifiable Information |
 | DPO | Data Protection Officer |
 | Red Gate | Check that tests fail against a stub before implementation |

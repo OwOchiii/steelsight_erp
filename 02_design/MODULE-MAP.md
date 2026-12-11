@@ -1,4 +1,4 @@
-# Steelsight ERP — Module Map, Business Rules and User Stories
+# Steelsight web app — Module Map, Business Rules and User Stories
 
 | Field | Value |
 |-------|-------|
@@ -174,7 +174,7 @@ Format: **ID** — rule — *enforced at*.
 
 | ID | Rule | Enforced at |
 |----|------|-------------|
-| BR-NTF-001 | When a worker's score first reaches WARNING or DANGER in a month, they get one notification for that level that month, even if the ERP is asleep. Jumping straight to DANGER sends only the danger notice. | `notify_safety_level()` trigger, `uq_notification_level` |
+| BR-NTF-001 | When a worker's score first reaches WARNING or DANGER in a month, they get one notification for that level that month, even if the web app is asleep. Jumping straight to DANGER sends only the danger notice. | `notify_safety_level()` trigger, `uq_notification_level` |
 | BR-NTF-002 | `/api/**` requires the configured `X-Api-Key` (compared in constant time). With no key configured, every call is refused with 401 JSON. | `ApiKeyFilter`, `SecurityConfig.apiFilterChain` |
 | BR-NTF-003 | An alert with an `eventId` already received changes nothing and answers `200 {"status":"duplicate"}`. | `SafetyAlertService.record()` `ON CONFLICT DO NOTHING` |
 | BR-NTF-004 | A new alert is always stored. It notifies every active HSE officer, unless an alert that notified was received in the last 15 minutes. | `SafetyAlertService.record()` |
@@ -199,7 +199,7 @@ Format: **ID** — rule — *enforced at*.
 | BR-STO-001 | A photo must be JPEG, PNG or WebP, judged by its first bytes, and 5 MB or smaller. The app checks the size, so the form shows the problem; the browser checks it first, and the container only refuses uploads over a 20 MB ceiling. | `PhotoFormat.extensionOf()`, `PhotoStorage.MAX_BYTES`, `app.js`, `spring.servlet.multipart.*` |
 | BR-STO-002 | Stored names are random UUIDs; only names matching `[A-Za-z0-9][A-Za-z0-9._-]{0,99}` without `..` are loaded or deleted. | `PhotoFormat.isStoredName()`, `LocalPhotoStorage.resolve()` |
 | BR-STO-003 | Face photos and ticket photos are kept apart (folder or bucket); one bucket for both is refused at startup. | `PhotoAlbum`, `SupabasePhotoStorage` constructor |
-| BR-STO-004 | Browsers get photos only through ERP endpoints after the owning record's permission check, with `Cache-Control: no-store`. | `TicketController.photo()`, `TeamController.facePhoto()` |
+| BR-STO-004 | Browsers get photos only through web app endpoints after the owning record's permission check, with `Cache-Control: no-store`. | `TicketController.photo()`, `TeamController.facePhoto()` |
 | BR-STO-005 | If saving the record fails, the just-stored photo is deleted. A failed delete is logged, never thrown over the original error. | `TicketController`, `TeamController`, `SupabasePhotoStorage.delete()` |
 | BR-STO-006 | The `prod` profile uses Supabase and refuses to start without its URL and key. | `application-prod.yaml`, `SupabasePhotoStorage.configured()` |
 
@@ -244,7 +244,7 @@ Format: **ID** — rule — *enforced at*.
 | US-ADM-003 | Admin | upload a worker's face photo for gate check-in and see the enrolment status | IAM, ATT, STO |
 | US-ADM-004 | Admin | work every non-safety ticket, and look at HSE's | TKT |
 | US-ADM-005 | Admin | export every worker's monthly report | RPT |
-| US-SYS-001 | Detection service | report a burst of violations to the ERP, safely retried | NTF |
+| US-SYS-001 | Detection service | report a burst of violations to the web app, safely retried | NTF |
 | US-SYS-002 | Detection service | write check-ins, vest links, violations and enrolment results straight to the database, safely retried | ATT, PPE |
 | US-ALL-001 | Any user | sign in with my employee code, change my password, and use the site in Vietnamese or English | IAM, PLT |
 
@@ -264,7 +264,7 @@ Format: **ID** — rule — *enforced at*.
 | [ADR-008](adr/ADR-008_session-sign-in-by-employee-code-with-limiter.md) | Session sign-in by employee code, BCrypt, in-memory sign-in limiter | IAM |
 | [ADR-009](adr/ADR-009_forced-password-change.md) | Admin-chosen passwords must be changed at the next sign-in | IAM |
 | [ADR-010](adr/ADR-010_admin-only-account-management.md) | Only admins manage accounts | IAM |
-| [ADR-011](adr/ADR-011_face-enrolment-as-a-database-queue.md) | Face enrolment is a database queue; the ERP never handles vectors | ATT, IAM |
+| [ADR-011](adr/ADR-011_face-enrolment-as-a-database-queue.md) | Face enrolment is a database queue; the web app never handles vectors | ATT, IAM |
 | [ADR-012](adr/ADR-012_attendance-tags-computed-on-read.md) | Late and early tags are computed on read, with make-up time | ATT |
 | [ADR-013](adr/ADR-013_auto-close-stale-visits-in-the-database.md) | Unclosed visits are auto-closed by a database function the detection service calls | ATT |
 | [ADR-014](adr/ADR-014_safety-score-computed-in-sql.md) | The safety score is computed by SQL, never stored; level notices come from a trigger | PPE, NTF |
@@ -295,7 +295,7 @@ These come up again in the Test-Specs' *Logic Issues* sections. None has been fi
 | G4 | No error codes are returned; pages show a translated English message and the API returns `{"error": "<text>"}`. The error-code tables in the TDS documents are documentation IDs only. | `PageExceptionHandler`, `ApiExceptionHandler` | PLT, all |
 | G5 | `SafetyAlertService.record()` checks the quiet period, then inserts, without a lock. Two alerts arriving at the same moment can both notify HSE. | `notification/service/SafetyAlertService.java` | NTF |
 | G6 | Sign-in counts and sessions are in memory: a restart (or Render spin-down) clears locks and signs everyone out, and a second instance wouldn't share them. | `SignInLimiter`, servlet session | IAM, PLT |
-| G7 | The ERP never calls `close_stale_check_ins()`. While the detection service is off, forgotten visits stay open and block that worker's next check-in. | `V7__auto_close_after_the_day_ends.sql` | ATT |
+| G7 | The web app never calls `close_stale_check_ins()`. While the detection service is off, forgotten visits stay open and block that worker's next check-in. | `V7__auto_close_after_the_day_ends.sql` | ATT |
 | G8 | Some services load the record before checking permission (`ViolationService.get`, `TeamService.setLateAfterMinutes`), so a missing ID answers 404 and an existing one 403, which reveals which IDs exist. | `ppe/service/ViolationService.java`, `scheduling/service/TeamService.java` | PPE, SCH |
 | G9 | The first admin from `AdminBootstrap` isn't asked to change the bootstrap password. | `security/AdminBootstrap.java` | IAM |
 | G10 | The alert API has no published contract. `springdoc-openapi` was removed because it served Swagger to every signed-in user. | `api/DetectionAlertController.java` | NTF |

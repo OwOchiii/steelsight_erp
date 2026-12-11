@@ -20,7 +20,7 @@ skinparam sequence {
 }
 skinparam responseMessageBelowArrow true
 autonumber
-title Face enrolment (ERP to detection app)
+title Face enrolment (web app to detection app)
 actor Admin
 participant TeamController as C
 participant UserService as U

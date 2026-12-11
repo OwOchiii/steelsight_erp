@@ -55,17 +55,17 @@
 
 ## 1. Tổng quan Module
 
-> Delivers local events to the ERP in order and safely, and brings back cameras, vests, faces and links.
+> Delivers local events to the web app in order and safely, and brings back cameras, vests, faces and links.
 
 | Field | Value |
 |-------|-------|
-| **Module Name** | `SYN — ERP Sync` |
-| **Bounded Context** | `Outbox, mapping to ERP rows, Supabase writes and enrolment` |
+| **Module Name** | `SYN — web app Sync` |
+| **Bounded Context** | `Outbox, mapping to web app rows, Supabase writes and enrolment` |
 | **Code** | `steelsight/erp/*` |
-| **Tables** | `outbox` (SQLite); writes ERP `violation`, `check_in`, `ppe_linking`, `face_embedding` |
+| **Tables** | `outbox` (SQLite); writes web app `violation`, `check_in`, `ppe_linking`, `face_embedding` |
 | **Data Classification** | `Sensitive-PII` |
 | **Compliance Scope** | Luật 91/2025/QH15, NĐ 356/2025 — biometric vectors and worker records cross to a processor; DPO review required |
-| **Upstream Dependencies** | IDG, SAF, Supabase PostgreSQL and Storage, ERP REST API |
+| **Upstream Dependencies** | IDG, SAF, Supabase PostgreSQL and Storage, web app REST API |
 | **Downstream Consumers** | IDG (gallery, links), WEB (status) |
 
 ---
@@ -77,23 +77,23 @@
 | BR-SYN-001 | Business Rule | Events within a lane leave in order | `Outbox.head` | — | — |
 | BR-SYN-002 | Business Rule | Transient failures retry with backoff up to 60 s | `ErpSync`, `is_transient_db_error` | — | — |
 | BR-SYN-003 | Business Rule | Permanent failures are set aside and can be re-queued | `Outbox.mark_failed`, `requeue_failed` | — | — |
-| BR-SYN-004 | Business Rule | Every ERP row has a stable `event_id` | `erp/mapping.py` | — | — |
+| BR-SYN-004 | Business Rule | Every web app row has a stable `event_id` | `erp/mapping.py` | — | — |
 | BR-SYN-005 | Business Rule | Replaying an event changes nothing | `ErpSync` handlers | — | — |
 | BR-SYN-006 | Business Rule | Writes stay within the `steelsight_detection` grants | `erp/sync.py` | — | — |
-| BR-SYN-007 | Business Rule | Links are reseeded from the ERP only when the `db` lane is empty | `ErpSync.refresh_reference` | — | — |
-| BR-SYN-008 | Business Rule | One camera reaching 5 ERP rows in 10 minutes raises one dashboard popup and one ERP alert | `BurstCounter` | — | — |
-| FR-8.9 | Requirement | Write every violation to the ERP | `Outbox`, `ErpSync` | — | — |
+| BR-SYN-007 | Business Rule | Links are reseeded from the web app only when the `db` lane is empty | `ErpSync.refresh_reference` | — | — |
+| BR-SYN-008 | Business Rule | One camera reaching 5 web app rows in 10 minutes raises one dashboard popup and one web app alert | `BurstCounter` | — | — |
+| FR-8.9 | Requirement | Write every violation to the web app | `Outbox`, `ErpSync` | — | — |
 | FR-7.7 | Requirement | Burst alerts to HSE | `BurstCounter`, `post_alert` | — | — |
 | INT-2 | Requirement | Limited role through psycopg | `erp/sync.py` | — | — |
-| INT-3 | Requirement | Never alter ERP tables | `erp/sync.py` | — | — |
+| INT-3 | Requirement | Never alter web app tables | `erp/sync.py` | — | — |
 | INT-7 | Requirement | Process the enrolment queue | `ErpSync.process_enrolments` | — | — |
 | INT-8 | Requirement | Outbox, safe resend | `Outbox` | — | — |
 | INT-11 | Requirement | `close_stale_check_ins` on a timer and before check-in | `ErpSync` | — | — |
-| ADR-108 | Decision | ERP writes go through a local SQLite outbox with ordered lanes | see ADR | — | [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md) |
-| ADR-109 | Decision | Detection creates stable event IDs for every ERP write | see ADR | — | [ADR-109](../02_design/adr/ADR-109_stable-event-ids-from-the-producer.md) |
+| ADR-108 | Decision | Web app writes go through a local SQLite outbox with ordered lanes | see ADR | — | [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md) |
+| ADR-109 | Decision | Detection creates stable event IDs for every web app write | see ADR | — | [ADR-109](../02_design/adr/ADR-109_stable-event-ids-from-the-producer.md) |
 | ADR-110 | Decision | Detection connects as a limited role and writes only granted columns | see ADR | — | [ADR-110](../02_design/adr/ADR-110_least-privilege-column-grants-for-detection.md) |
 | BR-SYN-009 | Business Rule | Reference data loads before queued events | `ErpSync._db_loop` | — | ADR-119 |
-| BR-SYN-010 | Business Rule | Violations only from cameras with a known ERP code | `AppState._erp_camera_code` | — | ADR-119 |
+| BR-SYN-010 | Business Rule | Violations only from cameras with a known web app code | `AppState._erp_camera_code` | — | ADR-119 |
 | BR-SYN-011 | Business Rule | Clear rejected events or pending violations, never pending attendance | `Outbox.clear` | — | ADR-119 |
 | BR-SYN-012 | Business Rule | Gallery copied to disk after each sync | `GalleryCache.save` | Luật 91/2025 — biometric | ADR-117 |
 | ADR-117 | Decision | Offline copy of the face gallery | see ADR | — | [ADR-117](../02_design/adr/ADR-117_offline-face-gallery-cache.md) |
@@ -104,7 +104,7 @@
 
 ## 3. Architecture Decision Records (ADR)
 
-### ADR-108 — ERP writes go through a local SQLite outbox with ordered lanes
+### ADR-108 — web app writes go through a local SQLite outbox with ordered lanes
 
 | Field | Value |
 |-------|-------|
@@ -113,9 +113,9 @@
 | **Date** | `2026-11-09` |
 | **Supersedes** | `—` |
 
-> Full text: [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md). **Decision:** *We chose option C.* Lanes are `db` (Supabase) and `api` (ERP REST). The head of a lane blocks later events until it is done or failed. Transient errors back off, doubling to 60 s. Permanent errors mark the event failed so later events continue, and an operator can re-queue it.
+> Full text: [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md). **Decision:** *We chose option C.* Lanes are `db` (Supabase) and `api` (web app REST). The head of a lane blocks later events until it is done or failed. Transient errors back off, doubling to 60 s. Permanent errors mark the event failed so later events continue, and an operator can re-queue it.
 
-### ADR-109 — Detection creates stable event IDs for every ERP write
+### ADR-109 — Detection creates stable event IDs for every web app write
 
 | Field | Value |
 |-------|-------|
@@ -135,7 +135,7 @@
 | **Date** | `2026-11-09` |
 | **Supersedes** | `—` |
 
-> Full text: [ADR-110](../02_design/adr/ADR-110_least-privilege-column-grants-for-detection.md). **Decision:** *We chose option B.* The role reads only `id`, `employee_code`, `face_file_path`, `is_active` and `deleted_at` from `app_user`. ERP secrets come only from `.env` or environment variables.
+> Full text: [ADR-110](../02_design/adr/ADR-110_least-privilege-column-grants-for-detection.md). **Decision:** *We chose option B.* The role reads only `id`, `employee_code`, `face_file_path`, `is_active` and `deleted_at` from `app_user`. Web app secrets come only from `.env` or environment variables.
 
 ---
 
@@ -153,8 +153,8 @@
 | Refresh | Reference data | Every 300 s | `_timers` | — |
 | Close stale | `close_stale_check_ins` | Every 600 s and before each `gate_in` | `_timers`, `_gate_in` | INT-11 |
 | Enrolment | Poll, batch | Every 30 s, 5 rows | `process_enrolments` | INT-7 |
-| ERP cold start | Alert timeout | 90 s | `post_alert` | — |
-| Burst | Default threshold | 5 ERP rows per camera in 600 s; then quiet for 600 s | `BurstCounter` | BR-SYN-008 |
+| Web app cold start | Alert timeout | 90 s | `post_alert` | — |
+| Burst | Default threshold | 5 web app rows per camera in 600 s; then quiet for 600 s | `BurstCounter` | BR-SYN-008 |
 
 ### 4.2. Data Integrity & Retention
 
@@ -163,7 +163,7 @@
 | Durability | No event lost while offline | 0 | `tests/test_sync.py`, `tests/test_outbox.py` | NFR-10 |
 | Order | Per-lane order | Strict | `Outbox.head` | BR-SYN-001 |
 | Idempotency | Replay inserts nothing | Exists check + `ON CONFLICT` | SYN-TC-015 | ADR-005, ADR-109 |
-| Clock skew | ERP checks stay true | `GREATEST(at, start + 1 s / 1 min)` | SQL review | ERP `check_in` CHECK |
+| Clock skew | Web app checks stay true | `GREATEST(at, start + 1 s / 1 min)` | SQL review | Web app `check_in` CHECK |
 | Atomicity | One event, one transaction | `ErpSync.apply` commits | SYN-TC-017 | ADR-108 |
 | Retention gap | Done outbox rows are kept | `purge_done` exists, unscheduled | SYN-TC-026 (new) | L4 |
 
@@ -280,7 +280,7 @@ ErpSync ..> M
 
 **Local:** `outbox` (`STEELSIGHT-DET-DPL-IMP-001` §5.2).
 
-**ERP tables used** (owned by the ERP's Flyway migrations; all access goes through the `steelsight_detection` grants):
+**Web app tables used** (owned by the web app's Flyway migrations; all access goes through the `steelsight_detection` grants):
 
 | Table / function | Access | Statement constant |
 |------------------|--------|--------------------|
@@ -296,13 +296,13 @@ ErpSync ..> M
 
 **Type mapping**
 
-| Local | ERP rows |
+| Local | Web app rows |
 |-------|----------|
 | `missing_helmet` | `NO_HARD_HAT` |
 | `missing_vest`, `intruder` | `NO_VEST` |
 | `missing_both` | `NO_HARD_HAT` and `NO_VEST`, sharing one photo |
 
-**Burst alert:** `AppState._to_erp` counts every violation per camera, even with ERP sync off. At the threshold it pushes an `alert` event with category `burst`, shown as a dashboard popup, and queues one `alert` on the `api` lane. A `missing_both` counts as 2, because it becomes two ERP rows. The ERP adds its own 15-minute quiet time per camera before notifying HSE officers again.
+**Burst alert:** `AppState._to_erp` counts every violation per camera, even with web app sync off. At the threshold it pushes an `alert` event with category `burst`, shown as a dashboard popup, and queues one `alert` on the `api` lane. A `missing_both` counts as 2, because it becomes two web app rows. The web app adds its own 15-minute quiet time per camera before notifying HSE officers again.
 
 **Storage:** bucket `detection-snapshots` holds `violations/<day>/<id>.jpg` and `check-ins/<day>/<event>.jpg`; enrolment photos are read from `face-photos`.
 
@@ -347,7 +347,7 @@ participant "BurstCounter" as B
 participant "EventBus / dashboard" as U
 participant "Outbox (api lane)" as O
 participant "ErpSync\n(erp-api)" as S
-participant "ERP API\nDetectionAlertController" as E
+participant "web app API\nDetectionAlertController" as E
 actor "HSE officers" as H
 
 A -> B : add(camera_code, now, count)
@@ -396,7 +396,7 @@ S -> DB : rollback
 S -> O : mark_retry(seq, error, delay)
 S -> S : state=offline; wait; delay doubles to 60 s
 
-== ERP rejects the row ==
+== web app rejects the row ==
 S -> DB : write
 DB --> S : constraint, trigger or privilege error
 S -> DB : rollback
@@ -440,7 +440,7 @@ online --> off : sync switched off
 > **⚠️ Invariant bất biến:**
 > - Within a lane, a later event never overtakes an earlier pending one.
 > - An `event_id` is created once and kept through every retry.
-> - ERP-side links are loaded into `LinkBook` only when the `db` lane is empty, because otherwise the ERP is behind the site.
+> - web-app-side links are loaded into `LinkBook` only when the `db` lane is empty, because otherwise the web app is behind the site.
 > - `check_out_at > check_in_at` and `unlinked_at > linked_at` hold even with clock skew, through `GREATEST`.
 
 ---
@@ -451,19 +451,19 @@ online --> off : sync switched off
 
 | Event Name | Trigger | Publisher | Subscriber(s) | Payload Schema | Async? |
 |---|---|---|---|---|---|
-| `alert` (api lane) | Burst limit reached | `AppState._to_erp` | ERP REST API | `eventId, violationCount, windowSeconds, detectedAt, cameraCode` | Yes |
+| `alert` (api lane) | Burst limit reached | `AppState._to_erp` | Web app REST API | `eventId, violationCount, windowSeconds, detectedAt, cameraCode` | Yes |
 
 ### 7.2. Events Consumed (Tiêu thụ)
 
 | Event Name | Source | Handler | Action thực hiện |
 |---|---|---|---|
-| `violation` | SAF via `AppState._to_erp` | `ErpSync.apply` | Inserts ERP rows |
+| `violation` | SAF via `AppState._to_erp` | `ErpSync.apply` | Inserts web app rows |
 | `gate_in` / `gate_out` | IDG | `ErpSync.apply` | Check-in, link and check-out in one transaction |
 
 ### 7.3. Payload Schema
 
 ```python
-# Outbox "violation" (one per ERP row; event_id = row_event_id(local_id, erp_type))
+# Outbox "violation" (one per web app row; event_id = row_event_id(local_id, erp_type))
 {"camera_code": str, "violation_type": "NO_HARD_HAT|NO_VEST", "detected_at": iso_with_zone, "confidence": float,
  "box_x": float, "box_y": float, "box_w": float, "box_h": float, "snapshot_path": str,
  "local_snapshot": path, "user_id": int or None, "link_id": int or None, "link_event_id": uuid or None, "local_id": str}
@@ -528,7 +528,7 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
 
 | Method | Path | Auth | Purpose | Idempotent? |
 |--------|------|------|---------|-------------|
-| `POST` | `{ERP}/api/v1/detection/alerts` | `X-Api-Key` | Burst alert | Yes, by `eventId` |
+| `POST` | `{web app}/api/v1/detection/alerts` | `X-Api-Key` | Burst alert | Yes, by `eventId` |
 | `POST` | `{SUPABASE}/storage/v1/object/{bucket}/{object}` | Bearer service key, `x-upsert: true` | Upload photo | Yes |
 | `GET` | `{SUPABASE}/storage/v1/object/{bucket}/{object}` | Bearer service key | Download photo | Yes |
 
@@ -539,7 +539,7 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
   "cameraCode": "CAM-B2", "detectedAt": "2026-11-09T09:30:00+07:00" }
 ```
 
-| ERP answer | Treated as |
+| Web app answer | Treated as |
 |------------|------------|
 | 200, 201 | Done |
 | 401, 403 | Transient (keeps the alert until the key is fixed) |
@@ -553,8 +553,8 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
 | Code | HTTP / source | Class | Message | Trigger Condition |
 |------|---------------|-------|---------|-------------------|
 | `SYN-001` | psycopg `OperationalError`, `InterfaceError` | Transient | driver text | Connection problem |
-| `SYN-002` | Storage / ERP 408, 425, 429, 5xx, network | Transient | `HTTP <n> ...` / `mạng: ...` | Service unavailable |
-| `SYN-003` | ERP API 401, 403 | Transient | `ERP API từ chối key` | Wrong API key |
+| `SYN-002` | Storage / web app 408, 425, 429, 5xx, network | Transient | `HTTP <n> ...` / `mạng: ...` | Service unavailable |
+| `SYN-003` | Web app API 401, 403 | Transient | `web app API từ chối key` | Wrong API key |
 | `SYN-004` | Other psycopg errors | Permanent | `<Type>: ...` | Constraint, trigger, privilege |
 | `SYN-005` | Handler | Permanent | `mã camera '<x>' không có trong bảng camera` | Unknown camera |
 | `SYN-006` | Handler | Permanent | `loại sự kiện không hỗ trợ: <kind>` | Unknown kind |
@@ -575,13 +575,13 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
 ### 11.2. Pre-Migration Checklist
 
 - [ ] Back up `data/` before upgrading (`violations.db`, `users.db`, `settings.json`, `cameras.json`)
-- [ ] Local SQLite changes go through `core/db.py` `migrate`; ERP schema changes belong to the ERP's Flyway migrations
+- [ ] Local SQLite changes go through `core/db.py` `migrate`; web app schema changes belong to the web app's Flyway migrations
 
 ### 11.3. Implementation Steps
 
 #### Chặng 1 — Prerequisites
 
-- ERP migrations applied; buckets `detection-snapshots` and `face-photos` exist.
+- Web app migrations applied; buckets `detection-snapshots` and `face-photos` exist.
 - `camera.camera_code` values match each camera's code here.
 
 #### Chặng 2 — Configure
@@ -591,10 +591,10 @@ STEELSIGHT_DB_URL=postgresql://steelsight_detection.<ref>:<password>@<pooler>:54
 SUPABASE_URL=https://<ref>.supabase.co
 SUPABASE_SERVICE_KEY=<service key>
 # STEELSIGHT_ERP_URL is optional; the default is https://steelsight-erp.onrender.com
-STEELSIGHT_DETECTION_API_KEY=<same value as the ERP>
+STEELSIGHT_DETECTION_API_KEY=<same value as the web app>
 ```
 
-Then switch on **Đồng bộ ERP** in Settings.
+Then switch on **Đồng bộ web app** in Settings.
 
 #### Chặng 3 — Verification
 
@@ -602,7 +602,7 @@ Then switch on **Đồng bộ ERP** in Settings.
 curl -s http://127.0.0.1:8765/api/erp/status   # state=online, outbox.pending_db falls to 0, failures empty
 ```
 
-> ⚠️ `gate_in` opens ERP visits. Never point a test machine at production data.
+> ⚠️ `gate_in` opens web app visits. Never point a test machine at production data.
 
 ### 11.4. Deployment Checklist
 
@@ -619,7 +619,7 @@ curl -s http://127.0.0.1:8765/api/erp/status   # state=online, outbox.pending_db
 |-----------|--------|------------------|
 | `pending_db` keeps growing while online | 10 minutes | Developer |
 | Many failed events | Any repeated cause | Developer |
-| Duplicates seen in the ERP | Any | Tech Lead + DPO |
+| Duplicates seen in the web app | Any | Tech Lead + DPO |
 
 ### 12.2. Rollback Procedure
 
@@ -701,7 +701,7 @@ Feature: Outbox lanes
 
 | TC ID | Test | Description | Severity | Status |
 |---|---|---|---|---|
-| SYN-TC-001 | `test_erp_mapping.py::test_types_map_to_erp_enum` | Types map to the ERP enum | HIGH | 🟢V |
+| SYN-TC-001 | `test_erp_mapping.py::test_types_map_to_erp_enum` | Types map to the web app enum | HIGH | 🟢V |
 | SYN-TC-002 | `test_erp_mapping.py::test_confidence_is_percent_and_clamped` | Confidence 0–100 | MEDIUM | 🟢V |
 | SYN-TC-003 | `test_erp_mapping.py::test_box_is_percent_of_frame_and_clamped` | Box as percent | MEDIUM | 🟢V |
 | SYN-TC-004 | `test_erp_mapping.py::test_vest_key_matches_by_digits` | Vest key by digits | HIGH | 🟢V |
@@ -738,7 +738,7 @@ Feature: Outbox lanes
 -- Local
 SELECT status, lane, count(*) FROM outbox GROUP BY status, lane;
 SELECT kind, last_error FROM outbox WHERE status = 'failed' ORDER BY seq DESC LIMIT 20;
--- ERP, never run write statements against production
+-- web app, never run write statements against production
 SELECT count(*), count(DISTINCT event_id) FROM check_in WHERE event_id IS NOT NULL;
 ```
 
@@ -782,7 +782,7 @@ curl -s http://127.0.0.1:8765/api/erp/status            # state "offline", error
 |-------|----------|---------|
 | This app to PostgreSQL | `steelsight_detection` | Granted columns only |
 | This app to Storage | Service key | Both buckets |
-| This app to ERP API | `X-Api-Key` | `POST /api/v1/detection/alerts` |
+| This app to web app API | `X-Api-Key` | `POST /api/v1/detection/alerts` |
 
 ---
 
@@ -792,26 +792,26 @@ curl -s http://127.0.0.1:8765/api/erp/status            # state "offline", error
 
 | # | Constraint | Source (ADR/BR) | Last Verified |
 |---|---|---|---|
-| C1 | `Queue ERP work with `SyncGate.put`; never write from engine or gate code` | `ADR-108` | `2026-11-09` |
-| C2 | `Check new SQL against the ERP's column GRANTs` | `ADR-110` | `2026-11-09` |
+| C1 | `Queue web app work with `SyncGate.put`; never write from engine or gate code` | `ADR-108` | `2026-11-09` |
+| C2 | `Check new SQL against the web app's column GRANTs` | `ADR-110` | `2026-11-09` |
 | C3 | `Never regenerate `event_id` on retry` | `ADR-109` | `2026-11-09` |
 | C4 | `Each event is one transaction committed by `ErpSync.apply`` | `ADR-108` | `2026-11-09` |
-| C5 | `Do NOT create or alter ERP tables` | `INT-3` | `2026-11-09` |
+| C5 | `Do NOT create or alter web app tables` | `INT-3` | `2026-11-09` |
 
 ### 17.2 Constraint Injection Block (Copy-Paste vào AI Prompt)
 
 ```
-[CONSTRAINT BLOCK — Module: ERP Sync]
+[CONSTRAINT BLOCK — Module: Web app Sync]
 Theo TDS STEELSIGHT-DET-SYN-IMP-001 và các ADR liên quan:
 
-1. Queue ERP work with `SyncGate.put`; never write from engine or gate code
-2. Check new SQL against the ERP's column GRANTs
+1. Queue web app work with `SyncGate.put`; never write from engine or gate code
+2. Check new SQL against the web app's column GRANTs
 3. Never regenerate `event_id` on retry
 4. Each event is one transaction committed by `ErpSync.apply`
-5. Do NOT create or alter ERP tables
+5. Do NOT create or alter web app tables
 
 [CONTEXT BLOCK]
-- Bounded Context: Outbox, mapping to ERP rows, Supabase writes and enrolment
+- Bounded Context: Outbox, mapping to web app rows, Supabase writes and enrolment
 - Data Classification: Sensitive-PII
 - Existing interfaces: §8
 - Auth matrix: §16

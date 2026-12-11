@@ -382,9 +382,9 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
                 .isEqualTo("WEEKLY_EMPTY");
     }
 
-    /** SRS 3.2.38: at 07:00 the Admin gets the overdue violations and the pending overtime. */
+    /** SRS 1.2.11 step 3: at 07:00 the Admin, and only the Admin, gets the overdue violations and the pending overtime. */
     @Test
-    void theMorningListsGoToTheAdminAndTheTeamLeader() {
+    void theMorningListsGoToTheAdminOnly() {
         pendingOvertime(LocalDate.now(VN).minusDays(1));
         Long camera = camera("SJ-CAM", zone);
         jdbc.update("INSERT INTO violation (camera_id, violation_type, detected_at, snapshot_path, review_status) VALUES (?, 'NO_VEST', now(), 'e.jpg', 'OVERDUE')", camera);
@@ -394,7 +394,7 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
         assertThat(jdbc.queryForList("SELECT kind FROM notification WHERE user_id = ? AND kind IN ('OVERDUE_VIOLATIONS', 'PENDING_OVERTIME_LIST')",
                 String.class, admin)).containsExactlyInAnyOrder("OVERDUE_VIOLATIONS", "PENDING_OVERTIME_LIST");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'PENDING_OVERTIME_LIST'",
-                Integer.class, leader)).isEqualTo(1);
+                Integer.class, leader)).isZero();
     }
 
     /** Ended shifts become COMPLETED by themselves (hourly and at 23:00); a locked month is left alone (BR-70). */

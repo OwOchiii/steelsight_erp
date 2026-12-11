@@ -269,7 +269,7 @@ def purge_old_evidence(self): return 0   # the retention TC must FAIL
 
 ### Suspension Criteria
 
-- ERP schema change blocks a mapped write
+- Web app schema change blocks a mapped write
 - A new architecture question needs an ADR
 - The test run is broken by an unrelated change
 

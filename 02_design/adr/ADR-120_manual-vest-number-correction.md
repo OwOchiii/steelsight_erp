@@ -18,24 +18,24 @@ When OCR misreads a vest, the wrong vest is linked for the whole visit and the g
 
 | Option | Mô tả | Pros | Cons |
 |--------|-------|------|------|
-| A | Correct it in the ERP only | One place | The detection app keeps the wrong link and names violations wrongly |
+| A | Correct it in the web app only | One place | The detection app keeps the wrong link and names violations wrongly |
 | B | Correct it in the detection app: relink locally at once and queue a `vest_fix` event | Both sides agree; ordered after the check-in | The gate screen is worker-facing, so anyone there can correct |
 
 ## Decision — Quyết định
-*We chose option B.* `AppState.fix_vest` (dashboard worker card and gate screen, for visits still on site) relinks in `LinkBook`, updates today's last entry in `gate_events`, and queues `vest_fix {user_id, vest_code, at, link_event_id}`. `ErpSync._vest_fix` ends the old link, inserts the new one (idempotent by `link_event_id`) and sets `check_in.ppe_linking_id` on the open visit; an empty number unlinks. A number the ERP doesn't have is still linked here (the gate screen and zone alerts use it) and queued with `vest_code = NULL`, so the ERP ends the old link instead of keeping a wrong vest; the response carries a warning to register the vest in `ppe_vest` (changed later on 2026-11-17: refusing blocked every correction while `ppe_vest` was empty).
+*We chose option B.* `AppState.fix_vest` (dashboard worker card and gate screen, for visits still on site) relinks in `LinkBook`, updates today's last entry in `gate_events`, and queues `vest_fix {user_id, vest_code, at, link_event_id}`. `ErpSync._vest_fix` ends the old link, inserts the new one (idempotent by `link_event_id`) and sets `check_in.ppe_linking_id` on the open visit; an empty number unlinks. A number the web app doesn't have is still linked here (the gate screen and zone alerts use it) and queued with `vest_code = NULL`, so the web app ends the old link instead of keeping a wrong vest; the response carries a warning to register the vest in `ppe_vest` (changed later on 2026-11-17: refusing blocked every correction while `ppe_vest` was empty).
 
 ## Rationale — Lý do
 It fixes both sides with grants detection already has, and the outbox keeps it after the check-in it corrects.
 
 ## Consequences — Hệ quả
 **Positive:**
-- The right vest is linked for the rest of the visit, locally and in the ERP.
+- The right vest is linked for the rest of the visit, locally and in the web app.
 
 **Negative (trade-offs accepted):**
 - Anyone at the gate screen can change a vest number.
 
 **Risks:**
-- Until the vest is registered in the ERP, the ERP shows the visit with no vest.
+- Until the vest is registered in the web app, the web app shows the visit with no vest.
 
 **Compliance Impact:** ⭐ *CASE 2.0*
 - No new personal data.

@@ -23,5 +23,5 @@ CodeIssued --> NotLinked : 24 h pass
 CodeIssued --> Linked : right code sent to the bot
 Linked --> NotLinked : /stop, Stop Zalo notices,\nAdmin unlinks, or account deleted
 Linked : notices are sent on Zalo
-NotLinked : notices stay in the ERP\n(delivery SKIPPED)
+NotLinked : notices stay in the web app\n(delivery SKIPPED)
 @enduml

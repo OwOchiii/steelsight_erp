@@ -26,7 +26,7 @@ EasyOCR reads a vest number held straight at the camera, but misses it when the 
 ## Decision — Quyết định
 *We chose option B, keeping OCR as a setting.* `VEST_ID_METHOD = "marker"` (default) or `"ocr"`, changeable in Settings at runtime.
 
-- Dictionary `DICT_4X4_100` (`VEST_MARKER_DICT`): the largest cells, so the longest range. IDs 1–99 are vest numbers (`VEST_MARKER_MAX_ID`); ID 0 and IDs above the max are ignored. Marker 3 = vest 3 = ERP `V-003` (matched by digits, as before).
+- Dictionary `DICT_4X4_100` (`VEST_MARKER_DICT`): the largest cells, so the longest range. IDs 1–99 are vest numbers (`VEST_MARKER_MAX_ID`); ID 0 and IDs above the max are ignored. Marker 3 = vest 3 = web app `V-003` (matched by digits, as before).
 - `MarkerReader` (`steelsight/people/marker.py`) has the same interface as `VestOCR`, so the worker thread, links, gate screen and manual correction are unchanged. It reads the whole person box plus 10% (`marker_crop`), because the marker may be on the chest or the back, and needs no vest box. When several markers are seen it keeps the largest.
 - A number is confirmed after `VEST_MARKER_CONFIRM_HITS` (2) identical reads in a row; a different ID resets the run. OCR keeps 3 reads at 0.90 or more.
 - `scripts/make_vest_markers.py` prints one 300 dpi page per vest: the marker with a white margin, the number in large digits for people, and a 10 cm bar to check that it printed at 100%. It refuses a size that doesn't fit the paper with enough margin (20 cm needs A3).

@@ -85,14 +85,14 @@
 | FR-8.7 | Requirement | Daily Excel report (partial) | `build_report` | — | — |
 | FR-8.8 | Requirement | Email the report | `email_report` | — | — |
 | FR-7.6 | Requirement | Telegram | `Notifier` | — | — |
-| ADR-108 | Decision | ERP writes go through a local SQLite outbox with ordered lanes | see ADR | — | [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md) |
+| ADR-108 | Decision | Web app writes go through a local SQLite outbox with ordered lanes | see ADR | — | [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md) |
 | ADR-112 | Decision | The web layer polls thread-safe state | see ADR | — | [ADR-112](../02_design/adr/ADR-112_polling-bridge-between-threads-and-asyncio.md) |
 
 ---
 
 ## 3. Architecture Decision Records (ADR)
 
-### ADR-108 — ERP writes go through a local SQLite outbox with ordered lanes
+### ADR-108 — web app writes go through a local SQLite outbox with ordered lanes
 
 | Field | Value |
 |-------|-------|
@@ -101,7 +101,7 @@
 | **Date** | `2026-11-09` |
 | **Supersedes** | `—` |
 
-> Full text: [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md). **Decision:** *We chose option C.* Lanes are `db` (Supabase) and `api` (ERP REST). The head of a lane blocks later events until it is done or failed. Transient errors back off, doubling to 60 s. Permanent errors mark the event failed so later events continue, and an operator can re-queue it.
+> Full text: [ADR-108](../02_design/adr/ADR-108_sqlite-outbox-with-ordered-lanes.md). **Decision:** *We chose option C.* Lanes are `db` (Supabase) and `api` (web app REST). The head of a lane blocks later events until it is done or failed. Transient errors back off, doubling to 60 s. Permanent errors mark the event failed so later events continue, and an operator can re-queue it.
 
 ### ADR-112 — The web layer polls thread-safe state
 
@@ -137,7 +137,7 @@
 | Rows | Violation rows removed with their photos | `delete_before(cutoff)` | Code review | FR-8.5 |
 | **Gap** | Gate snapshots and `gate_events` | **Never purged** | REC-TC-006 (new) | Luật 91/2025/QH15 storage limitation |
 | Failure | A failed local insert is printed and that row is lost | Accepted | Code review | NFR-9 |
-| Clear | `DELETE /api/violations` removes rows, not photos or ERP rows | As built | Code review | L4 |
+| Clear | `DELETE /api/violations` removes rows, not photos or web app rows | As built | Code review | L4 |
 
 ### 4.3. Security
 
@@ -452,7 +452,7 @@ Not applicable: this module has no repository layer. Local tables are SQLAlchemy
 ### 11.2. Pre-Migration Checklist
 
 - [ ] Back up `data/` before upgrading (`violations.db`, `users.db`, `settings.json`, `cameras.json`)
-- [ ] Local SQLite changes go through `core/db.py` `migrate`; ERP schema changes belong to the ERP's Flyway migrations
+- [ ] Local SQLite changes go through `core/db.py` `migrate`; web app schema changes belong to the web app's Flyway migrations
 
 ### 11.3. Implementation Steps
 
@@ -638,7 +638,7 @@ curl -i "http://127.0.0.1:8765/api/reports/download?name=none.xlsx" # 404
 | C1 | `Readers of `EventBus` keep their own `seq`` | `ADR-112` | `2026-11-09` |
 | C2 | `Store only the evidence path in SQLite` | `FR-8.1` | `2026-11-09` |
 | C3 | `Download names must be reduced to a base name and limited to `.xlsx`` | `BR-REC-003` | `2026-11-09` |
-| C4 | `Do NOT send ERP data from this module; use the outbox` | `ADR-108` | `2026-11-09` |
+| C4 | `Do NOT send web app data from this module; use the outbox` | `ADR-108` | `2026-11-09` |
 | C5 | `Never log SMTP passwords or bot tokens` | `BR-WEB-006` | `2026-11-09` |
 
 ### 17.2 Constraint Injection Block (Copy-Paste vào AI Prompt)
@@ -650,7 +650,7 @@ Theo TDS STEELSIGHT-DET-REC-IMP-001 và các ADR liên quan:
 1. Readers of `EventBus` keep their own `seq`
 2. Store only the evidence path in SQLite
 3. Download names must be reduced to a base name and limited to `.xlsx`
-4. Do NOT send ERP data from this module; use the outbox
+4. Do NOT send web app data from this module; use the outbox
 5. Never log SMTP passwords or bot tokens
 
 [CONTEXT BLOCK]
@@ -692,7 +692,7 @@ Tests phải cover §13 Test Scenarios.
 |-----------|------------|
 | Evidence | Cropped photo of a violation |
 | Retention | Days photos are kept |
-| Central server | Optional site-reporting server, separate from the ERP |
+| Central server | Optional site-reporting server, separate from the web app |
 | PII | Personally Identifiable Information |
 | DPO | Data Protection Officer |
 | Red Gate | Check that tests fail against a stub before implementation |

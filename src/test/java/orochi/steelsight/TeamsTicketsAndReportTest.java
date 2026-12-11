@@ -186,6 +186,7 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
         violationAt(day3 + " 13:00");                                   // still pending: not in the file
         Long stranger = violationAt(day3 + " 14:00");
         jdbc.update("UPDATE violation SET review_status = 'CONFIRMED', subject = 'STRANGER', reviewed_at = now() WHERE id = ?", stranger);
+        lock(month);   // WF 1.2.14: a month is exported only once it is locked
         return month;
     }
 
@@ -232,7 +233,7 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
 
         List<Row> site = sheets.get("Site summary");
         assertThat(site.stream().map(r -> r.getCellText(0))).contains("Team: Team R").doesNotContain("TTR-W2");
-        assertThat(site.get(2).getCellText(0)).as("made before the lock").contains("Provisional");
+        assertThat(site.get(2).getCellText(0)).as("only a locked month is exported").doesNotContain("Provisional");
         Row wanda = rowFor(site, "TTR-W1");
         assertThat(wanda.getCellText(1)).isEqualTo("Wanda Worker");
         assertThat(number(wanda, 3)).isEqualByComparingTo("2");      // planned: the cancelled one left out
@@ -265,7 +266,7 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
         assertThat(sheets.get("Absences")).hasSize(2);
         assertThat(rowFor(sheets.get("Absences"), "TTR-W1").getCellText(3)).isEqualTo("Wanda Worker");
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM report_export WHERE user_id = ? AND provisional AND scope = 'Team R'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM report_export WHERE user_id = ? AND NOT provisional AND scope = 'Team R'",
                 Integer.class, leader)).as("every export is logged").isEqualTo(1);
     }
 
@@ -283,14 +284,29 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
         assertThat(sheets.get("Violations").stream().skip(1).map(r -> r.getCellText(3))).contains("Stranger");
     }
 
+    /** WF 1.2.14 step 6: a month that is not locked yet can't be exported; the reason gives the first day it can. */
     @Test
-    void aLockedMonthIsNotProvisional() throws Exception {
-        YearMonth month = seedLastMonth();
-        jdbc.update("INSERT INTO month_lock (month) VALUES (?)", month.atDay(1));
+    void aMonthIsExportedOnlyOnceItIsLocked() throws Exception {
+        YearMonth month = YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        String from = orochi.steelsight.calendar.SiteCalendar.nthWorkingDay(month.plusMonths(1), 3)
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 
-        byte[] file = mvc.perform(get("/team/report").param("month", month.toString()).with(as(admin))).andReturn().getResponse().getContentAsByteArray();
+        mvc.perform(get("/team/report").param("month", month.toString()).with(as(admin)))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/reports"))
+                .andExpect(flash().attribute("error", "The report of " + month.format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy"))
+                        + " can be exported from " + from + ", after the month is locked."));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM report_export WHERE month = ?", Integer.class, month.atDay(1))).isZero();
+    }
 
-        assertThat(sheets(file).get("Site summary").get(2).getCellText(0)).doesNotContain("Provisional");
+    /** As the month lock job does (BR-70): freeze each site employee's score, then lock the month. */
+    private void lock(YearMonth month) {
+        jdbc.update("""
+                INSERT INTO monthly_score (user_id, month, violations, score, level)
+                SELECT user_id, ?, violations, score, level FROM safety_scores(?)
+                ON CONFLICT (user_id, month) DO NOTHING""",
+                month.atDay(1), month.atDay(1).atStartOfDay(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toOffsetDateTime());
+        jdbc.update("INSERT INTO month_lock (month) VALUES (?) ON CONFLICT DO NOTHING", month.atDay(1));
     }
 
     @Test
@@ -315,6 +331,7 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
 
     @Test
     void theReportIsInVietnameseForAVietnameseReader() throws Exception {
+        lock(YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusMonths(1));
         byte[] file = mvc.perform(get("/team/report").with(as(leader))
                         .cookie(new jakarta.servlet.http.Cookie("steelsight-language", "vi")))
                 .andExpect(status().isOk())

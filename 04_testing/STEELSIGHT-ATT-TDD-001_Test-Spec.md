@@ -396,7 +396,7 @@ assertThat(row.get("recorded_by")).isEqualTo(hse);
 | ATT-TC-038 | `AccountPagesTest` — `adminCreatesAnAccountWithAFacePhotoThatIsQueuedForEnrolment` | COND-009 | HIGH | 🟢L |
 | ATT-TC-040 | *(new)* A manual check-in links the worker's overlapping SCHEDULED shift so tags apply (gap G1) | COND-001 | HIGH | 🔴 |
 | ATT-TC-041 | *(new)* A worker sees their own visits (`CHECKIN_READ_OWN`), or the permission is removed (gap G12) | COND-008 | LOW | 🔴 |
-| ATT-TC-043 | *(new)* The ERP closes stale visits when detection hasn't (gap G7), e.g. on `/attendance` load | COND-004 | MEDIUM | 🔴 |
+| ATT-TC-043 | *(new)* The web app closes stale visits when detection hasn't (gap G7), e.g. on `/attendance` load | COND-004 | MEDIUM | 🔴 |
 | ATT-TC-044 | `RepositoryIntegrationTest` — `eachAngleIsItsOwnRowAndReplacingOneLeavesTheOthers`; `softDeletingAWorkerErasesTheirEmbedding` (with a LEFT row) | COND-009 (ADR-026) | HIGH | 🟢L |
 
 ---
@@ -497,7 +497,7 @@ git checkout -- src/main/java/orochi/steelsight/attendance src/main/resources/db
 | AP detected | TC ID | Mô tả | Fix action | Fixed? |
 |------------|-------|-------|------------|--------|
 | `AP-AI-003` | `ATT-TC-040` | Shift linking on manual entry has no ADR | Write ADR (linking rule: overlap? closest start?) before the test | ☐ |
-| `AP-AI-003` | `ATT-TC-043` | ERP-side auto-close contradicts ADR-013 constraint 1 | Amend ADR-013 first, or drop the TC | ☐ |
+| `AP-AI-003` | `ATT-TC-043` | web-app-side auto-close contradicts ADR-013 constraint 1 | Amend ADR-013 first, or drop the TC | ☐ |
 
 ---
 

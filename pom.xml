@@ -11,8 +11,8 @@
     <groupId>orochi</groupId>
     <artifactId>steelsight</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>steelsight_erp</name>
-    <description>steelsight_erp</description>
+    <name>steelsight</name>
+    <description>SteelSight web app</description>
     <url/>
     <licenses>
         <license/>

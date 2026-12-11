@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
+import orochi.steelsight.attendance.service.AttendanceCalculator;
 import orochi.steelsight.jobs.SiteJobs;
 
 import java.time.LocalDateTime;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The main workflows of SRS 1.2 end to end, as the people in them click through the web ERP. The desktop
+ * The main workflows of SRS 1.2 end to end, as the people in them click through the web app. The desktop
  * app is played by plain SQL inserts with the detection role's columns, as it writes them.
  */
 @SpringBootTest(properties = "steelsight.storage.dir=target/test-uploads")
@@ -37,6 +38,7 @@ class SrsWorkflowTest extends PageTestSupport {
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
     @Autowired SiteJobs jobs;
+    @Autowired AttendanceCalculator calculator;
 
     Long admin;
     Long hse;
@@ -63,7 +65,7 @@ class SrsWorkflowTest extends PageTestSupport {
         workCamera = camera("WF-CAM03", workZone);
     }
 
-    /** 1.2.4: the gate records the check-in; the ERP attaches it to the shift and My Attendance shows it. */
+    /** 1.2.4: the gate records the check-in; the web app attaches it to the shift and My Attendance shows it. */
     @Test
     void workflow124_aGateCheckInIsAttachedToTheShiftAndShownOnMyAttendance() throws Exception {
         Long shift = jdbc.queryForObject("""
@@ -79,6 +81,42 @@ class SrsWorkflowTest extends PageTestSupport {
                 .andExpect(content().string(containsString("Provisional")));
         mvc.perform(get("/attendance/team").with(as(leader)))
                 .andExpect(content().string(containsString("Wanda Worker (WF-W)")));
+    }
+
+    /**
+     * 1.1.4 / 1.2.4: a worker works the morning and the afternoon shift (8 h). They check out at lunch and in
+     * again for the afternoon; each scan pair is attached to its own shift and paid for that shift.
+     */
+    @Test
+    void workflow124_aWorkerChecksOutAtLunchAndInAgainForTheAfternoonShift() {
+        java.time.LocalDate day = java.time.LocalDate.now(VN).minusDays(1);
+        Long morning = shiftAt(day, "07:00", "11:30");
+        Long afternoon = shiftAt(day, "13:30", "17:30");
+        visitAt(day, "06:55", "11:35");
+        visitAt(day, "13:20", "17:31");
+
+        assertThat(jdbc.queryForList("SELECT shift_id FROM check_in WHERE user_id = ? ORDER BY check_in_at", Long.class, worker))
+                .containsExactly(morning, afternoon);
+        var rows = calculator.rows(java.util.List.of(worker), day.atStartOfDay(VN).toOffsetDateTime(),
+                day.plusDays(1).atStartOfDay(VN).toOffsetDateTime());
+        assertThat(rows).hasSize(2);
+        assertThat(rows.get(0).result().paidHours()).isEqualByComparingTo("4.50");
+        assertThat(rows.get(1).result().paidHours()).isEqualByComparingTo("4.00");
+    }
+
+    private Long shiftAt(java.time.LocalDate day, String start, String end) {
+        return jdbc.queryForObject("""
+                INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by) VALUES (?, ?, ?, ?, ?) RETURNING id""", Long.class,
+                worker, workZone, day.atTime(java.time.LocalTime.parse(start)).atZone(VN).toOffsetDateTime(),
+                day.atTime(java.time.LocalTime.parse(end)).atZone(VN).toOffsetDateTime(), leader);
+    }
+
+    private void visitAt(java.time.LocalDate day, String in, String out) {
+        Long id = jdbc.queryForObject("""
+                INSERT INTO check_in (user_id, camera_id, check_in_at, face_similarity) VALUES (?, ?, ?, 91) RETURNING id""", Long.class,
+                worker, gateCamera, day.atTime(java.time.LocalTime.parse(in)).atZone(VN).toOffsetDateTime());
+        jdbc.update("UPDATE check_in SET check_out_at = ? WHERE id = ?",
+                day.atTime(java.time.LocalTime.parse(out)).atZone(VN).toOffsetDateTime(), id);
     }
 
     /**
@@ -176,7 +214,7 @@ class SrsWorkflowTest extends PageTestSupport {
 
     /**
      * 1.2.12: a day off request for the next two days, read by the team leader, approved by the Admin; the
-     * shifts on those days then count as time off. A leave early request for today's shift needs no times.
+     * shifts on those days then count as time off.
      */
     @Test
     void workflow1212_aDayOffRequestIsSentReadByTheLeaderAndApproved() throws Exception {
@@ -207,8 +245,9 @@ class SrsWorkflowTest extends PageTestSupport {
         assertThat(jdbc.queryForObject("SELECT shift_id FROM ticket WHERE id = ?", Long.class, ticket)).isNull();
     }
 
+    /** 1.2.13: a leave early request for today's shift needs no times. */
     @Test
-    void workflow1212_aLeaveEarlyRequestNeedsNoTimes() throws Exception {
+    void workflow1213_aLeaveEarlyRequestNeedsNoTimes() throws Exception {
         Long shift = jdbc.queryForObject("""
                 INSERT INTO shift (user_id, zone_id, start_at, end_at, created_by)
                 VALUES (?, ?, now() - interval '1 hour', now() + interval '3 hours', ?) RETURNING id""", Long.class, worker, workZone, leader);
@@ -221,9 +260,9 @@ class SrsWorkflowTest extends PageTestSupport {
         assertThat(textColumn("SELECT leave_type FROM ticket WHERE shift_id = ?", shift)).isEqualTo("UNPAID");
     }
 
-    /** 1.2.13: after the lock the score is frozen and the monthly file is no longer provisional. */
+    /** 1.2.14: after the lock the score is frozen and the monthly file is no longer provisional. */
     @Test
-    void workflow1213_theMonthLocksAndTheReportIsFinal() throws Exception {
+    void workflow1214_theMonthLocksAndTheReportIsFinal() throws Exception {
         YearMonth last = YearMonth.now(VN).minusMonths(1);
         Long violation = jdbc.queryForObject("""
                 INSERT INTO violation (camera_id, violation_type, detected_at, snapshot_path)

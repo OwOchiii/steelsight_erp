@@ -7,7 +7,7 @@
 **US References:** `US-WRK-001`, `US-WRK-002` ⭐ *CASE 2.0*
 **BR References:** `BR-IDG-001`, `BR-IDG-009`, `BR-IDG-010` ⭐ *CASE 2.0*
 
-> Scope: SteelSight **detection app**. Decided on 2026-11-17, after the face scanner kept failing to recognise workers. Works with the ERP's [ADR-026](ADR-026_face-photos-from-several-angles.md) (several photos per worker). IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
+> Scope: SteelSight **detection app**. Decided on 2026-11-17, after the face scanner kept failing to recognise workers. Works with the web app's [ADR-026](ADR-026_face-photos-from-several-angles.md) (several photos per worker). IDs are defined in [DETECTION-MODULE-MAP](../DETECTION-MODULE-MAP.md).
 
 ---
 

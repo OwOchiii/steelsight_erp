@@ -1,6 +1,6 @@
 # Steelsight: User Guide
 
-How to use the Steelsight ERP, for each role. The labels below are the English ones. The app also has Vietnamese, switched with **EN / VI** at the top of every page.
+How to use the Steelsight web app, for each role. The labels below are the English ones. The app also has Vietnamese, switched with **EN / VI** at the top of every page.
 
 ## 1. Who can do what
 
@@ -130,7 +130,7 @@ An admin can also use every team leader page in section 4 for any team, and the 
 
 ### 3.6 Zalo
 The Zalo bot is set up once on the server; see `deployment.md` for `ZALO_BOT_TOKEN`, `ZALO_BOT_LINK`,
-`ZALO_WEBHOOK_SECRET` and `ZALO_WEBHOOK_URL`. Without them, notices stay in the web ERP only.
+`ZALO_WEBHOOK_SECRET` and `ZALO_WEBHOOK_URL`. Without them, notices stay in the web app only.
 - To link someone who can't use the page, open **Team**, click **Edit** next to the person, and click
   **New link code**. They scan the QR code on that page with Zalo and send the 6 digits to the bot. A new
   account gets its first code automatically, so you can do this right after creating it. A new code makes the old one stop working.

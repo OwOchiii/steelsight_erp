@@ -74,7 +74,7 @@
 | Requirement ID | Loại (BR/ADR/US) | Mô tả yêu cầu | Thành phần Code | Compliance Target | ADR liên quan |
 |---|---|---|---|---|---|
 | BR-DPL-001 | Business Rule | Settings overlay defaults by key, converted to the default's type | `core/config.py` `_OVERRIDABLE` | — | — |
-| BR-DPL-002 | Business Rule | ERP secrets come only from `.env` or environment variables | `core/config.py`; `web/routes/settings.py` | — | — |
+| BR-DPL-002 | Business Rule | Web app secrets come only from `.env` or environment variables | `core/config.py`; `web/routes/settings.py` | — | — |
 | BR-DPL-003 | Business Rule | Local SQLite uses WAL and adds missing columns on start | `core/db.py` `migrate` | — | — |
 | BR-DPL-004 | Business Rule | A frozen build stores writable data outside the install folder | `core/config.py` `DATA_DIR` | — | — |
 | BR-DPL-005 | Business Rule | Runtime data is never committed to git | `.gitignore` `data/*` | — | — |
@@ -150,7 +150,7 @@
 
 | Category | Requirement | Target | Verification Method | Compliance Basis |
 |----------|-------------|--------|---------------------|------------------|
-| Secrets | ERP secrets only from environment or `.env` | Never in `settings.json` | `_SECRET_ENV`; not in `_OVERRIDABLE` | ADR-110 |
+| Secrets | Web app secrets only from environment or `.env` | Never in `settings.json` | `_SECRET_ENV`; not in `_OVERRIDABLE` | ADR-110 |
 | Secrets at rest | Telegram token, SMTP and camera passwords | **Plain text today** in `settings.json` / `cameras.json` | Inspect the files | NFR-8 partial |
 | API exposure | `public_settings()` returns only "is set" flags for secrets | No token or password | DPL-TC-003 | BR-DPL-002 |
 
@@ -278,7 +278,7 @@ CREATE TABLE outbox (
 // DATA_DIR/cameras.json: one object per camera
 { "name": "Cổng chính", "id": "CAM-1", "source": "rtsp://... or webcam index",
   "role": "gate",                        // gate | zone (absent means zone)
-  "code": "CAM-GATE",                    // ERP camera.camera_code
+  "code": "CAM-GATE",                    // web app camera.camera_code
   "gate_line": { "a": [0.5, 0.0], "b": [0.5, 1.0], "inside": [0.8, 0.5] } }  // fractions of the frame
 ```
 
@@ -351,9 +351,9 @@ Defaults --> Defaults : file missing or invalid
 ```
 
 > **⚠️ Invariant bất biến:**
-> - `core.config` never writes ERP secrets to `settings.json`.
+> - `core.config` never writes web app secrets to `settings.json`.
 > - `MODEL_PATH` is always re-resolved after settings load, so a path from another machine cannot stick.
-> - The app never creates or alters ERP tables; `migrate` touches local SQLite only, and only adds missing columns.
+> - The app never creates or alters web app tables; `migrate` touches local SQLite only, and only adds missing columns.
 
 ---
 
@@ -435,7 +435,7 @@ Not applicable: `core.db` exposes SQLAlchemy `Table` objects used directly by `S
 ### 11.2. Pre-Migration Checklist
 
 - [ ] Back up `data/` before upgrading (`violations.db`, `users.db`, `settings.json`, `cameras.json`)
-- [ ] Local SQLite changes go through `core/db.py` `migrate`; ERP schema changes belong to the ERP's Flyway migrations
+- [ ] Local SQLite changes go through `core/db.py` `migrate`; web app schema changes belong to the web app's Flyway migrations
 
 ### 11.3. Implementation Steps
 
@@ -445,7 +445,7 @@ Not applicable: `core.db` exposes SQLAlchemy `Table` objects used directly by `S
 setup.bat                                    # Python 3.10, .venv, PyTorch, requirements, TensorRT engine if CUDA, shortcut
 ```
 
-#### Chặng 2 — Add ERP secrets
+#### Chặng 2 — Add web app secrets
 
 ```powershell
 # Create .env beside the app or in DATA_DIR. Never commit it.
@@ -557,7 +557,7 @@ Feature: Settings overlay defaults
 |---|---|---|---|---|
 | DPL-TC-001 | A settings key overrides its default with the default's type | *(new)* | HIGH | 🔴 |
 | DPL-TC-002 | An unknown settings key is ignored | *(new)* | MEDIUM | 🔴 |
-| DPL-TC-003 | `public_settings()` never contains ERP secrets, SMTP password or Telegram token | *(new)* | CRITICAL | 🔴 |
+| DPL-TC-003 | `public_settings()` never contains web app secrets, SMTP password or Telegram token | *(new)* | CRITICAL | 🔴 |
 | DPL-TC-004 | `migrate` adds a missing column to an old database file | *(new)* | HIGH | 🔴 |
 | DPL-TC-005 | `BASE_DIR` resolves to the project root after the package move | *(new)* | HIGH | 🔴 |
 | DPL-TC-006 | `cameras.json` survives a crash during save (currently not atomic) | *(new)* | MEDIUM | 🔴 |
@@ -615,7 +615,7 @@ curl -s http://127.0.0.1:8765/api/state | python -c "import json,sys; s=json.loa
 |------|-------------------|-----|
 | `settings.json` allowed keys | Anyone reaching the dashboard (demo, ADR-114) | `POST /api/settings` |
 | Other `settings.json` keys | Whoever can edit the file | Text editor |
-| ERP secrets | Whoever can edit `.env` or environment variables | Not reachable through the API |
+| Web app secrets | Whoever can edit `.env` or environment variables | Not reachable through the API |
 
 ---
 
@@ -626,8 +626,8 @@ curl -s http://127.0.0.1:8765/api/state | python -c "import json,sys; s=json.loa
 | # | Constraint | Source (ADR/BR) | Last Verified |
 |---|---|---|---|
 | C1 | `Read `config.X` at use; do NOT copy it into a module constant` | `ADR-113` | `2026-11-09` |
-| C2 | `ERP secrets come only from `.env` or environment variables` | `BR-DPL-002` | `2026-11-09` |
-| C3 | `Local schema changes go through `core/db.py` and `migrate`; never alter ERP tables` | `ADR-110` | `2026-11-09` |
+| C2 | `web app secrets come only from `.env` or environment variables` | `BR-DPL-002` | `2026-11-09` |
+| C3 | `Local schema changes go through `core/db.py` and `migrate`; never alter web app tables` | `ADR-110` | `2026-11-09` |
 | C4 | `Writable data goes under `config.DATA_DIR`; never commit it` | `BR-DPL-005` | `2026-11-09` |
 | C5 | `New modules go in the owning package; do NOT add to the top of `steelsight/`` | `ADR-101` | `2026-11-09` |
 
@@ -638,8 +638,8 @@ curl -s http://127.0.0.1:8765/api/state | python -c "import json,sys; s=json.loa
 Theo TDS STEELSIGHT-DET-DPL-IMP-001 và các ADR liên quan:
 
 1. Read `config.X` at use; do NOT copy it into a module constant
-2. ERP secrets come only from `.env` or environment variables
-3. Local schema changes go through `core/db.py` and `migrate`; never alter ERP tables
+2. Web app secrets come only from `.env` or environment variables
+3. Local schema changes go through `core/db.py` and `migrate`; never alter web app tables
 4. Writable data goes under `config.DATA_DIR`; never commit it
 5. New modules go in the owning package; do NOT add to the top of `steelsight/`
 

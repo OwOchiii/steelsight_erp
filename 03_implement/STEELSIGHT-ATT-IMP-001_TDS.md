@@ -110,7 +110,7 @@
 | Category | Requirement | Target SLA | Measurement Method | Compliance Basis |
 |----------|-------------|------------|---------------------|------------------|
 | Latency | `GET /attendance` (20 per page) | *proposed* `< 500 ms` p95 warm | Request log ms | — |
-| Availability | Gate check-in | Independent of the ERP: detection writes to the DB while the ERP sleeps (ADR-004) | — | — |
+| Availability | Gate check-in | Independent of the web app: detection writes to the DB while the web app sleeps (ADR-004) | — | — |
 | Freshness | Auto-close runs | Whenever detection calls it (timer + before each check-in); **never if detection is down** (gap G7) | `auto_closed` rows | — |
 
 ### 4.2. Data Integrity & Retention
@@ -128,7 +128,7 @@
 
 | Category | Requirement | Target | Verification Method | Compliance Basis |
 |----------|-------------|--------|---------------------|------------------|
-| Biometric isolation | ERP never maps `embedding` | configured (`FaceEmbedding` has no field) | Code review | PDPL — sensitive data |
+| Biometric isolation | Web app never maps `embedding` | configured (`FaceEmbedding` has no field) | Code review | PDPL — sensitive data |
 | DB access | Detection: insert visits, update only `check_out_at, auto_closed, ppe_linking_id`; update only result columns of `face_embedding` | configured | `schema_checks.sql` | PDPL — least privilege |
 | Access control | Visits by scope | Least privilege | §16 | PDPL |
 
@@ -720,7 +720,7 @@ SELECT id FROM face_embedding WHERE status = 'READY' AND embedding IS NULL;
 ```bash
 grep -E '\] POST /attendance' app.log | head
 grep -E 'Rule broken: This worker is already checked in' app.log | head
-# The ERP never logs vectors or photo bytes. Expected: no output
+# The web app never logs vectors or photo bytes. Expected: no output
 grep -iE 'embedding=|\[0\.[0-9]+, ' app.log
 ```
 

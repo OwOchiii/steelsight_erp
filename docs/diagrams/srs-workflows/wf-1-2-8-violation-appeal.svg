@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="1267" viewBox="0 0 1150 1267" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-8-violation-appeal" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">Violation Appeal Workflow</text>
+<rect x="30.0" y="44" width="230" height="1213.2" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="230" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="145.0" y="66.2">Worker</tspan></text>
+<rect x="260.0" y="44" width="380" height="1213.2" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="260.0" y="44" width="380" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="450.0" y="66.2">Web App</tspan></text>
+<rect x="640.0" y="44" width="250" height="1213.2" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="640.0" y="44" width="250" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="765.0" y="66.2">Admin</tspan></text>
+<rect x="890.0" y="44" width="230" height="1213.2" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="890.0" y="44" width="230" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="1005.0" y="66.2">HSE Officer</tspan></text>
+<path d="M145.0,150.0 L145.0,196.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M145.0,248.0 L145.0,288.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M145.0,340.0 L145.0,365.7 L375.0,365.7 L375.0,391.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M450.0,424.4 L485.0,424.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M555.0,450.4 L555.0,496.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M375.0,457.4 L375.0,518.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M375.0,570.0 L375.0,599.2 L765.0,599.2 L765.0,628.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M765.0,680.4 L765.0,709.6 L1005.0,709.6 L1005.0,738.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M1005.0,790.8 L1005.0,816.5 L765.0,816.5 L765.0,842.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M690.0,875.2 L375.0,875.2 L375.0,959.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M765.0,908.2 L765.0,1105.2 L630.0,1105.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M375.0,1011.6 L375.0,1057.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<path d="M550.0,1131.2 L550.0,1177.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-8-violation-appeal)"/>
+<rect x="90.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="145.0" y="134.2">Start</tspan></text>
+<rect x="65.0" y="196.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="145.0" y="226.2">1. Open own violation</tspan></text>
+<rect x="65.0" y="288.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="145.0" y="318.2">2. Appeal with reason</tspan></text>
+<polygon points="375.0,391.40000000000003 450.0,424.40000000000003 375.0,457.40000000000003 300.0,424.40000000000003" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="375.0" y="428.3">3. Appeal allowed?</tspan></text>
+<rect x="485.0" y="398.4" width="140" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="555.0" y="428.6">4. Show refusal</tspan></text>
+<rect x="500.0" y="496.4" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="555.0" y="520.6">End</tspan></text>
+<rect x="295.0" y="518.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="375.0" y="548.2">5. Open appeal ticket</tspan></text>
+<rect x="685.0" y="628.4" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="765.0" y="658.6">6. Take ticket, ask HSE</tspan></text>
+<rect x="925.0" y="738.8" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="1005.0" y="769.0">7. Give the facts</tspan></text>
+<polygon points="765.0,842.1999999999999 840.0,875.1999999999999 765.0,908.1999999999999 690.0,875.1999999999999" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="765.0" y="872.2">8. Violation</tspan><tspan x="765.0" y="885.9">correct?</tspan></text>
+<rect x="295.0" y="959.6" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="375.0" y="989.8">9. Uphold</tspan></text>
+<rect x="320.0" y="1057.6" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="375.0" y="1081.8">End</tspan></text>
+<rect x="470.0" y="1079.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="550.0" y="1101.9">10. Overturn, restore</tspan><tspan x="550.0" y="1116.9">points</tspan></text>
+<rect x="495.0" y="1177.2" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="550.0" y="1201.4">End</tspan></text>
+<text x="458.0" y="418.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="382.0" y="473.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="682.0" y="869.2" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">Yes</text>
+<text x="772.0" y="924.2" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+</svg>

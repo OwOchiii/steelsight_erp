@@ -17,7 +17,7 @@ skinparam state {
 title Month lifecycle
 hide empty description
 [*] --> Open
-Open --> Open : scores live from violations;\nreports marked Provisional
+Open --> Open : scores live from violations;\nno report export yet
 Open --> Locked : 23:59 of the 2nd working day of\nthe next month (undecided appeals\noverturned, then scores frozen)
 Locked : shifts, visits, violations and scores\nof the month no longer change (BR-70)
 Locked --> [*]

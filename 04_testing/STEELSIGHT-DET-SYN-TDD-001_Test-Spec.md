@@ -30,7 +30,7 @@
 
 | Ngày | Người thực hiện | Nội dung thay đổi |
 |------|-----------------|-------------------|
-| `2026-11-09` | `Claude Code (Opus 5.5)` | Khởi tạo tài liệu — TDD spec cho ERP Sync |
+| `2026-11-09` | `Claude Code (Opus 5.5)` | Khởi tạo tài liệu — TDD spec cho web app Sync |
 | `2026-11-17` | `Claude Code (Opus 5.5)` | Added SYN-TC-027 to SYN-TC-037 for ADR-119 and ADR-120, and the V14 integration checks |
 
 ---
@@ -56,14 +56,14 @@
 | Field | Value |
 |-------|-------|
 | **Feature / Gap ID** | `SYN` (existing) |
-| **Module** | `SYN — ERP Sync` |
+| **Module** | `SYN — web app Sync` |
 | **Spec gốc** | `STEELSIGHT-DET-SYN-IMP-001` |
 | **Priority** | 🔴 P0 |
 | **Sprint** | `Not defined` |
 | **Milestone** | `Demo — date not recorded` |
 | **Data Classification** | `Sensitive-PII` |
 | **Compliance Scope** | Luật 91/2025/QH15, NĐ 356/2025 — biometric vectors and worker records cross to a processor; DPO review required |
-| **Upstream Dependencies** | IDG, SAF, Supabase PostgreSQL and Storage, ERP REST API |
+| **Upstream Dependencies** | IDG, SAF, Supabase PostgreSQL and Storage, web app REST API |
 | **Downstream Consumers** | IDG (gallery, links), WEB (status) |
 
 ### 1.1 AI Generation Context (CASE 2.0)
@@ -114,7 +114,7 @@ Runner: pytest, no GPU or database needed
 
 | Condition ID | Test Condition | Coverage Item | Test Cases |
 |---|---|---|---|
-| TC-COND-001 | Types map to the ERP enum | `tests/test_erp_mapping.py` — `test_types_map_to_erp_enum` | `SYN-TC-001` |
+| TC-COND-001 | Types map to the web app enum | `tests/test_erp_mapping.py` — `test_types_map_to_erp_enum` | `SYN-TC-001` |
 | TC-COND-002 | Confidence 0–100 | `tests/test_erp_mapping.py` — `test_confidence_is_percent_and_clamped` | `SYN-TC-002` |
 | TC-COND-003 | Box as percent | `tests/test_erp_mapping.py` — `test_box_is_percent_of_frame_and_clamped` | `SYN-TC-003` |
 | TC-COND-004 | Vest key by digits | `tests/test_erp_mapping.py` — `test_vest_key_matches_by_digits` | `SYN-TC-004` |
@@ -216,7 +216,7 @@ def test_example(engine, cfg):        # fresh database and restored config per t
 **Test File:** `tests/test_sync.py` — `test_violation_insert_and_retry_is_a_no_op`
 **TDD Phase:** 🟢 GREEN
 **Condition Ref:** `TC-COND-015`
-**Oracle Source:** `BR-SYN-005`, ERP `ADR-005`
+**Oracle Source:** `BR-SYN-005`, web app `ADR-005`
 
 **Expected Result (PASS — hành vi đúng):** first apply runs exists + insert; the second only exists.
 
@@ -247,7 +247,7 @@ def test_example(engine, cfg):        # fresh database and restored config per t
 
 | TC ID | Test | Description / Oracle | Severity | Status |
 |---|---|---|---|---|
-| SYN-TC-001 | `tests/test_erp_mapping.py` — `test_types_map_to_erp_enum` | Types map to the ERP enum — `INT-4` | HIGH | 🟢V |
+| SYN-TC-001 | `tests/test_erp_mapping.py` — `test_types_map_to_erp_enum` | Types map to the web app enum — `INT-4` | HIGH | 🟢V |
 | SYN-TC-002 | `tests/test_erp_mapping.py` — `test_confidence_is_percent_and_clamped` | Confidence 0–100 — `INT-4` | MEDIUM | 🟢V |
 | SYN-TC-003 | `tests/test_erp_mapping.py` — `test_box_is_percent_of_frame_and_clamped` | Box as percent — `INT-4` | MEDIUM | 🟢V |
 | SYN-TC-004 | `tests/test_erp_mapping.py` — `test_vest_key_matches_by_digits` | Vest key by digits — `ADR-106` | HIGH | 🟢V |
@@ -280,7 +280,7 @@ def test_example(engine, cfg):        # fresh database and restored config per t
 | SYN-TC-031 | `tests/test_sync.py` — `test_vest_fix_to_a_vest_the_erp_does_not_have_is_rejected` | Unknown vest is a permanent error — `ADR-120` | HIGH | 🟢V |
 | SYN-TC-032 | `tests/test_erp_queue_cleanup.py` — `test_clear_failed_removes_only_rejected_events` | Clear rejected events only — `BR-SYN-011` | HIGH | 🟢V |
 | SYN-TC-033 | `tests/test_erp_queue_cleanup.py` — `test_clear_pending_violations_keeps_attendance` | Clearing violations keeps attendance — `BR-SYN-011` | CRITICAL | 🟢V |
-| SYN-TC-034 | `tests/test_erp_queue_cleanup.py` — `test_camera_without_erp_code_is_not_sent` | No ERP code, not queued — `BR-SYN-010` | HIGH | 🟢V |
+| SYN-TC-034 | `tests/test_erp_queue_cleanup.py` — `test_camera_without_erp_code_is_not_sent` | No web app code, not queued — `BR-SYN-010` | HIGH | 🟢V |
 | SYN-TC-035 | `tests/test_erp_queue_cleanup.py` — `test_code_unknown_to_erp_is_not_sent_once_the_list_is_loaded` | Unknown code not queued — `BR-SYN-010` | HIGH | 🟢V |
 | SYN-TC-036 | `tests/test_erp_queue_cleanup.py` — `test_known_code_is_sent_and_offline_still_queues` | Known code queued, offline too — `BR-SYN-010` | HIGH | 🟢V |
 | SYN-TC-037 | `tests/erp_integration_check.py` — `sections 10b and 8b` | V14 angle rows load, pose is read-only for detection, one row per angle; `vest_fix` on the real schema (32/32 checks) — `BR-SYN-006`, `ADR-120` | CRITICAL | 🟢V |
@@ -384,7 +384,7 @@ def row_event_id(local_id, erp_type): return str(uuid.uuid4())   # the stable-ID
 
 ### Suspension Criteria
 
-- ERP schema change blocks a mapped write
+- Web app schema change blocks a mapped write
 - A new architecture question needs an ADR
 - The test run is broken by an unrelated change
 

@@ -27,7 +27,6 @@ entity report_export {
 entity company_setting {
   * id : boolean <<PK>>
   --
-  * half_day_unexplained : boolean
   * appeal_working_days : integer
   * explanation_working_days : integer
   * version : bigint

@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * The notices about visits and shifts. Each is saved in the ERP first and reaches Zalo through
+ * The notices about visits and shifts. Each is saved in the web app first and reaches Zalo through
  * ZaloDispatcher (SRS BR-15). Shift descriptions are written in site time when the notice is made,
  * because a shift can change later.
  */

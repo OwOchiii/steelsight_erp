@@ -1,11 +1,11 @@
 # AI usage log
 
-How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md), [2 December](../transcript/2-12-2026.md) and [8 December](../transcript/8-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
+How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md), [2 December](../transcript/2-12-2026.md), [8 December](../transcript/8-12-2026.md) and [10 December](../transcript/10-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
 
 | | |
 |---|---|
 | Tool | Claude Code (Opus 5.5) |
-| Dates | 2026-11-04 to 2026-12-08 (two sessions ran past midnight) |
+| Dates | 2026-11-04 to 2026-12-10 (two sessions ran past midnight) |
 | Branch | `feature/erp-backend` |
 
 ## Summary by request
@@ -288,8 +288,18 @@ The session from 21:39 on 1 December continued at 09:59.
 | 14:52 | (Plan approved) | V35: `ticket.day_from`/`day_to`, category LEAVE renamed "Day off request", new LEAVE_EARLY "Leave early request", `time_off_shift_ids()` rewritten with the same signature. `TicketService`: `dayOff()` (at most 31 days, first day not over, no overlapping live day off) and `leaveEarly()` (today's regular shift, not ended, not overtime); approval checks every month of a day off is open. `ShiftAttendance.Leave` kinds TIMES, WHOLE_SHIFT and FROM_CHECK_OUT, which never cover time on site; the calculator loads approved days off by date. New Ticket form, My Attendance buttons (Day off, Leave early), ticket detail, English and Vietnamese messages; `LeaveTimes` and its JavaScript removed. Tests rewritten and added. User guide, workflow tutorial, detection contract, database design, two diagrams re-rendered, Report 4 rebuilt, traceability, seed script. SRS (6) draft: 1.2.12 rewritten with a redrawn Figure 13, UC-18, UC-24, 1.1, actors, screens, New Ticket fields, BR-29, BR-32, BR-60, BR-68, new BR-77, MSG43 to MSG45, CR-09, CR-20, data model notes and a Record of Changes row. Report 6 reference read: chapter VI (deliverable package, installation guide, user manual by workflow); an outline for ours suggested | Not committed |
 | 15:19 | Git-ignore `docs/demo-accounts.xlsx` | Added to `.gitignore` and removed from the index (the file stays on disk); the next commit shows it deleted, older commits still have it | Not committed |
 | 15:24 | Add these changes to the record of changes, and write today's transcript and logs | Report 4's Record of Changes (07/12 and 08/12 rows) through `scripts/report4_build.py`, `transcript/8-12-2026.md` and this update. The SRS (6) draft already had its 08/12 row; the `.gitignore` change belongs to no report and is logged here only | Not committed |
-| 15:30 | Recheck that the 1.2.12 logic is correct | Each step walked through against the code. One bug: a day off and a leave early request on the same shift counted the time after the check-out twice (3.00 h instead of 1.50 h, shown by a failing test). `ShiftAttendance.withoutOverlap` now counts overlapping time off once, and leave early is refused on a day an open or approved day off covers. SRS (6) draft: step 2, BR-77 and UC-18 EX-02. Tutorial and traceability updated; 2 tests added; full suite 453 of 453 | Not committed |
-| 15:45 | Fix the two open points: leaving without scanning out after a leave early request, and one leave early request per shift | Approving a missing check-out explanation now sets the check-out to when a leave early request for that shift was sent (after the check-in), not the shift end (`TicketService.leaveEarlySentAt`). A shift can have only one leave early request, also after a rejection; a cancelled one doesn't count. Future days off in the month summary left as they are. SRS (6) draft: WF 1.2.10 step 6, 1.2.12 step 2, BR-67, BR-77 and the ticket decision line. User guide, tutorial, traceability; 2 tests replace 1 | Not committed |
+| 16:00 | Recheck that the 1.2.12 logic is correct | Each step walked through against the code. One bug: a day off and a leave early request on the same shift counted the time after the check-out twice (3.00 h instead of 1.50 h, shown by a failing test). `ShiftAttendance.withoutOverlap` now counts overlapping time off once, and leave early is refused on a day an open or approved day off covers. SRS (6) draft: step 2, BR-77 and UC-18 EX-02. Tutorial and traceability updated; 2 tests added; full suite 453 of 453 | Not committed |
+| 16:21 | Fix the two open points: leaving without scanning out after a leave early request, and one leave early request per shift | Approving a missing check-out explanation now sets the check-out to when a leave early request for that shift was sent (after the check-in), not the shift end (`TicketService.leaveEarlySentAt`). A shift can have only one leave early request, also after a rejection; a cancelled one doesn't count. Future days off in the month summary left as they are. SRS (6) draft: WF 1.2.10 step 6, 1.2.12 step 2, BR-67, BR-77 and the ticket decision line. User guide, tutorial, traceability; 2 tests replace 1 | Not committed |
+| 18:47 | The defense panel's six comments (pasted in Vietnamese); check Report 3 for wrong workflow diagrams | All 14 workflow figures of the SRS (6) draft checked against their step tables: six decisions in Figures 6, 7, 10 and 15 drew only one way out though the table names both; Figure 7 also alerted everyone when an HSE Officer was on duty; Figure 13 branched from a plain box and looped back into its start; Figure 8 asked "Who is the person?" with Yes/No; Figure 4 step 12 had the team leader complete the shift by hand, which the code does by itself; Figure 11 step 6 no longer matched its text. Redrawing in draw.io offered | None |
+| 18:52 | Redraw them in draw.io and fix the text too | Figures 4, 6, 7, 8, 10, 11, 13 and 15 generated from one layout model as `.drawio` sources and PNGs (rendered with headless Edge) in `docs/diagrams/srs-workflows/` with a README, and swapped into the SRS (6) draft at the same width. Text: 1.2.3 step 12 "Complete the shift" by the Web ERP, UC-05 step 4, 1.2.7 step 5 "Suggested person right?" (Yes → 7; No → 6), 1.2.10 step 6 "Set check-out time", 1.2.12 step 3 "Leave early or day off?", 1.2.14 step 9 gains the "still not sent after 3 retries" end | Not committed |
+| 19:13 | Write the transcript and the record of changes (with permission to download the draw.io desktop app) | draw.io 32.8.0 downloaded to `~/tools/drawio`; its export of a `.drawio` file has the same layout as the PNG in the SRS. `transcript/8-12-2026.md` extended with the 16:00 and 16:21 exchanges and this session. SRS (6) draft: two more 08/12 Record of Changes rows (the 1.2.12 recheck fixes, and the redrawn figures). Report 4: an 08/12 row for the recheck fixes through `scripts/report4_build.py`. The times of the 16:00 and 16:21 rows in this log corrected (they said 15:30 and 15:45) | Not committed |
+
+### 2026-12-10
+
+| Time | What the developer asked for | What was produced | Commit |
+|---|---|---|---|
+| 11:30 | Fix the SRS (6) draft's workflow Figures 5 to 15 to the current workflow (a list per figure), remove "ERP" from the docs and the code, swimlanes with Yes/No decisions only, Start and End, and no overlapping lines, and a rule of two shifts a day with a check-out and check-in at lunch | Planned in plan mode; two rounds of questions (the name for "web ERP", whether the code changes, Figures 5, 7, 11, 12 and 14), then a third about the Company Settings page | None |
+| 11:46 | (Plan approved) | Code: V36 drops `company_setting.half_day_unexplained` and `pending_overtime.leader_note`; a missing check-out not explained in time or rejected always counts half and can't be explained again; only a PPE appeal asks an HSE Officer; the Company Settings page, its route and messages removed; the team leader's overtime note and the leaders' 07:00 notice removed; the monthly report exported only once the month is locked; a test for two shifts with a lunch check-out; `SteelsightErpApplication` renamed `SteelsightApplication` and "ERP" removed from the code outside the migrations. New `scripts/srs_workflow_diagrams.py` and `scripts/srs_workflow_figures.py` draw all 14 workflow figures (Figure 13 as parts a and b) and refuse a figure that breaks the swimlane rules. SRS (6) draft: figures, step tables, intros, BR-36, BR-71, new BR-78, UC-14, UC-16, UC-17, UC-20, 3.2.12, 3.2.13, 3.2.15, 3.2.24, new MSG62, the Company Settings screen removed with sections, figures and tables after it renumbered, mock-ups 29, 50, 53 and the Admin sidebars edited, "web ERP" renamed "web app", and a 10/12 Record of Changes row. Docs, Report 4, the diagram sources and three scripts updated; `transcript/10-12-2026.md` and this update | Not committed |
 
 ## Decisions made by the developer
 
@@ -408,6 +418,18 @@ The session from 21:39 on 1 December continued at 09:59.
 - Leave early has no "time off from" and "time off until": sending it lets the face scanner check the person out early, and the time off runs from the real check-out.
 - `docs/demo-accounts.xlsx` stays out of git.
 
+### 2026-12-10
+
+- "Web ERP" becomes "web app" (lane "Web App") in the SRS, the docs and the code.
+- The code changes with the SRS, not only the drawings.
+- Figure 5's "Same person twice?" says something a reader understands without the table.
+- Figure 7's first steps say what happens ("still missing after 10 s / 3 s?"), not "time the lapse".
+- Last month's report can be looked at, but exported only from the 3rd working day of the next month.
+- The team leader's note on pending overtime is removed from the code.
+- An unexplained or rejected missing check-out always counts 50%; the company option goes.
+- The Company Settings page and its SRS screen are removed.
+- A worker works two regular shifts a day (8 h) and checks out and in again at lunch.
+
 ## Decisions suggested by Claude and accepted by the developer
 
 ### 2026-11-04
@@ -490,6 +512,10 @@ From the deployment plan the developer approved on 6 November:
 ### 2026-12-08
 
 - The day off request is the option recommended first in the question (a date range); the separate leave early category followed the developer's own answer.
+
+### 2026-12-10
+
+- "Web app" as the new name, the code changed with the SRS, the overtime note removed from the code, always 50%, and the Company Settings page removed: the options recommended first in the questions.
 
 ## Decisions made by Claude and reported to the developer
 
@@ -654,6 +680,22 @@ These came from the request to check every user error, and the developer hasn't 
 - The new rule is BR-77, after BR-76, because BR-71 is the monthly report; nothing is renumbered.
 - `time_off_shift_ids()` keeps its signature, so the detection app needs no change; overtime shifts never count for a day off.
 - Figure 13 drawn with Pillow in Figure 12's style; Pillow, pypdf and lxml installed only in the scratchpad. The docx edited through its XML, with duplicate paragraph IDs made unique.
+- In the redrawn workflow figures an unnumbered "End" shows each "→ end" of the step tables, so no step is renumbered; Figure 13 got an unnumbered "Start" so the "No → 1" loop doesn't enter a start shape, and step 3 itself became the "Leave early or day off?" decision.
+- Figure 15's "Sent?" has a third way out (still not sent after 3 retries, marked FAILED), as the step text already said.
+- Figures 2, 3, 5, 9, 12 and 14 kept as they were; 3.2.10 keeps the title "Add, Edit, Complete or Cancel a Shift".
+
+### 2026-12-10
+
+- "Face recognized?" for Figure 5 step 3, with the detail (2 matches 1 second apart, similarity 0.45) kept in the table; step 4 "Name not listed: report later", since the gate screen always shows the list of scans.
+- Figure 13 drawn as two swimlanes, (a) day off and (b) leave early, with one Table 15 in two parts numbered on their own, so no later figure, table or section is renumbered.
+- Figure 14 shows steps 2 and 3 between a fork bar and a join bar; the "check the provisional report" step goes, because nothing can be exported before the lock.
+- Figure 15's retries move into step 8's text; the code still retries 1, 5 and 15 minutes later.
+- The export of an unlocked month is refused with the date it opens (new MSG62); the `provisional` column of `report_export` stays for older exports.
+- The `company_setting` table stays: it still holds the appeal and explanation working days. Only its half-day column is dropped.
+- The new lunch rule is BR-78, added to the Teams and Shifts rules; nothing is renumbered.
+- Applied Flyway migrations keep the word "ERP" in their comments (checksums), as do the transcripts, chat logs, bench results, the repository and image names, the Render address and the desktop app's own package.
+- The screen mock-ups have no source, so Figures 29, 50 and 53 and the Admin sidebars were edited as pictures.
+- The SRS saved by Word after updating its table of contents is the one installed; the original is kept in the scratchpad.
 
 ## How the work was checked
 
@@ -785,6 +827,15 @@ These came from the request to check every user error, and the developer hasn't 
 - The SRS draft's text read back and compared with the previous version: only the intended paragraphs and rows changed; the zip tested.
 - The diagram generator changed only the two ticket diagrams; Report 4's diff was only the ticket table.
 - Not checked: the forms and buttons in a browser, V35 on Supabase, the scanner with a real camera, and the SRS draft opened in Word.
+- Each redrawn figure looked at after rendering; every `.drawio` file and the SRS `document.xml` parse; the SRS draft opened in Word through automation and exported to a PDF of 166 pages without errors (the pages themselves not viewed: no PDF renderer). One `.drawio` file exported with draw.io 32.8.0: same layout, DejaVu font in place of Helvetica.
+
+### 2026-12-10
+
+- Each of the 14 figures passes the generator's checks and was looked at after rendering.
+- The SRS draft validated against the schemas, opened in Word through automation, its table of contents updated and exported to a PDF of 168 pages; the pages of Figures 2 to 15, Table 15 and the edited screens were viewed. No "ERP" left except in the 10/12 Record of Changes row; the Company Settings screen gone.
+- `report4_build.py` changed Report 4 only where the docs changed.
+- Full suite: the first run had 2 failures and 3 errors (three messages with no Vietnamese text, a test still looking for the removed hint, the export tests locking a month without freezing the scores, and one overtime test that then passed alone). After the fixes, 456 of 456.
+- Not checked: the pages in a browser, V36 on Supabase, and the ERD pictures (their sources changed, but they weren't rendered again).
 
 ## Problems during the work
 
@@ -963,6 +1014,21 @@ These came from the request to check every user error, and the developer hasn't 
 | The new test's 1-minute shift broke the 30-minute shift length rule | Made 1 hour |
 | BR-71 was already the monthly report | The new rule is BR-77 |
 | The plan-mode messages before the question aren't in the session record as text | Summarized in the transcript header |
+| Downloading the draw.io desktop app to export the diagrams was refused by the permission check | Diagrams generated as draw.io XML and SVG from one model; the SVGs rendered with the installed Edge in headless mode. The developer later allowed the download, and draw.io's own export matched |
+| The SRS draft was open in Word when the Record of Changes rows were added | Kept in the scratchpad until the file was closed |
+
+### 2026-12-10
+
+| Problem | Outcome |
+|---|---|
+| Python scripts that wrote Java text blocks broke on the `"""` quotes | Written with other quotes |
+| The SRS was open in Word | Patched once the developer had closed it |
+| No pandoc, zip or XML library in the system | Python's zipfile, and lxml, Pillow and PyMuPDF in a scratchpad environment |
+| The summary had UC-16 removed with the Settings screen, but UC-16 is "Explain a Missing Check-out" | Only its link to the screen removed |
+| The first patch removed the `company_setting` table from the SRS data model | Put back: V36 drops only a column |
+| The two Figure 13 panels were kept together, leaving a page almost empty | Panel (a) may stand alone on its page |
+| Running the downloaded PlantUML jar to render the ERD pictures was refused by the permission check | Sources updated; the pictures left for `scripts/render-diagrams.sh` |
+| Two records of the session carry a time 7 hours early | Corrected in the transcript |
 
 ## Open items
 
@@ -1051,3 +1117,9 @@ These came from the request to check every user error, and the developer hasn't 
 - Managers who were already signed in need to sign in again for their menu to update.
 - No-shows appear on the dashboard's roster for today, but not on the Attendance page.
 - A worker who leaves and returns mid-shift gets "early" on the first visit and "late" on the second.
+- The 10 December work isn't committed. V36 runs on the next deploy and drops `company_setting.half_day_unexplained` and `pending_overtime.leader_note`.
+- Render the changed ERD and design diagrams again with `scripts/render-diagrams.sh` (2-3 and 2-7 ERDs, 3-5 class, 3-10 state, 3-11 sequence), rebuild Report 4, and swap SRS Figures 32 and 37 if their pictures change: they still show `leader_note` and `half_day_unexplained`.
+- The desktop app still says "ERP" (its `steelsight/erp/` package and the labels "Mã camera ERP", "Đồng bộ ERP"); the SRS now calls them "web app".
+- On demo day only a locked month can be exported: export last month, not the current one.
+- `docs/workflow-tutorial.md` says a check-out 1 hour after the shift end gives 40 minutes pending; BR-34 counts all the time from the shift end (60 minutes).
+- `SrsShiftsAndJobsTest.aVisitThatRunsOnIntoAnOvertimeShiftIsNotFlaggedAndCountsAsOvertime` failed once in a full run and passed alone and in the next run; it may depend on the time of day or on test order.

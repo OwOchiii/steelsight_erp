@@ -161,7 +161,10 @@ public class TicketService {
         ticket.setGateTime(details.gateTime());
     }
 
-    /** BR-67: only for a visit flagged Incomplete, within 3 working days of the flag. */
+    /**
+     * BR-67: only for a visit flagged Incomplete, within 3 working days of the flag. BR-36: once the Admin has
+     * rejected an explanation the flag is kept, so the same visit can't be explained again.
+     */
     private void missingCheckOut(Long actorId, Ticket ticket, NewTicket details) {
         if (details.checkInId() == null) {
             throw new BusinessRuleException("Choose the visit to explain");
@@ -176,6 +179,11 @@ public class TicketService {
         OffsetDateTime ends = calendar.deadline(visit.getIncompleteAt(), explanationDays());
         if (OffsetDateTime.now().isAfter(ends)) {
             throw periodEnded(ends);
+        }
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM ticket WHERE check_in_id = ? AND status = 'RESOLVED' AND outcome = 'REJECTED'
+                               AND deleted_at IS NULL)""", Boolean.class, visit.getId()))) {
+            throw new BusinessRuleException("This missing check-out was already explained and rejected; the shift counts half");
         }
         locks.requireOpen(visit.getCheckInAt());
         ticket.setCheckIn(visit);
@@ -472,10 +480,8 @@ public class TicketService {
     }
 
     /**
-     * The HSE Officers the Admin may ask for the facts of a PPE appeal or an attendance error (SRS 3.2.22 #4,
-     * UC "For appeals and attendance errors the Admin asks the HSE Officer of that shift"). Those on duty at
-     * that time come first (the detection time of the violation, or the time at the gate), then the officer
-     * who confirmed the violation. Other tickets ask nobody.
+     * The HSE Officers the Admin may ask for the facts of a PPE appeal (SRS 3.2.22 #4). Those on duty at the
+     * detection time come first, then the officer who confirmed the violation. Other tickets ask nobody.
      */
     @Transactional(readOnly = true)
     public List<HseChoice> listHseToAsk(Long actorId, Long ticketId) {
@@ -795,22 +801,21 @@ public class TicketService {
         notifications.notify(ticket.getCreatedBy().getId(), NotificationKind.TICKET_DECIDED, params, link(ticket));
     }
 
-    /** SRS (5): the HSE Officer of that shift gives the facts of a PPE appeal or an attendance error. */
+    /**
+     * The HSE Officer of that shift gives the facts of a PPE appeal only. An attendance error is settled by the
+     * Admin from the photo and the gate log alone (SRS 1.2.9), so it asks no HSE Officer.
+     */
     private static boolean asksHse(Ticket ticket) {
-        return ticket.isAppeal() || ticket.getCategory().is(CategoryCode.ATTENDANCE_ERROR);
+        return ticket.isAppeal();
     }
 
     private static void requireHseFacts(Ticket ticket) {
         if (!asksHse(ticket)) {
-            throw new BusinessRuleException("Only a PPE appeal or an attendance error asks an HSE Officer for the facts");
+            throw new BusinessRuleException("Only a PPE appeal asks an HSE Officer for the facts");
         }
     }
 
-    /**
-     * BR-65: an appeal is decided only with the HSE facts. An attendance error does not need them: the Admin
-     * asks the HSE Officer only "if needed" (SRS 1.2.9 step 8, Ticket Detail #9 not required), for example
-     * not for office staff, nor when nobody was on duty, nor when the gate log already settles it.
-     */
+    /** BR-65: an appeal is decided only with the HSE facts. */
     private void requireFacts(Ticket ticket) {
         if (ticket.getHseFacts() == null || ticket.getHseFacts().isBlank()) {
             throw new BusinessRuleException("Write what the HSE Officer of that shift said (10 to 1,000 characters)");

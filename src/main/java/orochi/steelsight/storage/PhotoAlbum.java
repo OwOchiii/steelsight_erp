@@ -4,6 +4,6 @@ package orochi.steelsight.storage;
 public enum PhotoAlbum {
     TICKET,
     FACE,
-    /** Violation evidence photos the detection app uploads; the ERP only reads them (SRS CM-07). */
+    /** Violation evidence photos the detection app uploads; the web app only reads them (SRS CM-07). */
     EVIDENCE
 }

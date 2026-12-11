@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="1166" viewBox="0 0 990 1166" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-10-missing-checkout" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">Missing Check-out Explanation Workflow</text>
+<rect x="30.0" y="44" width="380" height="1112.0" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="380" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="220.0" y="66.2">Web App</tspan></text>
+<rect x="410.0" y="44" width="290" height="1112.0" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="410.0" y="44" width="290" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="555.0" y="66.2">Employee</tspan></text>
+<rect x="700.0" y="44" width="260" height="1112.0" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="700.0" y="44" width="260" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="830.0" y="66.2">Admin</tspan></text>
+<path d="M190.0,150.0 L190.0,196.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M190.0,248.0 L190.0,288.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M190.0,340.0 L190.0,363.2 L555.0,363.2 L555.0,386.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M555.0,462.4 L555.0,518.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M470.0,424.4 L50.0,424.4 L50.0,1004.0 L110.0,1004.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M555.0,570.0 L555.0,599.2 L190.0,599.2 L190.0,628.4" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M190.0,680.4 L190.0,706.1 L830.0,706.1 L830.0,731.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M755.0,764.8 L190.0,764.8 L190.0,849.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M830.0,797.8 L830.0,1004.0 L270.0,1004.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M270.0,875.2 L305.0,875.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<path d="M190.0,1030.0 L190.0,1076.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-10-missing-checkout)"/>
+<rect x="135.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="190.0" y="134.2">Start</tspan></text>
+<rect x="110.0" y="196.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="190.0" y="226.2">1. Scan at 23:00</tspan></text>
+<rect x="110.0" y="288.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="190.0" y="318.2">2. Flag "Incomplete"</tspan></text>
+<polygon points="555.0,386.40000000000003 640.0,424.40000000000003 555.0,462.40000000000003 470.0,424.40000000000003" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="555.0" y="421.4">3. Explained within</tspan><tspan x="555.0" y="435.1">3 working days?</tspan></text>
+<rect x="475.0" y="518.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="555.0" y="548.2">4. Send explanation</tspan></text>
+<rect x="110.0" y="628.4" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="190.0" y="658.6">5. Queue for the Admin</tspan></text>
+<polygon points="830.0,731.8000000000001 905.0,764.8000000000001 830.0,797.8000000000001 755.0,764.8000000000001" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="830.0" y="768.7">6. Approve?</tspan></text>
+<rect x="110.0" y="849.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="190.0" y="879.4">7. Set check-out time</tspan></text>
+<rect x="305.0" y="855.2" width="90" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="350.0" y="879.4">End</tspan></text>
+<rect x="110.0" y="978.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="190.0" y="1000.7">8. Keep flag: shift</tspan><tspan x="190.0" y="1015.7">counts 50%</tspan></text>
+<rect x="135.0" y="1076.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="190.0" y="1100.2">End</tspan></text>
+<text x="562.0" y="478.4" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="462.0" y="418.4" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">No</text>
+<text x="747.0" y="758.8" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">Yes</text>
+<text x="837.0" y="813.8" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+</svg>

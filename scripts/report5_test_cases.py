@@ -2,7 +2,7 @@
 
 Run the suites first, then this script:
 
-    # ERP (Docker must be running for Testcontainers); JaCoCo is attached from the command line
+    # web app (Docker must be running for Testcontainers); JaCoCo is attached from the command line
     ./mvnw org.jacoco:jacoco-maven-plugin:0.8.13:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.13:report
 
     # Detection app, twice (round 1 and round 2), from its repository
@@ -12,7 +12,7 @@ Run the suites first, then this script:
     # Workbooks (needs openpyxl)
     python scripts/report5_test_cases.py . /tmp/det-round1.xml /tmp/det-round2.xml /tmp/report5-stats.json 25/11/2026
 
-Inputs: the ERP's Maven Surefire XML reports (target/surefire-reports) and the detection app's pytest
+Inputs: the web app's Maven Surefire XML reports (target/surefire-reports) and the detection app's pytest
 JUnit XML for two rounds. Outputs: 04_testing/Report5_Unit_Test.xlsx, 04_testing/Report5_Test_Report.xlsx
 and a JSON file of the figures used in Report5_Test_Documentation.md.
 
@@ -32,7 +32,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-ERP, DET1, DET2, OUT_STATS, RUN_DATE = sys.argv[1:6]
+WEB, DET1, DET2, OUT_STATS, RUN_DATE = sys.argv[1:6]
 
 MODULES = collections.OrderedDict([
     ("MF01", "Accounts and Access (IAM)"),
@@ -149,7 +149,7 @@ def nab(method):
 
 def erp_cases():
     cases = []
-    for path in sorted(glob.glob(ERP + "/target/surefire-reports/TEST-*.xml")):
+    for path in sorted(glob.glob(WEB + "/target/surefire-reports/TEST-*.xml")):
         for tc in ET.parse(path).getroot().iter("testcase"):
             cls = tc.get("classname").replace("orochi.steelsight.", "")
             method = tc.get("name")
@@ -248,7 +248,7 @@ for mod, name in MODULES.items():
             for i, c in enumerate(cs, 1)]
     sheet(wb, f"{mod} unit", ["UTCID", "Condition and confirmation (from the test)", "SRS rule", "Test (class#method)",
                                "Type N/A/B", "Result", "Executed date", "Defect ID"], rows, [14, 60, 12, 55, 9, 9, 12, 12])
-wb.save(ERP + "/04_testing/Report5_Unit_Test.xlsx")
+wb.save(WEB + "/04_testing/Report5_Unit_Test.xlsx")
 
 # Test report workbook (integration, system, detection) ----------------------------------------------
 wb = Workbook()
@@ -282,20 +282,21 @@ sheet(wb, "System automated", ["Case ID", "Workflow", "SRS", "Procedure", "Pre-c
       [13, 60, 14, 55, 40, 9, 11])
 
 MANUAL = [
-    ("WF 1.2.1", "Log in, wrong password five times, forced password change on first sign-in", "Browser, deployed ERP"),
+    ("WF 1.2.1", "Log in, wrong password five times, forced password change on first sign-in", "Browser, deployed web app"),
     ("WF 1.2.2", "Admin creates an account with consent and FRONT/LEFT/RIGHT photos; the person links Zalo by scanning the QR", "Browser + phone with Zalo"),
     ("WF 1.2.3", "Admin creates a team; the leader plans next week before Saturday 18:00; schedule arrives on Zalo", "Browser + phone"),
     ("WF 1.2.4", "A worker checks in and out at CAM-01; the visit shows on My Attendance; Zalo check-in and check-out messages", "Site laptop, CAM-01, phone"),
     ("WF 1.2.5", "Gate PPE check at CAM-02: a worker without a hard hat gets a spoken reminder and a violation with a suggestion", "Site laptop, CAM-02"),
-    ("WF 1.2.6", "Work-zone PPE at CAM-03/04: a violation alerts the HSE Officer on duty in the ERP and on Zalo", "Site laptop, CAM-03, phone"),
+    ("WF 1.2.6", "Work-zone PPE at CAM-03/04: a violation alerts the HSE Officer on duty in the web app and on Zalo", "Site laptop, CAM-03, phone"),
     ("WF 1.2.7", "HSE takes, confirms or dismisses a violation in the Review Queue; an unreviewed one becomes OVERDUE at 23:00", "Browser"),
     ("WF 1.2.8", "The worker appeals; the Admin asks HSE for facts and decides UPHELD or OVERTURNED", "Browser"),
     ("WF 1.2.9", "A worker reports an attendance error; the Admin approves and the visit is corrected", "Browser"),
     ("WF 1.2.10", "A forgotten check-out is flagged Incomplete; the worker explains; the Admin approves", "Browser"),
     ("WF 1.2.11", "Time after the shift end becomes pending overtime; the Admin adds an overtime shift within 48 hours", "Browser"),
-    ("WF 1.2.12", "A leave request is sent, read by the leader and approved by the Admin", "Browser"),
-    ("WF 1.2.13", "The month locks on the 2nd working day; the leader and the Admin export the report and open it in Excel", "Browser + Excel"),
-    ("WF 1.2.14", "The laptop goes offline; events wait in the outbox and arrive in order when it reconnects; Zalo retries end in FAILED for a blocked bot", "Site laptop, network off/on"),
+    ("WF 1.2.12", "A day off request for the next days is sent, read by the leader and approved by the Admin; those shifts show as time off", "Browser"),
+    ("WF 1.2.13", "A leave early request on today's shift lets the worker check out at CAM-01 before the shift end; the Admin approves and the rest of the shift is time off", "Browser, site laptop, CAM-01"),
+    ("WF 1.2.14", "The month locks on the 2nd working day; the leader and the Admin export the report and open it in Excel", "Browser + Excel"),
+    ("WF 1.2.15", "The laptop goes offline; events wait in the outbox and arrive in order when it reconnects; Zalo retries end in FAILED for a blocked bot", "Site laptop, network off/on"),
     ("UI", "Every page in English and Vietnamese, light and dark theme, on a phone width", "Browser, phone"),
 ]
 out = [[f"ST-MAN-{i:03d}", ref, desc, env, "Not run", "", "", ""] for i, (ref, desc, env) in enumerate(MANUAL, 1)]
@@ -306,7 +307,7 @@ out = [[f"{c['module']}-PT-{i:03d}", c["desc"], f"{c['cls']}::{c['method']}", c[
         RUN_DATE, "pytest", "DEF-04" if c["r1"] != "Passed" else ""] for i, c in enumerate(det, 1)]
 sheet(wb, "Detection app", ["Case ID", "Description", "Test (module::function)", "Type N/A/B", "Round 1", "Round 2",
                             "Date", "Tester", "Defect ID"], out, [16, 60, 55, 9, 9, 9, 11, 9, 10])
-wb.save(ERP + "/04_testing/Report5_Test_Report.xlsx")
+wb.save(WEB + "/04_testing/Report5_Test_Report.xlsx")
 
 # Stats ------------------------------------------------------------------------------------------------
 stats = {"erp_total": len(erp), "levels": collections.Counter(c["level"] for c in erp),

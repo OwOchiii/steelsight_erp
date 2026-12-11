@@ -38,7 +38,7 @@ loop while running
     S -> DB : INSERT ... ON CONFLICT (event_id) DO NOTHING
     alt stored (or already there)
       S -> O : mark_done(seq)
-    else network down, timeout, ERP asleep (TransientError)
+    else network down, timeout, web app asleep (TransientError)
       S -> O : mark_retry(seq, error, delay)
       note right : order kept: a check-out\nnever passes its check-in
     else refused by the database (PermanentError)

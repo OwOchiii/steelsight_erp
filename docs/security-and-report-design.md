@@ -15,7 +15,7 @@ is protected, and what the monthly report contains.
 | 6 | CSRF and XSS | A CSRF token on every page POST, sent by htmx in a header. Thymeleaf escapes all output |
 | 7 | Zalo webhook | No session and no CSRF; every call must carry the `X-Bot-Api-Secret-Token` chosen at `setWebhook`, or it is refused |
 | 8 | API key | The `/api/**` chain needs the `X-Api-Key` and limits calls per minute (`ApiKeyFilter`, `ApiLimiter`). No endpoint is left there since V26 |
-| 9 | Secrets | Render environment variables, the GitHub (later GitLab) masked variables, and the laptop's `.env`. The Supabase server key is only in the ERP |
+| 9 | Secrets | Render environment variables, the GitHub (later GitLab) masked variables, and the laptop's `.env`. The Supabase server key is only in the web app |
 | 10 | Transport | HTTPS for browsers, Zalo and Storage; TLS for PostgreSQL. The laptop opens no ports, and the desktop app's own server listens only on `127.0.0.1` |
 | 11 | Logs | Request, error and sign-in logs share a request ID. Passwords, keys and tokens are never logged |
 | 12 | Desktop app | Its own local accounts, stored as PBKDF2 hashes with a salt on the laptop, with a lock against guessing (BR-73). The gate screen needs no sign-in |
@@ -31,7 +31,7 @@ permissions after V27.
 | --- | --- | --- | --- | --- | --- |
 | Create and change accounts, face photos, roles, teams | - | - | - | Yes | USER_MANAGE |
 | View employees | - | Yes | Yes | Yes | USER_READ_ALL |
-| Zones, cameras, company settings | - | - | - | Yes | USER_MANAGE |
+| Zones and cameras | - | - | - | Yes | USER_MANAGE |
 | View own shifts and timetable | Yes | Yes | Yes | Yes | SHIFT_READ_OWN |
 | View and plan the team's regular shifts | - | Own team | - | Yes | SHIFT_READ_TEAM, SHIFT_UPDATE_TEAM |
 | Plan anyone, overtime shifts, pending overtime | - | - | - | Yes | SHIFT_READ_ALL, SHIFT_UPDATE_ALL |
@@ -51,7 +51,7 @@ Team leaders were given VIOLATION_READ_OWN in V27 (25/11/2026), as the SRS (3.1.
 site and have a safety score, so they see their own violations and can appeal them. The permission is
 own-only; reviewing and seeing everyone's violations still needs VIOLATION_REVIEW and VIOLATION_READ_ALL.
 
-The ERP connects to the database as the table owner. The detection app's role, `steelsight_detection`,
+The web app connects to the database as the table owner. The detection app's role, `steelsight_detection`,
 is limited by column grants and row level security; its rights are listed in
 [integration-design.md](integration-design.md), section 2.
 
@@ -59,9 +59,9 @@ is limited by column grants and row level security; its rights are listed in
 
 - **Face data is biometric.** Only the Admin sets face photos, and only after the person's signed consent
   is confirmed (`face_consent_at`, BR-10, BR-11). The photos are in their own private bucket. When an
-  account is soft-deleted, a trigger erases its face embeddings, and the ERP deletes its photos and
+  account is soft-deleted, a trigger erases its face embeddings, and the web app deletes its photos and
   unlinks Zalo (BR-07).
-- **Photos are never public.** Face, ticket and evidence photos are fetched by the ERP after a
+- **Photos are never public.** Face, ticket and evidence photos are fetched by the web app after a
   permission check and streamed to the browser; the browser never gets a Storage URL.
 - **The detection role sees only what it needs:** employee code, full name and face vectors, never
   passwords, emails, phone numbers or tickets.
@@ -80,7 +80,7 @@ is limited by column grants and row level security; its rights are listed in
 The monthly report gives accounting the figures for pay and bonuses; Steelsight doesn't calculate pay. A
 team leader exports their own team and the Admin exports any team or the whole site (BR-71). The file is
 written by streaming with fastexcel, in the downloader's language, in Vietnam time, with hours to 2
-decimals. A file made before the month is locked says "Provisional" above the header. Every export is
+decimals. A month can be exported only once it is locked, from the 3rd working day of the next month; before that the export is refused with the date it opens. Every export is
 logged in `report_export`. Tests read the file back with fastexcel-reader.
 
 | # | Sheet | Columns |

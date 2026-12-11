@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="1221" viewBox="0 0 820 1221" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow-wf-1-2-1-log-in" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="20" y="28" font-size="15" font-weight="bold" fill="#111">Log In and Change Password Workflow</text>
+<rect x="30.0" y="44" width="280" height="1167.1999999999998" fill="#F3F6FB" stroke="#777777" stroke-width="1"/>
+<rect x="30.0" y="44" width="280" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="170.0" y="66.2">User</tspan></text>
+<rect x="310.0" y="44" width="480" height="1167.1999999999998" fill="#FFFFFF" stroke="#777777" stroke-width="1"/>
+<rect x="310.0" y="44" width="480" height="36" fill="#DFE6F1" stroke="#777777" stroke-width="1"/>
+<text font-size="12" text-anchor="middle" fill="#222222" font-weight="bold"><tspan x="550.0" y="66.2">Web App</tspan></text>
+<path d="M170.0,150.0 L170.0,196.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M170.0,248.0 L170.0,288.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M170.0,340.0 L170.0,356.5 L480.0,356.5 L480.0,373.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M555.0,406.0 L600.0,406.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M680.0,432.0 L680.0,478.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M480.0,439.0 L480.0,557.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M555.0,590.0 L600.0,590.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M760.0,590.0 L775.0,590.0 L775.0,314.0 L250.0,314.0" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M480.0,623.0 L480.0,676.6" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M405.0,709.6 L170.0,709.6 L170.0,803.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M170.0,855.2 L170.0,889.0 L480.0,889.0 L480.0,922.8" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M555.0,709.6 L610.0,709.6 L610.0,1059.2 L560.0,1059.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M480.0,974.8 L480.0,1033.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<path d="M480.0,1085.2 L480.0,1131.2" fill="none" stroke="#333333" stroke-width="1.3" marker-end="url(#arrow-wf-1-2-1-log-in)"/>
+<rect x="115.0" y="110.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="170.0" y="134.2">Start</tspan></text>
+<rect x="90.0" y="196.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="170.0" y="226.2">1. Open the web app</tspan></text>
+<rect x="90.0" y="288.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="170.0" y="310.7">2. Enter code and</tspan><tspan x="170.0" y="325.7">password</tspan></text>
+<polygon points="480.0,373.0 555.0,406 480.0,439.0 405.0,406" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="480.0" y="409.9">3. Code locked?</tspan></text>
+<rect x="600.0" y="380.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="680.0" y="410.2">4. Show lock message</tspan></text>
+<rect x="625.0" y="478.0" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="680.0" y="502.2">End</tspan></text>
+<polygon points="480.0,557.0 555.0,590 480.0,623.0 405.0,590" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="480.0" y="587.0">5. Code and</tspan><tspan x="480.0" y="600.7">password right?</tspan></text>
+<rect x="600.0" y="564.0" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="680.0" y="594.2">6. Count the failure</tspan></text>
+<polygon points="480.0,676.6 555.0,709.6 480.0,742.6 405.0,709.6" fill="#FFF4D3" stroke="#8A6D00" stroke-width="1.4"/><text font-size="11" text-anchor="middle" fill="#222222"><tspan x="480.0" y="706.6">7. Temporary</tspan><tspan x="480.0" y="720.3">password?</tspan></text>
+<rect x="90.0" y="803.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="170.0" y="833.4">8. Enter new password</tspan></text>
+<rect x="400.0" y="922.8" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="480.0" y="953.0">9. Save new password</tspan></text>
+<rect x="400.0" y="1033.2" width="160" height="52" rx="5" fill="#FFFFFF" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="480.0" y="1055.9">10. Open Home or the</tspan><tspan x="480.0" y="1070.9">linked page</tspan></text>
+<rect x="425.0" y="1131.2" width="110" height="40" rx="20.0" fill="#E2F0E3" stroke="#2B4472" stroke-width="1.4"/><text font-size="12" text-anchor="middle" fill="#222222"><tspan x="480.0" y="1155.4">End</tspan></text>
+<text x="563.0" y="400.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="487.0" y="455.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="563.0" y="584.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+<text x="487.0" y="639.0" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">Yes</text>
+<text x="397.0" y="703.6" font-size="11" font-weight="bold" text-anchor="end" fill="#A52A2A">Yes</text>
+<text x="563.0" y="703.6" font-size="11" font-weight="bold" text-anchor="start" fill="#A52A2A">No</text>
+</svg>
