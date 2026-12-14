@@ -929,7 +929,7 @@ down or restarting.
 | --- | --- | --- | --- |
 | 1 | `safety_scores(at)` | Function | Score, bonus level and counted violations of each scored employee for the month of `at`: live for an open month, the frozen `monthly_score` rows for a locked one |
 | 2 | `safety_time_slots(from, to)` | Function | Ranks shift time slots by violations per 100 worker-hours for the HSE view |
-| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app, the hourly job and the 23:00 job |
+| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed and is not flagged (BR-35). Called by the detection app, the hourly job and the 23:00 job |
 | 3a | `visit_end(check_in_id)` | Function | The visit's shift end, or the end of an OVERTIME shift of the same person that starts within 4 hours of it (chained). Only overtime extends a visit: a worker has one regular shift a day (V30) |
 | 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the web app, such as whether a user may read or update a ticket |
 | 5 | `zone_next_code(kind)` | Function | The first free zone code of a kind (V26) |

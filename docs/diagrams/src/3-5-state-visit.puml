@@ -18,13 +18,15 @@ title Visit (check_in) lifecycle
 hide empty description
 [*] --> OnSite : gate check-in (FACE)\nor HSE records it (MANUAL)
 OnSite --> CheckedOut : gate check-out\nor HSE enters the check-out
-OnSite --> Incomplete : no check-out 20 min\nafter the shift end (23:00 job)
+OnSite --> Incomplete : no check-out 20 min\nafter the shift end
+OnSite --> ClosedNoShift : no shift: closed\nafter midnight, not flagged
 Incomplete --> ClosedBySystem : 4 h after the shift end,\nor the next day's check-in
 Incomplete --> CheckedOut : real check-out arrives
 ClosedBySystem --> Explained : missing check-out ticket\napproved (time corrected)
 ClosedBySystem --> Unexplained : no explanation within\n3 working days
 CheckedOut --> CheckedOut : HSE corrects it\n(history kept)
-Unexplained : 0 h and To review,\nor half day (company setting)
+Unexplained : half of the shift\nis paid (BR-36)
+ClosedNoShift --> [*]
 CheckedOut --> [*]
 Explained --> [*]
 Unexplained --> [*]

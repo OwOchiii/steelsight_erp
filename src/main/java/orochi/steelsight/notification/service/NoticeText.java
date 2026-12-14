@@ -65,7 +65,7 @@ public class NoticeText {
         }
         String key = "notice." + kind.name();
         if (names.contains("shift") && isBlank(params.get("shift"))) {
-            key = key + ".noShift";     // a gate visit with no shift: "Check-in at 07:58 (no shift)."
+            key = key + ".noShift";     // a gate visit with no shift is a face scan, not attendance: "Face scan into the site at 07:58 (no shift)."
         }
         if (kind == NotificationKind.VIOLATION_ALERT && isBlank(params.get("suggested"))) {
             key = key + ".noSuggestion";   // the camera recognised nobody: no "Suggested: -"

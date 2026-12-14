@@ -64,10 +64,11 @@ public class SiteJobs {
     @Transactional
     public String dayEnd(LocalDateTime scheduledFor) {
         jdbc.queryForObject("SELECT close_stale_check_ins(?)", Integer.class, siteTime.zoneId().getId());
-        // Includes visits the hourly job flagged earlier today; each is told once.
+        // Includes visits the hourly job flagged earlier today; each is told once. Not one whose shift was
+        // cancelled after the flag: without a shift there is no check-out to explain (V37).
         List<Map.Entry<Long, OffsetDateTime>> flagged = jdbc.query("""
                 UPDATE check_in SET incomplete_notified_at = now()
-                WHERE incomplete AND incomplete_notified_at IS NULL
+                WHERE incomplete AND incomplete_notified_at IS NULL AND visit_end(id) IS NOT NULL
                 RETURNING user_id, check_in_at""",
                 (rs, i) -> Map.entry(rs.getLong(1), rs.getObject(2, OffsetDateTime.class)));
         flagged.forEach(visit -> notifications.notify(visit.getKey(), NotificationKind.INCOMPLETE_ATTENDANCE,

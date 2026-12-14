@@ -280,6 +280,32 @@ class SrsShiftsAndJobsTest extends PageTestSupport {
                 + " WHERE n.user_id = ? AND n.kind = 'INCOMPLETE_ATTENDANCE'", Integer.class, worker)).isEqualTo(1);
     }
 
+    /** BR-35: with no shift there is no check-out to miss, so the closed visit isn't flagged and nobody is told. */
+    @Test
+    void br35_aVisitWithNoShiftIsClosedWithoutANotice() {
+        Long visit = visit(null, "now() - interval '2 days'", null);
+
+        jobs.dayEnd(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("SELECT auto_closed AND NOT incomplete FROM check_in WHERE id = ?", Boolean.class, visit)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
+                Integer.class, worker)).isZero();
+    }
+
+    /** BR-35: a shift cancelled after the hourly job flagged the visit leaves nothing to explain. */
+    @Test
+    void br35_aVisitWhoseShiftWasCancelledIsNotTold() {
+        Long shift = pastShift(5, 1);
+        visit(shift, "now() - interval '5 hours'", null);
+        jobs.hourly(LocalDateTime.now(VN));
+        jdbc.update("UPDATE shift SET status = 'CANCELLED' WHERE id = ?", shift);
+
+        jobs.dayEnd(LocalDateTime.now(VN));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'INCOMPLETE_ATTENDANCE'",
+                Integer.class, worker)).isZero();
+    }
+
     /** WF 1.2.11 step 1, the SRS example: shift end 17:30, check-out 19:05 gives 17:30-19:05 = 1.58 h. */
     @Test
     void wf1211_pendingOvertimeRunsFromTheShiftEnd() {

@@ -28,7 +28,7 @@ database PostgreSQL as DB
 participant NotificationService as N
 J -> DB : claim job_run ('day-end', 23:00)
 J -> S : dayEnd(scheduledFor)
-S -> DB : close_stale_check_ins(): no check-out 20 min after the shift\n-> incomplete = true; open 4 h after -> closed, auto_closed (BR-35)
+S -> DB : close_stale_check_ins(): no check-out 20 min after the shift\n-> incomplete = true; open 4 h after -> closed, auto_closed;\nno shift -> closed after midnight, not flagged (BR-35)
 S -> N : notify INCOMPLETE_ATTENDANCE to each flagged person
 S -> P : createFromVisits(): time after shift end + 20 min\nwithout an overtime shift -> pending_overtime PENDING (BR-34)
 S -> DB : today's PENDING_REVIEW violations -> OVERDUE (BR-53)

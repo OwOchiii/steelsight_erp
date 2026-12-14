@@ -32,7 +32,7 @@ participant "Speaker" as SP
 Worker -> CAM : works without a hard hat
 CAM -> M : frames, person boxes, PPE classes
 M -> SP : spoken reminder (BR-42)
-M -> M : hard hat missing 10 s / vest 3 s (BR-43);\nboth missing = one NO_HARD_HAT_AND_VEST (BR-45);\ncooldown 60 s per person and item (BR-44)
+M -> M : hard hat missing 10 s / vest 3 s (BR-43);\nboth missing = two violations, one per item (BR-45);\ncooldown 60 s per person and item (BR-44)
 M -> O : put(violation, type, time, box, photo,\nsuggested face + similarity, event_id)
 S -> O : head("db")
 S -> ST : upload evidence photo (evidence-photos)
