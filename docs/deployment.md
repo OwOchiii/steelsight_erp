@@ -32,6 +32,7 @@ If you'd rather keep the image private, give Render a registry credential instea
 Create a web service from an **existing image** with:
 
 - **Image URL:** `ghcr.io/owochiii/steelsight_erp:latest`, or a branch tag such as `:feature-erp-backend` until `master` has a build
+- **Instance type:** Starter ($7 a month: 0.5 CPU, 512 MB). It doesn't sleep, so the scheduled jobs and Zalo messages run on time
 - **Region:** the one closest to your Supabase project
 - **Health check path:** `/actuator/health`
 
@@ -55,9 +56,8 @@ Create a web service from an **existing image** with:
 | `ZALO_WEBHOOK_URL` | `https://<your service>.onrender.com/zalo/webhook`. With the secret set, the web app registers it with Zalo at startup |
 
 **Zalo:** after setting these and redeploying, check the log for the webhook registration. Then log in,
-click **Link Zalo** on the home page, and send the 6-digit code to the bot; it should reply. Render's
-free tier sleeps after 15 minutes, which delays queued Zalo messages and can make Zalo's first webhook
-call time out, so keep the uptime monitor (CR-13) pinging `/actuator/health`.
+click **Link Zalo** on the home page, and send the 6-digit code to the bot; it should reply. Keep the
+uptime monitor (CR-13) calling `/actuator/health` every 5 minutes, so you hear at once if the site is down.
 
 **Database URL format:** Supabase's **Connect** panel shows a URI such as `postgresql://postgres.<ref>:[YOUR-PASSWORD]@<host>:5432/postgres`. Don't paste it into `DB_URL` as it is. The JDBC driver refuses a username and password inside the URL, and the app fails to start with `Driver org.postgresql.Driver claims to not accept jdbcUrl`. Split it into three settings:
 
@@ -88,8 +88,9 @@ Don't load `scripts/dev-sample-data.sql` as it is, because its accounts have kno
 - Five wrong passwords lock that sign-in, and the message appears.
 - The detection role can sign in through the pooler, and can't read `password_hash`.
 
-## Free-tier limits
+## Limits
 
-- Render's free service sleeps after 15 minutes idle and takes at least a minute to wake, so open the site a few minutes before a demo. Sleeping also signs everyone out, because sessions are kept in memory.
-- Supabase may pause a free project that stays idle, so check it before a demo too.
+- The Render Starter plan doesn't sleep, but every deploy or restart signs everyone out, because sessions are kept in memory. Avoid deploying during a demo.
+- 512 MB is enough for the app, but keep the image sized for it (the Dockerfile already limits the JVM).
+- Supabase may pause a free project that stays idle, so check it before a demo.
 - If Render is too slow, run the same image on the laptop and expose it with `cloudflared tunnel --url http://localhost:8080`.

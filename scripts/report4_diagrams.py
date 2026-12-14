@@ -384,12 +384,12 @@ actor "Worker, Team Leader,\nHSE Officer, Admin" as users
 actor "Guard at the gate" as guard
 node "Browser\n(phone or desktop)" as browser
 node "Zalo app\n(phone)" as zaloapp
-cloud "Render (free web service)" as render {
+cloud "Render (Starter web service)" as render {
   node "Render HTTPS proxy\n(TLS, onrender.com)" as proxy
   node "Docker: web app\nJava 17 JRE, non-root" as erpc {
     rectangle "Spring Boot 4\nSpring MVC + Security\nThymeleaf + htmx\nTailwind CSS" as web
     rectangle "Services and\nscheduled jobs\n(JobScheduler)" as services
-    rectangle "Spring Data JPA\nFlyway V1-V27" as data
+    rectangle "Spring Data JPA\nFlyway V1-V37" as data
   }
 }
 cloud "Supabase" as supa {
@@ -408,7 +408,7 @@ node "Site laptop (Windows, NVIDIA GPU)" as laptop {
 }
 node "Cameras (RTSP 554)\nCAM-01 attendance\nCAM-02 gate PPE\nCAM-03, CAM-04 work areas" as cams
 node "Gate screen\n+ speaker" as screen
-node "GitHub Actions\n(GitLab CI later)\nmvn verify, image" as ci
+node "GitHub Actions\nmvn verify, image" as ci
 node "Container registry\nghcr.io" as reg
 
 users --> browser
@@ -578,12 +578,12 @@ node "Developer machine" as dev {
   artifact "git repository" as repo
   artifact "scripts/local.sh\n(compose.local.yaml)" as local
 }
-node "GitHub (GitLab planned)" as gh {
+node "GitHub" as gh {
   component "Actions: mvn verify\n(Testcontainers)" as test
   component "Build image\nfrom master" as build
   artifact "ghcr.io/owochiii/\nsteelsight_erp:<sha>" as image
 }
-node "Render free web service" as render {
+node "Render web service (Starter)" as render {
   node "Container (512 MB)" as cont {
     artifact "app.jar\nSPRING_PROFILES_ACTIVE=prod" as jar
   }
@@ -1077,7 +1077,7 @@ database PostgreSQL as DB
 participant NotificationService as N
 J -> DB : claim job_run ('day-end', 23:00)
 J -> S : dayEnd(scheduledFor)
-S -> DB : close_stale_check_ins(): no check-out 20 min after the shift\n-> incomplete = true; open 4 h after -> closed, auto_closed (BR-35)
+S -> DB : close_stale_check_ins(): no check-out 20 min after the shift\n-> incomplete = true; open 4 h after -> closed, auto_closed;\nno shift -> closed after midnight, not flagged (BR-35)
 S -> N : notify INCOMPLETE_ATTENDANCE to each flagged person
 S -> P : createFromVisits(): time after shift end + 20 min\nwithout an overtime shift -> pending_overtime PENDING (BR-34)
 S -> DB : today's PENDING_REVIEW violations -> OVERDUE (BR-53)
@@ -1086,13 +1086,15 @@ J -> DB : job_run finished
 add("3-5-state-visit", "Visit lifecycle", "state", state("Visit (check_in) lifecycle", r'''
 [*] --> OnSite : gate check-in (FACE)\nor HSE records it (MANUAL)
 OnSite --> CheckedOut : gate check-out\nor HSE enters the check-out
-OnSite --> Incomplete : no check-out 20 min\nafter the shift end (23:00 job)
+OnSite --> Incomplete : no check-out 20 min\nafter the shift end
+OnSite --> ClosedNoShift : no shift: closed\nafter midnight, not flagged
 Incomplete --> ClosedBySystem : 4 h after the shift end,\nor the next day's check-in
 Incomplete --> CheckedOut : real check-out arrives
 ClosedBySystem --> Explained : missing check-out ticket\napproved (time corrected)
 ClosedBySystem --> Unexplained : no explanation within\n3 working days
 CheckedOut --> CheckedOut : HSE corrects it\n(history kept)
-Unexplained : 0 h and To review,\nor half day (company setting)
+Unexplained : half of the shift\nis paid (BR-36)
+ClosedNoShift --> [*]
 CheckedOut --> [*]
 Explained --> [*]
 Unexplained --> [*]
@@ -1104,7 +1106,7 @@ PENDING --> CANCELLED : Admin cancels it
 PENDING --> CANCELLED : 48 h pass, or the 2nd of\nnext month (BR-37)
 VALID --> [*]
 CANCELLED --> [*]
-PENDING : paid at 0%,\nleader may add a note
+PENDING : paid at 0%,\nthe Admin decides
 '''), "3.5")
 
 # 3.6 Violation review and appeal
@@ -1133,7 +1135,7 @@ participant "Speaker" as SP
 Worker -> CAM : works without a hard hat
 CAM -> M : frames, person boxes, PPE classes
 M -> SP : spoken reminder (BR-42)
-M -> M : hard hat missing 10 s / vest 3 s (BR-43);\nboth missing = one NO_HARD_HAT_AND_VEST (BR-45);\ncooldown 60 s per person and item (BR-44)
+M -> M : hard hat missing 10 s / vest 3 s (BR-43);\nboth missing = two violations, one per item (BR-45);\ncooldown 60 s per person and item (BR-44)
 M -> O : put(violation, type, time, box, photo,\nsuggested face + similarity, event_id)
 S -> O : head("db")
 S -> ST : upload evidence photo (evidence-photos)
@@ -1604,7 +1606,7 @@ actor Admin
 rectangle "Own: timetable, attendance,\nviolations and score, tickets,\nnotifications, Zalo link" as own
 rectangle "Team: shift grid (regular),\nteam attendance, team tickets\n(read, comment), team report" as team
 rectangle "Safety: review queue, violation\nlist, time slots, record and\ncorrect visits, facts when asked" as safety
-rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, overtime, settings, site report" as admin
+rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, overtime, site report" as admin
 Worker --> own
 TL --> own
 TL --> team

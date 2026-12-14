@@ -27,12 +27,12 @@ node "Developer machine" as dev {
   artifact "git repository" as repo
   artifact "scripts/local.sh\n(compose.local.yaml)" as local
 }
-node "GitHub (GitLab planned)" as gh {
+node "GitHub" as gh {
   component "Actions: mvn verify\n(Testcontainers)" as test
   component "Build image\nfrom master" as build
   artifact "ghcr.io/owochiii/\nsteelsight_erp:<sha>" as image
 }
-node "Render free web service" as render {
+node "Render web service (Starter)" as render {
   node "Container (512 MB)" as cont {
     artifact "app.jar\nSPRING_PROFILES_ACTIVE=prod" as jar
   }

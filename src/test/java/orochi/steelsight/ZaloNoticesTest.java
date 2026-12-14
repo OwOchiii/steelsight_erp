@@ -399,9 +399,9 @@ class ZaloNoticesTest extends PageTestSupport {
                 .andExpect(content().string(containsString("(no shift).")))
                 .andExpect(content().string(not(containsString("starting shift"))));
         dispatcher.sendDue();
-        verify(bot).sendNow(eq(CHAT), contains("Chấm công vào lúc"));
-        verify(bot).sendNow(eq(CHAT), contains("Chấm công ra lúc"));
         verify(bot, org.mockito.Mockito.times(2)).sendNow(eq(CHAT), contains("(không có ca)."));
+        verify(bot).sendNow(eq(CHAT), contains("Quét mặt vào công trường lúc"));
+        verify(bot).sendNow(eq(CHAT), contains("Quét mặt ra công trường lúc"));
     }
 
     /**

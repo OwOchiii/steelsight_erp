@@ -79,7 +79,10 @@ class SrsWorkflowTest extends PageTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("On site")))
                 .andExpect(content().string(containsString("Provisional")));
-        mvc.perform(get("/attendance/team").with(as(leader)))
+        // The day the shift started: in the first hours after midnight that is yesterday, not the page's default day.
+        String day = jdbc.queryForObject("SELECT (start_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text FROM shift WHERE id = ?",
+                String.class, shift);
+        mvc.perform(get("/attendance/team").param("day", day).with(as(leader)))
                 .andExpect(content().string(containsString("Wanda Worker (WF-W)")));
     }
 

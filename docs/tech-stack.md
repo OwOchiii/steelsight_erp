@@ -2,7 +2,7 @@
 
 Versions are the ones the build uses today, from `pom.xml`, `package.json` and the committed files. A dash means the version isn't recorded in this repository, because that part lives in the detection service or is a hosted service. Items marked **planned** are in the architecture diagram but not built yet.
 
-GitLab CI/CD is the project's pipeline. While the code is still on GitHub, GitHub Actions runs the tests, builds the image into GitHub's container registry and deploys it. The GitLab stages are set up when the repository moves.
+The code is on GitHub, and GitHub Actions (`.github/workflows/ci.yml`) is the pipeline: it runs the tests, builds the image into GitHub's container registry and deploys it to Render.
 
 ## 1. Matrix
 
@@ -23,7 +23,7 @@ GitLab CI/CD is the project's pipeline. While the code is still on GitHub, GitHu
 | Backend | Sign-in limit | Caffeine 3.2.3 | In-memory count of failed sign-ins | Slows password guessing on the public site |
 | Backend | Data access | Spring Data JPA, Hibernate 7.1.8 | Entities and repositories over PostgreSQL | Reads and writes data without hand-written SQL for common cases |
 | Backend | Connection pool | HikariCP 7.0.2 | Reuses database connections | Stays within Supabase's connection limit |
-| Backend | Schema migrations | Flyway 11.14.1 | Versioned SQL migrations `V1` to `V27`, plus row level security after each run | Only the web app changes the schema, in a repeatable order |
+| Backend | Schema migrations | Flyway 11.14.1 | Versioned SQL migrations `V1` to `V36`, plus row level security after each run | Only the web app changes the schema, in a repeatable order |
 | Backend | JDBC driver | PostgreSQL JDBC 42.7.8 | Connects Java to PostgreSQL | Database access |
 | Backend | JSON | Jackson 3.0.2 | Reads and writes JSON | Zalo webhook and Bot API bodies, notification parameters |
 | Backend | Health check | Spring Boot Actuator 4.0.0 | Only `/actuator/health` is public | Render checks that a new release started before switching to it |
@@ -45,21 +45,16 @@ GitLab CI/CD is the project's pipeline. While the code is still on GitHub, GitHu
 | Detection | Database access | psycopg 3 | Writes check-ins, check-outs and violations (with a suggested person) as the limited detection role | Sends detection results to the shared database |
 | Detection | Local outbox and history | SQLite through SQLAlchemy 2 | Holds events while the internet is down, plus the local violation and gate log | Nothing is lost when the laptop is offline (BR-74) |
 | Detection | Cameras | RTSP | CAM-01 attendance, CAM-02 gate PPE, CAM-03 and CAM-04 work zones; a zone can have several cameras | Video input |
-| Hosting | Web app hosting | Render free web service | Runs the web app container behind Render's HTTPS proxy | Public site with HTTPS and nothing to install |
+| Hosting | Web app hosting | Render web service, Starter plan ($7 a month: 0.5 CPU, 512 MB, doesn't sleep) | Runs the web app container behind Render's HTTPS proxy | Public site with HTTPS and nothing to install |
 | Hosting | Container image | Docker, multi-stage `Dockerfile` | Builds with the JDK and runs on the JRE as a non-root user, sized for 512 MB | The same image runs on Render and the laptop |
 | Hosting | Production settings | `application-prod.yaml` | Secure cookie, template cache, small connection pool, Supabase Storage | Turned on by the Dockerfile, so production can't miss them |
 | Hosting | Database hosting | Supabase, session pooler | Managed PostgreSQL over TLS and IPv4 | Reachable from both Render and the laptop |
 | Hosting | File hosting | Supabase Storage, private buckets | `ticket-photos`, `face-photos` and `evidence-photos` (violation and check-in photos from the detection app) | Durable file storage that Render's disk can't provide |
 | Hosting | Detection hosting | Site laptop, Windows, NVIDIA GPU | Installed with `setup.bat`, started with `run.bat` (a Windows app, not Docker) | The only machine with a GPU, next to the cameras |
-| Hosting | Uptime monitor | External monitor calling `/actuator/health` every 5 minutes | Keeps the free Render service awake | Jobs and Zalo messages aren't delayed by Render sleeping (CR-13) |
+| Hosting | Uptime monitor | External monitor calling `/actuator/health` every 5 minutes | Reports when the site is down | An outage or a failed deploy is seen at once (CR-13) |
 | Hosting | Demo backup | Cloudflare Tunnel (`cloudflared`) | Exposes the web app running on the laptop | Fallback if Render is too slow on demo day |
-| CI/CD | Pipeline | GitLab CI/CD with a shared runner | Test, scan, build and deploy stages; merge requests stop after the scan | Only tested and scanned code reaches the live site |
-| CI/CD | Code scan | Semgrep, in GitLab CI/CD | Static analysis of the code | Finds security bugs before merge |
-| CI/CD | Dependency scan | Trivy, in GitLab CI/CD | Checks dependencies and the image for known vulnerabilities | Blocks known vulnerable libraries |
-| CI/CD | Image registry | GitLab Container Registry | Stores the web app image tagged by commit | Render pulls the exact image that was tested |
-| CI/CD | Deploy | Render deploy hook, called by GitLab CI/CD from `main` | Tells Render which image to run | Releases happen only from the main branch |
-| CI/CD | Testing and images, for now | GitHub Actions | Runs `mvn verify` on pushes and pull requests. From `master`, or by hand, it also builds the image and calls Render's deploy hook with that commit's tag | Keeps tests and releases running until the move to GitLab |
-| CI/CD | Image registry, for now | GitHub Container Registry (`ghcr.io/owochiii/steelsight_erp`) | Holds the web app image, tagged by commit, by branch, and `latest` for `master` | Render pulls the exact image that passed the tests |
+| CI/CD | Pipeline | GitHub Actions | Runs `mvn verify` on pushes and pull requests. From `master`, or by hand, it also builds the image and calls Render's deploy hook with that commit's tag | Only code that passes the tests reaches the live site |
+| CI/CD | Image registry | GitHub Container Registry (`ghcr.io/owochiii/steelsight_erp`) | Holds the web app image, tagged by commit, by branch, and `latest` for `master` | Render pulls the exact image that passed the tests |
 | Testing | Test framework | JUnit 6.0.1, AssertJ 3.27.6, Hamcrest 3.0, Mockito 5.20.0 | Unit and integration tests | Check behaviour before every release |
 | Testing | Real database in tests | Testcontainers 2.0.2 with `pgvector/pgvector:pg17` | Starts a real PostgreSQL for the tests | Tests the triggers, constraints and functions that an in-memory database can't run |
 | Testing | Excel checks | fastexcel-reader 0.18.4 | Reads the exported report back in tests | Checks the figures accounting will see |
@@ -80,15 +75,15 @@ GitLab CI/CD is the project's pipeline. While the code is still on GitHub, GitHu
 | HTTPS (REST) | 443 | Web app -> Supabase Storage | Uploads, reads and deletes ticket and face photos, and reads evidence photos, with the server key |
 | HTTPS (REST) | 443 | Web app -> Zalo Bot API (`bot-api.zaloplatforms.com`) | `sendMessage` for each notice, and `setWebhook` at startup |
 | HTTPS (webhook) | 443 | Zalo -> web app `/zalo/webhook` | Messages people send to the bot (link codes), with the `X-Bot-Api-Secret-Token` header |
-| HTTPS | 443 | Uptime monitor -> web app `/actuator/health` | Every 5 minutes, so the free service stays awake |
+| HTTPS | 443 | Uptime monitor -> web app `/actuator/health` | Every 5 minutes, to see that the site is up |
 | HTTPS (REST) | 443 | Detection app -> Supabase Storage | Uploads violation and check-in photos to `evidence-photos`, downloads enrolment photos |
 | RTSP | 554 (camera default) | Cameras -> Detection app | Video from the attendance, gate PPE and work-zone cameras, on the site network |
 | HTTPS | 443 | Browser -> web app -> Supabase Storage | Photos go through the web app, which checks permission before fetching them |
 | HTTP | Render's `PORT` | Render -> web app `/actuator/health` | Render checks inside its network that a new release started, before switching traffic to it |
-| HTTPS | 443 | GitLab CI/CD -> Render deploy hook | Starts a deploy after the pipeline passes on `main` |
-| HTTPS | 443 | Render -> GitHub Container Registry | Render pulls the web app image tagged by commit; GitLab Container Registry after the move |
-| HTTPS | 443 | Developer or laptop -> GitLab | `git pull` and `git push`; the laptop only connects outwards, with no open ports |
-| HTTPS | 443 | GitHub Actions runner -> GitHub | Runs the tests on each push and pull request while the code is on GitHub |
+| HTTPS | 443 | GitHub Actions -> Render deploy hook | Starts a deploy after the tests pass on `master` |
+| HTTPS | 443 | Render -> GitHub Container Registry | Render pulls the web app image tagged by commit |
+| HTTPS | 443 | Developer or laptop -> GitHub | `git pull` and `git push`; the laptop only connects outwards, with no open ports |
+| HTTPS | 443 | GitHub Actions runner -> GitHub | Runs the tests on each push and pull request |
 | HTTPS | 443 | Web app -> Email API | **Planned:** password reset and notices; Render blocks SMTP ports |
 | QUIC or HTTP/2 (Cloudflare Tunnel) | 7844 outbound | Laptop -> Cloudflare | **Demo backup only:** exposes the web app running on the laptop with no open ports |
 | PostgreSQL | 55433 | Web app -> local Docker database | **Development only:** the `steelsight-db` container on the developer's machine |

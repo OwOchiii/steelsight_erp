@@ -1,9 +1,8 @@
 # Report 5 – Software Test Documentation
 
-**Capstone Project Report** · Steelsight: PPE monitoring and attendance for construction sites · Hanoi, Nov 2026
+**Capstone Project Report** · Steelsight: PPE monitoring and attendance for construction sites · Hanoi, Dec 2026
 
-This is the test documentation of release 1.0, written against the code after migration V26. Every
-figure comes from the test runs of 25 November 2026: the web app's Maven suite with JaCoCo coverage and
+This is the test documentation of release 1.0, written against the code after migration V36. Every figure comes from the test runs of 11 December 2026: the web app's Maven suite with JaCoCo coverage and
 two rounds of the detection app's pytest suite. The test case sheets are generated from the same runs by
 `scripts/report5_test_cases.py`, so they can be rebuilt after any change.
 
@@ -14,7 +13,7 @@ two rounds of the detection app's pytest suite. The test case sheets are generat
 | | | | **Version 1.0.0** |
 | 25/11/2026 | A | Claude Code (AI-assisted) | Create the report from the Report 5 template: scope, strategy, plan, the test case sheets generated from the real test results, and the test report of the runs of 25/11/2026. |
 | 25/11/2026 | M | Claude Code (AI-assisted) | DEF-01 fixed by V27 (team leaders see and appeal their own violations); the web app suite re-run after the fix, 402 of 402; the case sheets rebuilt from that run. |
-| 11/12/2026 | M | Claude Code (AI-assisted) | Report 3 workflow 1.2.12 split into 1.2.12 Day Off Request and 1.2.13 Leave Early Request; month close is now 1.2.14 and the offline queue 1.2.15. The automated month-lock row renumbered; a manual scenario for leave early added to sheet "System manual" (16 scenarios, not run yet). The 25/11/2026 results are unchanged. |
+| 11/12/2026 | M | Claude Code (AI-assisted) | Report 3 workflow 1.2.12 split into 1.2.12 Day Off Request and 1.2.13 Leave Early Request; month close is now 1.2.14 and the offline queue 1.2.15. The automated month-lock row renumbered; a manual scenario for leave early added to sheet "System manual" (16 scenarios, not run yet). Re-run on 11/12/2026 after V36: every figure, the case sheets and the defect report (DEF-08) updated; 456 of 456 web app cases, detection 197 then 199 of 199. GitLab removed: the code and the tests are on GitHub and GitHub Actions; no Render sleeping (Starter plan). |
 
 \*A - Added M - Modified D - Deleted
 
@@ -27,21 +26,20 @@ two rounds of the detection app's pytest suite. The test case sheets are generat
 Steelsight has two applications that share one PostgreSQL database on Supabase (Report 4, section 1):
 
 - **The web app**, a Spring Boot 4 application with server-rendered pages (Thymeleaf and htmx), used by
-  the Worker, Team Leader, HSE Officer and Admin. It owns the schema (Flyway V1 to V27), the business
+  the Worker, Team Leader, HSE Officer and Admin. It owns the schema (Flyway V1 to V36), the business
   rules, the scheduled jobs and the notices (web first, then Zalo).
 - **The detection app**, a Windows desktop app in Python that reads the cameras, runs YOLO26 and
   InsightFace, and writes check-ins, check-outs and violations to the database through a local outbox.
 
-The functional scope is the SRS of 23/11/2026 (Report 3): 14 workflows, 24 use cases, 41 functions and
-76 business rules. For testing it is split into nine web app modules and six detection modules:
+The functional scope is the SRS (Report 3, version 6 draft of 11/12/2026): 15 workflows, 24 use cases, 40 functions and 78 business rules. For testing it is split into nine web app modules and six detection modules:
 
 | Module | Name | Main SRS items |
 | --- | --- | --- |
 | MF01 | Accounts and Access (IAM) | UC-01, UC-02; BR-01 to BR-12; sign-in, forced password change, accounts, face photos and consent |
 | MF02 | Teams, Zones and Shifts (SCH) | UC-04 to UC-06, UC-22; BR-20 to BR-26; teams, zones and cameras, shift planning, timetable |
-| MF03 | Attendance and Overtime (ATT) | UC-07, UC-14 to UC-17; BR-27 to BR-39; visits, late and early rules, paid hours, Incomplete, pending overtime |
+| MF03 | Attendance and Overtime (ATT) | UC-07, UC-14 to UC-17; BR-27 to BR-39, BR-78; visits, late and early rules, paid hours, Incomplete, pending overtime |
 | MF04 | PPE Violations and Safety Score (PPE) | UC-09 to UC-13, UC-19; BR-40 to BR-59; review queue, confirm or dismiss, appeal, score and bonus level |
-| MF05 | Tickets (TKT) | UC-24; BR-60 to BR-69; the five categories, Admin handling, team leader and HSE access |
+| MF05 | Tickets (TKT) | UC-24; BR-60 to BR-69, BR-77; the six categories (day off and leave early included), Admin handling, team leader and HSE access |
 | MF06 | Notifications and Zalo (NTF) | UC-03, UC-21; BR-13 to BR-19; in-app notices, Zalo link code, delivery and retries, bot commands |
 | MF07 | Reports and Month Closing (RPT) | UC-20; BR-70, BR-71; month lock, monthly .xlsx report, export log |
 | MF08 | Photo Storage (STO) | Face, ticket and evidence photos in private storage; type and size checks |
@@ -84,7 +82,7 @@ The functional scope is the SRS of 23/11/2026 (Report 3): 14 workflows, 24 use c
 
 **Constraints**
 
-- **C1:** A container runtime (Docker) is required for the integration and automated system levels; without it only the 80 unit cases run.
+- **C1:** A container runtime (Docker) is required for the integration and automated system levels; without it only the 84 unit cases run.
 - **C2:** The test database is created fresh for each test run and migrated with the real Flyway scripts, so tests never depend on leftover data or run order.
 - **C3:** External services are not available to the tests: the Zalo Bot API and Supabase Storage are mocked (`MockRestServiceServer`), photos go to a local folder, and the cameras and models are not used.
 - **C4:** Time rules (late after 5 minutes, Incomplete at 23:00, closing after 4 hours, the 48-hour overtime window, the month lock) are tested with fixed times relative to now. One workflow test still depends on the wall clock across midnight (DEF-02).
@@ -129,15 +127,15 @@ The functional scope is the SRS of 23/11/2026 (Report 3): 14 workflows, 24 use c
 | Page and HTTP testing | Spring MockMvc (spring-boot-starter-test) | Spring | Spring Boot 4.0.0 |
 | Security test support | spring-security-test | Spring | 7.0.0 |
 | Disposable database | Testcontainers with `pgvector/pgvector:pg17` | AtomicJar / Docker | 2.0.2 |
-| Database rule checks | `src/test/resources/db/schema_checks.sql`, run by `SchemaChecksSqlTest` | In-house | V1 to V27 |
+| Database rule checks | `src/test/resources/db/schema_checks.sql`, run by `SchemaChecksSqlTest` | In-house | V1 to V36 |
 | Mock HTTP servers (Zalo Bot API, Supabase Storage) | Spring `MockRestServiceServer`, Mockito `@MockitoBean` | Spring / Mockito | Spring Framework 7.0.1 / 5.20.0 |
 | Excel report checks | fastexcel-reader | dhatim | 0.18.4 |
 | Code coverage | JaCoCo, attached from the command line | EclEmma | 0.8.13 |
 | Detection app tests | pytest | Open source | 9.2.0 |
-| Detection integration check | `tests/erp_integration_check.py` against the web app's real migrations | In-house | V1 to V26 |
+| Detection integration check | `tests/erp_integration_check.py` against the web app's real migrations | In-house | V1 to V36 |
 | Test case sheets | `scripts/report5_test_cases.py` (openpyxl) | In-house | current |
 | Continuous integration | GitHub Actions (`mvn verify` on every push and pull request) | GitHub | SaaS |
-| Version control and review | Git, GitHub (GitLab planned), CodeRabbit reviews | GitHub, CodeRabbit | SaaS |
+| Version control and review | Git, GitHub, GitHub Actions, CodeRabbit reviews | GitHub, CodeRabbit | SaaS |
 
 ## 3. Test Plan
 
@@ -160,10 +158,10 @@ The team members are those named in Reports 3 and 4; their testing roles are for
 | Runtime of the web app under test | OpenJDK, Spring Boot | Ubuntu / Spring | 17.0.21.1 / 4.0.0 |
 | Container runtime | Docker Engine through Docker Desktop | Docker Inc. | 29.5.3 |
 | Test database | PostgreSQL 17 with pgvector and btree_gist, one fresh container per run | Testcontainers / pgvector | pg17 |
-| Test data | Flyway V1 to V27 (schema and seeded roles, permissions and categories) plus accounts each test creates; synthetic only | In-house | V26 |
-| Detection app test runtime | Python with the CPU builds of NumPy, OpenCV, FastAPI, SQLAlchemy, InsightFace and ONNX Runtime | Python Software Foundation | 3.12.3 |
+| Test data | Flyway V1 to V36 (schema and seeded roles, permissions and categories) plus accounts each test creates; synthetic only | In-house | V36 |
+| Detection app test runtime | Python in the detection app's own virtual environment on Windows, with NumPy, OpenCV, FastAPI, SQLAlchemy, InsightFace and ONNX Runtime | Python Software Foundation | 3.10.11 |
 | Manual system testing (planned) | The deployed web app on Render, Supabase, the site laptop (Windows, NVIDIA GPU) with CAM-01 to CAM-04, a phone with Zalo | Render, Supabase, team hardware | - |
-| Source of truth for test artifacts | Git repository, branch `feature/erp-backend` | GitHub (GitLab planned) | - |
+| Source of truth for test artifacts | Git repository, branch `feature/erp-backend` | GitHub | - |
 
 ### 3.3 Test Milestones
 
@@ -182,8 +180,9 @@ The full-suite runs below come from the AI usage log (`chatlog/ai-log.md`).
 | M9 | Round 1 of this report: V26 regression with JaCoCo coverage (402 of 402), detection round 1 (166 of 167) | 25/11/2026 | 25/11/2026 | Completed |
 | M10 | Round 2 of this report: detection re-run (167 of 167) | 25/11/2026 | 25/11/2026 | Completed |
 | M11 | DEF-01 fixed (V27) and the web app suite re-run: 402 of 402 | 25/11/2026 | 25/11/2026 | Completed |
-| M12 | Manual system testing on the deployed build and the site devices (sheet "System manual") | To be scheduled | | Not started |
-| M13 | Acceptance testing with the supervisor | To be scheduled | | Not started |
+| M12 | Re-run after V36 and Report 3 version 6: web app suite with JaCoCo coverage (456 of 456), detection rounds 1 and 2 (197 and 199 of 199), detection integration check against V1 to V36 (22 of 22) | 11/12/2026 | 11/12/2026 | Completed |
+| M13 | Manual system testing on the deployed build and the site devices (sheet "System manual") | To be scheduled |  | Not started |
+| M14 | Acceptance testing with the supervisor | To be scheduled |  | Not started |
 
 ## 4. Test Cases
 
@@ -191,16 +190,16 @@ The test cases are in two workbooks in `04_testing/`, built from the test result
 `scripts/report5_test_cases.py`. Each case names the test (class and method) that runs it, so a case
 can't drift from the code without the next run showing it.
 
-- **Unit Test Cases – `Report5_Unit_Test.xlsx`:** a summary sheet and one sheet per module, 80 cases.
+- **Unit Test Cases – `Report5_Unit_Test.xlsx`:** a summary sheet and one sheet per module, 84 cases.
   Each case has its UTCID, the condition and confirmation (taken from the test name), the SRS rule, the
   test, the type N/A/B, the result, the date and the defect ID.
 - **Other Test Cases – `Report5_Test_Report.xlsx`:**
-  - one sheet per module for the integration level, 315 cases: case ID, description, SRS rule, testing
+  - one sheet per module for the integration level, 363 cases: case ID, description, SRS rule, testing
     type, procedure (the automated test), pre-conditions, expected result, round result, date, tester
     and defect ID;
-  - "System automated": the 7 SRS workflow tests;
-  - "System manual": 16 scenarios for the deployed build and the site devices, not run yet (M12);
-  - "Detection app": the 167 pytest cases with their round 1 and round 2 results.
+  - "System automated": the 9 SRS workflow tests;
+  - "System manual": 16 scenarios for the deployed build and the site devices, not run yet (M13);
+  - "Detection app": the 199 pytest cases with their round 1 and round 2 results.
 
 The module Test-Specs in `04_testing/STEELSIGHT-*-TDD-001_Test-Spec.md` give the test design behind
 these cases (conditions, techniques, test data), and `04_testing/SRS-TRACEABILITY.md` maps every
@@ -211,21 +210,20 @@ and N/A/B from words in the test name.
 
 ## 5. Test Reports
 
-The web app figures are from the full run after V27 on 25/11/2026 (402 of 402); the coverage is from the
-run just before it, which also passed 402 of 402. The detection figures are from its two rounds the same day.
+The web app figures, coverage included, are from the full run after V36 on 11/12/2026 (456 of 456). The detection figures are from its two rounds the same day.
 
 ### 5.1 Unit Test Results
 
-The unit level runs without Spring or a database. All 80 cases passed on 25/11/2026.
+The unit level runs without Spring or a database. All 84 cases passed on 11/12/2026.
 
 | Module | Cases | Passed | Failed | Pass rate |
 | --- | --- | --- | --- | --- |
 | MF01 - Accounts and Access | 9 | 9 | 0 | 100% |
-| MF03 - Attendance and Overtime | 34 | 34 | 0 | 100% |
+| MF03 - Attendance and Overtime | 38 | 38 | 0 | 100% |
 | MF06 - Notifications and Zalo | 6 | 6 | 0 | 100% |
 | MF08 - Photo Storage | 20 | 20 | 0 | 100% |
 | MF09 - Platform | 11 | 11 | 0 | 100% |
-| **TOTAL** | **80** | **80** | **0** | **100%** |
+| **TOTAL** | **84** | **84** | **0** | **100%** |
 
 MF02, MF04, MF05 and MF07 have no unit cases: their rules involve the database (triggers, permission
 functions, `safety_scores()`), so they are tested at the integration level.
@@ -234,136 +232,132 @@ functions, `safety_scores()`), so they are tested at the integration level.
 
 | Type | Count | Percentage | Description |
 | --- | --- | --- | --- |
-| Normal (N) | 29 | 36.3% | Valid input; the rule gives the prescribed result |
-| Abnormal (A) | 23 | 28.8% | Invalid input, refusals, failures of an external service |
-| Boundary (B) | 28 | 35.0% | Edge values: 5 and 6 minutes late, the 20-minute buffer, the 10-minute visit, the 2,000-character Zalo limit, the upload ceiling, the sign-in and API call limits |
-| **Total** | **80** | **100%** | |
+| Normal (N) | 29 | 34.5% | Valid input; the rule gives the prescribed result |
+| Abnormal (A) | 25 | 29.8% | Invalid input, refusals, failures of an external service |
+| Boundary (B) | 30 | 35.7% | Edge values: 5 and 6 minutes late, the 20-minute buffer, the 10-minute visit, the 2,000-character Zalo limit, the upload ceiling, the sign-in and API call limits |
+| **Total** | **84** | **100%** |  |
 
 | Module | Cases | Normal | Abnormal | Boundary |
 | --- | --- | --- | --- | --- |
 | MF01 - Accounts and Access | 9 | 3 | 4 | 2 |
-| MF03 - Attendance and Overtime | 34 | 12 | 4 | 18 |
+| MF03 - Attendance and Overtime | 38 | 12 | 6 | 20 |
 | MF06 - Notifications and Zalo | 6 | 3 | 1 | 2 |
 | MF08 - Photo Storage | 20 | 8 | 11 | 1 |
 | MF09 - Platform | 11 | 3 | 3 | 5 |
-| **TOTAL** | **80** | **29** | **23** | **28** |
+| **TOTAL** | **84** | **29** | **25** | **30** |
 
 ### 5.2 Integration Test Results
 
 The integration level runs the pages, services, repositories and database together on a fresh
-PostgreSQL 17 with all migrations, as each role. All 315 cases passed on 25/11/2026.
+PostgreSQL 17 with all migrations, as each role. All 363 cases passed on 11/12/2026.
 
 | Module | Cases | Passed | Failed | Pass rate |
 | --- | --- | --- | --- | --- |
-| MF01 - Accounts and Access | 55 | 55 | 0 | 100% |
-| MF02 - Teams, Zones and Shifts | 53 | 53 | 0 | 100% |
-| MF03 - Attendance and Overtime | 30 | 30 | 0 | 100% |
-| MF04 - PPE Violations and Safety Score | 43 | 43 | 0 | 100% |
-| MF05 - Tickets | 61 | 61 | 0 | 100% |
-| MF06 - Notifications and Zalo | 34 | 34 | 0 | 100% |
+| MF01 - Accounts and Access | 68 | 68 | 0 | 100% |
+| MF02 - Teams, Zones and Shifts | 56 | 56 | 0 | 100% |
+| MF03 - Attendance and Overtime | 37 | 37 | 0 | 100% |
+| MF04 - PPE Violations and Safety Score | 45 | 45 | 0 | 100% |
+| MF05 - Tickets | 78 | 78 | 0 | 100% |
+| MF06 - Notifications and Zalo | 36 | 36 | 0 | 100% |
 | MF07 - Reports and Month Closing | 7 | 7 | 0 | 100% |
 | MF08 - Photo Storage | 2 | 2 | 0 | 100% |
-| MF09 - Platform | 30 | 30 | 0 | 100% |
-| **TOTAL** | **315** | **315** | **0** | **100%** |
+| MF09 - Platform | 34 | 34 | 0 | 100% |
+| **TOTAL** | **363** | **363** | **0** | **100%** |
 
 **Distribution by testing type**
 
 | Testing type | Cases | Percentage | What it verifies |
 | --- | --- | --- | --- |
-| Functional (business rule) | 168 | 53.3% | Business rules end to end through the pages and services, with the database state after each action |
-| Security and authorization | 101 | 32.1% | Each role's pages, records and actions; other people's records; CSRF, escaping, sign-in limits, private photos |
-| Data and persistence integrity | 46 | 14.6% | Constraints, triggers, transactions, stale edits, the detection role's grants and row level security |
-| **Total** | **315** | **100%** | |
+| Functional (business rule) | 201 | 55.4% | Business rules end to end through the pages and services, with the database state after each action |
+| Security and authorization | 114 | 31.4% | Each role's pages, records and actions; other people's records; CSRF, escaping, sign-in limits, private photos |
+| Data and persistence integrity | 48 | 13.2% | Constraints, triggers, transactions, stale edits, the detection role's grants and row level security |
+| **Total** | **363** | **100%** |  |
 
 ### 5.3 System Test Results
 
-**Automated workflows.** Seven tests drive SRS workflows across several roles over HTTP on a real
-database. All 7 passed on 25/11/2026.
+**Automated workflows.** Nine tests drive SRS workflows across several roles over HTTP on a real
+database. All 9 passed on 11/12/2026.
 
 | Workflow (Report 3) | Module | Result |
 | --- | --- | --- |
 | 1.2.4 Gate check-in attached to the shift and shown on My Attendance | MF03 | Passed |
+| 1.2.4 Check-out at lunch and check-in again for the afternoon shift (BR-78) | MF03 | Passed |
 | 1.2.6 and 1.2.7 Violation detected, HSE alerted, confirmed, the worker sees the score | MF04 | Passed |
 | 1.2.8 Appeal decided by the Admin with the HSE facts | MF04 | Passed |
 | 1.2.10 Missing check-out flagged, explained and approved | MF03 | Passed |
 | 1.2.11 Pending overtime listed and the overtime shift form opened | MF03 | Passed |
-| 1.2.12 Leave request sent, read by the leader and approved | MF05 | Passed |
+| 1.2.12 Day off request sent, read by the leader and approved | MF05 | Passed |
+| 1.2.13 Leave early request sent with no clock times | MF05 | Passed |
 | 1.2.14 Month locked and the report final | MF07 | Passed |
 
 **Manual system tests.** The 16 scenarios of sheet "System manual" cover what the automated levels
 can't: the real cameras and models, the real Zalo bot on a phone, the deployed site, and every page in
-both languages on a phone. They have **not been run yet** (M12).
+both languages on a phone. They have **not been run yet** (M13).
 
 ### 5.4 Detection App Test Results
 
-The detection app's pytest suite ran twice on 25/11/2026, on Linux with the CPU builds of its libraries.
+The detection app's pytest suite ran twice on 11/12/2026, on Windows in the app's own Python 3.10 environment: round 1 in its working folder on this machine, round 2 in a clean copy of the committed code.
 
 | Module | Cases | Round 1 passed | Round 2 passed | Pass rate (round 2) |
 | --- | --- | --- | --- | --- |
-| DET-VIS - Cameras, detector, tracker | 15 | 15 | 15 | 100% |
-| DET-IDG - Identity and gate | 71 | 70 | 71 | 100% |
-| DET-SAF - PPE rules and voice | 19 | 19 | 19 | 100% |
-| DET-SYN - Outbox and sync | 45 | 45 | 45 | 100% |
-| DET-REC - Local records and reports | 8 | 8 | 8 | 100% |
+| DET-VIS - Cameras, detector, tracker | 17 | 17 | 17 | 100% |
+| DET-IDG - Identity and gate | 82 | 81 | 82 | 100% |
+| DET-SAF - PPE rules and voice | 22 | 21 | 22 | 100% |
+| DET-SYN - Outbox and sync | 48 | 48 | 48 | 100% |
+| DET-REC - Local records and reports | 9 | 9 | 9 | 100% |
 | DET-WEB - Desktop pages | 9 | 9 | 9 | 100% |
-| **TOTAL** | **167** | **166** | **167** | **100%** |
+| **TOTAL** | **199** | **197** | **199** | **100%** |
 
-The one round 1 failure is a flaky test in the vest-number OCR code, which the app no longer uses (DEF-04).
+The two round 1 failures are test defects, not product defects: both tests read the machine's own data/settings.json, where the desktop settings screen had set a 5-second early warning and a 120-second rescan window, instead of the defaults they check (DEF-08). Round 2, without that file, passed 199 of 199. The flaky vest-number OCR test (DEF-04) passed in both rounds.
 The detection app's integration check (`tests/erp_integration_check.py`) also ran against the web app's
-migrations V1 to V26 as the `steelsight_detection` role: 22 of 22 checks passed.
+migrations V1 to V36 as the `steelsight_detection` role: 22 of 22 checks passed.
 
 ### 5.5 Code Coverage
 
-JaCoCo measured the web app during the full run before V27 (V27 changes only role permissions, no Java code). Overall: **89.2% of lines (3,440 of 3,856) and 70.6% of
-branches.**
+JaCoCo measured the web app during the full run of 11/12/2026. Overall: **90.2% of lines (3,758 of 4,168) and 72.6% of branches.**
 
 | Package | Module | Line coverage | Branch coverage |
 | --- | --- | --- | --- |
-| `security` | MF01 | 98.1% | 85.5% |
-| `identity` | MF01 | 87.8% | 71.5% |
-| `scheduling` | MF02 | 94.0% | 80.4% |
-| `attendance` | MF03 | 92.6% | 77.0% |
-| `ppe` | MF04 | 95.5% | 76.6% |
-| `ticketing` | MF05 | 92.1% | 69.2% |
-| `notification` | MF06 | 82.1% | 64.2% |
-| `reporting` | MF07 | 93.5% | 81.2% |
-| `storage` | MF08 | 87.4% | 73.8% |
-| `web` | All (page controllers) | 89.5% | 66.4% |
-| `jobs` | MF09 | 60.6% | 25.0% |
-| `calendar` | MF09 | 68.3% | 55.0% |
+| `security` | MF01 | 97.0% | 83.3% |
+| `identity` | MF01 | 90.6% | 77.4% |
+| `scheduling` | MF02 | 94.3% | 79.9% |
+| `attendance` | MF03 | 93.4% | 75.2% |
+| `ppe` | MF04 | 95.5% | 76.9% |
+| `ticketing` | MF05 | 91.1% | 70.9% |
+| `notification` | MF06 | 82.4% | 66.2% |
+| `reporting` | MF07 | 94.4% | 81.5% |
+| `storage` | MF08 | 87.4% | 72.6% |
+| `web` | All (page controllers) | 90.7% | 70.3% |
+| `jobs` | MF09 | 58.8% | 25.0% |
+| `calendar` | MF09 | 88.6% | 85.0% |
 | others (`config`, `model`, `exception`, `validation`, `repository`) | MF09 | 94.3% | 78.1% |
-| **TOTAL** | | **89.2%** | **70.6%** |
+| **TOTAL** |  | **90.2%** | **72.6%** |
 
 The detection app's coverage was not measured.
 
 ### 5.6 Key Test Analysis and Observations
 
-- **Coverage follows the risk.** Security and authorization make up 101 of the 315 integration cases
-  (32.1%). Every role is tested against the pages it may and may not open, including other people's
-  records and tampered form values. The database rules that must hold while the web app sleeps (triggers,
+- **Coverage follows the risk.** Security and authorization make up 114 of the 363 integration cases (31.4%). Every role is tested against the pages it may and may not open, including other people's
+  records and tampered form values. The database rules that must hold while the web app is down or restarting (triggers,
   grants, row level security) are checked by `schema_checks.sql`, once as the owner and once as the
   detection role.
-- **The SRS is traced to tests.** 65 distinct business rules, messages, change requests and workflows
+- **The SRS is traced to tests.** 67 distinct business rules, messages, change requests and workflows
   are named in test method names (`br31_…`, `msg22_…`, `cr10_…`, `workflow124_…`), and
   `SRS-TRACEABILITY.md` maps every rule to its tests. Rules only the detection app can enforce are
   tested in its own suite.
-- **Weak spots.** The scheduled jobs (`jobs`, 60.6% of lines, 25.0% of branches) and the working-day
-  calendar (`calendar`, 68.3%) have the lowest coverage: the month-end and catch-up paths after Render
-  sleeps run only for some dates. These deserve tests with an injectable clock.
+- **Weak spots.** The scheduled jobs (`jobs`, 58.8% of lines, 25.0% of branches) have the lowest coverage, well below the notifications (`notification`, 82.4%), the next lowest: the month-end and catch-up paths after the web app was down run only for some dates. These deserve tests with an injectable clock.
 - **An SRS gap was encoded in a test, and is now fixed.** `WorkerAccessPagesTest` asserted that a
   team leader can't open violation pages, the design before the SRS of 23/11, while the SRS (3.1.3)
   gives the team leader "My Violations and Safety Score" (DEF-01). V27 grants it, and the test was
   replaced by `aTeamLeaderSeesAndAppealsTheirOwnViolationsButNoOneElses`, which also checks that a
   team leader still can't see anyone else's violation or the review pages.
 - **Limitations.** The manual system tests and acceptance haven't been run, so nothing here proves the
-  system works with the real cameras, the real Zalo bot or the deployed site. All automated cases ran
-  in one round each on 25/11 (the web app suite has run in full on every working day since 04/11, but only
-  this run is recorded case by case). The N/A/B types and the testing types are derived from test names,
+  system works with the real cameras, the real Zalo bot or the deployed site. The automated cases of this report ran on 11/12 (the web app suite also runs on every push in GitHub Actions, but only this run is recorded case by case). The N/A/B types and the testing types are derived from test names,
   not chosen by hand.
 
 ### 5.7 Defect Report
 
-Defects found by the tests, by code review or by checking the code against the SRS, from 23/11 to 25/11.
+Defects found by the tests, by code review or by checking the code against the SRS, from 23/11 to 11/12.
 
 | Defect ID | Test case | Module | Severity | Status | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -374,23 +368,19 @@ Defects found by the tests, by code review or by checking the code against the S
 | DEF-05 | `ZaloNoticesTest.aCheckOutGoesToZaloOnlyOnceItsHoursAreFilled` | MF06 | Major | Closed | A check-out notice could be sent to Zalo before its paid hours were worked out (found by CodeRabbit review). Fixed on 24/11: the dispatcher holds it back until the hours are filled |
 | DEF-06 | `ZaloNoticesTest.aLongMonthComesInSeveralMessagesWithTheTotalsFirst` | MF06 | Minor | Closed | A long `/chamcong` reply was cut off by Zalo's length limit (found by CodeRabbit review). Fixed on 24/11: split at line ends into messages of at most 2,000 characters, totals first |
 | DEF-07 | `SrsViolationReviewTest.aNewZoneGetsTheNextFreeCodeOfItsKind` | MF02 | Trivial | Closed | The new test assumed only work areas hold AREA codes, but other tests change a zone's kind after adding it. Test defect, fixed on 25/11 |
+| DEF-08 | test_srs_desktop.test_ppe_and_attendance_defaults_match_the_srs, test_scanner.test_default_rescan_window_is_5_minutes | DET-SAF, DET-IDG | Minor | Open | The tests read the site's own data/settings.json, which the desktop settings screen writes, so the local settings (a 5-second early warning, a 120-second rescan window) replaced the defaults they check: failed in round 1, passed in round 2 on a clean copy of the code. Test defect: the app's defaults match the SRS (BR-42, BR-29) |
 
 ### 5.8 Conclusion and Recommendations
 
-**Result.** On 25/11/2026, all 402 automated web app cases passed: 80 of 80 at unit level, 315 of 315 at
-integration level and 7 of 7 automated system workflows, with 89.2% line and 70.6% branch coverage. The
-detection app's 167 cases passed in round 2 (166 in round 1, because of one flaky test in unused code).
-DEF-01 (team leaders couldn't see their own violations) was fixed the same day by V27, and the suite
-passed 402 of 402 again after the fix. Two Minor defects are open: DEF-02 (a clock-dependent test) and
-DEF-04 (a flaky test in unused detection code). The manual system tests and acceptance have not been run.
+**Result.** On 11/12/2026, after migration V36, all 456 automated web app cases passed: 84 of 84 at unit level, 363 of 363 at integration level and 9 of 9 automated system workflows, with 90.2% line and 72.6% branch coverage. The detection app's 199 cases passed in round 2 (197 in round 1, because two tests read the machine's own settings file, DEF-08), and its integration check passed 22 of 22 against V1 to V36. Three Minor defects are open, all in tests: DEF-02 (a clock-dependent test), DEF-04 (a flaky test in unused detection code) and DEF-08 (detection tests that read the local settings). The manual system tests and acceptance have not been run.
 
 **Recommendations, in order of priority:**
 
-1. Run the 16 manual system scenarios (M12) on the deployed build with the real cameras and Zalo bot,
-   recording each result and defect in sheet "System manual", then hold the acceptance session (M13).
+1. Run the 16 manual system scenarios (M13) on the deployed build with the real cameras and Zalo bot,
+   recording each result and defect in sheet "System manual", then hold the acceptance session (M14).
 2. Give the scheduled jobs and the calendar an injectable clock, test the month-end and catch-up paths,
    and fix DEF-02 the same way.
-3. Remove the unused vest OCR code and its tests from the detection app (DEF-04), and measure the
+3. Remove the unused vest OCR code and its tests from the detection app (DEF-04), make its tests ignore the machine's data/settings.json (DEF-08), and measure the
    detection app's coverage with `pytest --cov`.
 4. Add JaCoCo to `pom.xml` with a coverage gate in CI (for example 85% of lines), so coverage is
    reported on every run instead of from the command line.

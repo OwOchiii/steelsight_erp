@@ -4,8 +4,8 @@
 
 The Steelsight database has 27 tables in 7 logical domains, stored in PostgreSQL 17 on Supabase with the
 pgvector and btree_gist extensions. It is the shared record for the web app and the detection app. Only
-the web app changes the schema, with the Flyway migrations V1 to V27 in `src/main/resources/db/migration`.
-This document describes the schema after V27, which changed only role permissions after V26.
+the web app changes the schema, with the Flyway migrations V1 to V36 in `src/main/resources/db/migration`.
+This document describes the schema after V36.
 
 V26 applied the data model of the SRS (3.1.5, CR-01, CR-02, CR-23): the vest tables `ppe_vest` and
 `ppe_linking`, the burst alert table `safety_alert` and the column `team.late_after_minutes` are gone,
@@ -769,7 +769,7 @@ Every notice is saved in the web app first and shown in the web app; then a deli
 still has to send it (BR-15, BR-16). A notice stores its kind and parameters, not words, so each page
 shows it in the reader's language and the Zalo copy is written in Vietnamese when it is sent. Some
 notices come from database triggers, because the detection app writes violations and check-ins
-directly and the web app may be asleep: one VIOLATION_ALERT per violation to the HSE Officers on duty
+directly and the web app may be down: one VIOLATION_ALERT per violation to the HSE Officers on duty
 (BR-54), and CHECK_IN and CHECK_OUT after each gate scan.
 
 ```mermaid
@@ -923,13 +923,13 @@ time, and a run missed while the web app slept is caught up once (SRS 3.2.38, CR
 ## 3. Functions, Triggers and Row Level Security
 
 Some rules live in the database, because the detection app writes straight to it and the web app may be
-asleep on Render's free tier.
+down or restarting.
 
 | # | Name | Kind | Description |
 | --- | --- | --- | --- |
 | 1 | `safety_scores(at)` | Function | Score, bonus level and counted violations of each scored employee for the month of `at`: live for an open month, the frozen `monthly_score` rows for a locked one |
 | 2 | `safety_time_slots(from, to)` | Function | Ranks shift time slots by violations per 100 worker-hours for the HSE view |
-| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed (BR-35). Called by the detection app, the hourly job and the 23:00 job |
+| 3 | `close_stale_check_ins(time_zone)` | Function | Flags a visit Incomplete 20 minutes after `visit_end` and closes it 4 hours after; a visit with no shift closes once its day has passed and is not flagged (BR-35). Called by the detection app, the hourly job and the 23:00 job |
 | 3a | `visit_end(check_in_id)` | Function | The visit's shift end, or the end of an OVERTIME shift of the same person that starts within 4 hours of it (chained). Only overtime extends a visit: a worker has one regular shift a day (V30) |
 | 4 | `has_permission()`, `can_*()`, `ticket_from_my_team()` | Functions | Permission checks used by the web app, such as whether a user may read or update a ticket |
 | 5 | `zone_next_code(kind)` | Function | The first free zone code of a kind (V26) |

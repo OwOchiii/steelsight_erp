@@ -30,7 +30,7 @@ actor Admin
 rectangle "Own: timetable, attendance,\nviolations and score, tickets,\nnotifications, Zalo link" as own
 rectangle "Team: shift grid (regular),\nteam attendance, team tickets\n(read, comment), team report" as team
 rectangle "Safety: review queue, violation\nlist, time slots, record and\ncorrect visits, facts when asked" as safety
-rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, overtime, settings, site report" as admin
+rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, overtime, site report" as admin
 Worker --> own
 TL --> own
 TL --> team

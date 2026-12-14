@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * SRS BR-35, run by close_stale_check_ins() (the detection app and the jobs call it): a visit with no
  * check-out is flagged Incomplete 20 minutes after its shift ends, and closed by the system 4 hours after,
  * so the next scan is a check-in. The time it writes is never paid. A visit with no shift closes once its
- * day has passed, counted from today's midnight so the tests don't depend on when they run.
+ * day has passed and is never Incomplete, counted from today's midnight so the tests don't depend on when they run.
  */
 @SpringBootTest
 @Import(TestDatabase.class)
@@ -85,6 +85,7 @@ class AutoCloseCheckInTest {
         jdbc.execute("SELECT close_stale_check_ins()");
         assertThat(jdbc.queryForObject("SELECT auto_closed AND check_out_at = " + MIDNIGHT + " FROM check_in WHERE id = ?",
                 Boolean.class, yesterday)).isTrue();
+        assertThat(isIncomplete(yesterday)).as("no shift, so no check-out was missed").isFalse();
 
         Long today = visit(null, MIDNIGHT, "+ interval '0 minutes'");
         jdbc.execute("SELECT close_stale_check_ins()");
@@ -100,6 +101,7 @@ class AutoCloseCheckInTest {
         jdbc.execute("SELECT close_stale_check_ins()");
 
         assertThat(isOpen(visit)).isFalse();
+        assertThat(isIncomplete(visit)).isFalse();
     }
 
     /** SRS 3.2.35: a check-in closes a visit still open from an earlier day, so the gate never blocks. */
@@ -109,8 +111,17 @@ class AutoCloseCheckInTest {
         Long today = visit(null, NOW, "");
 
         assertThat(isOpen(old)).isFalse();
-        assertThat(isIncomplete(old)).isTrue();
+        assertThat(isIncomplete(old)).as("no shift, so no check-out was missed").isFalse();
         assertThat(isOpen(today)).isTrue();
+    }
+
+    @Test
+    void aNewCheckInFlagsAnEarlierVisitThatHadAShift() {
+        Long old = visit(shift(MIDNIGHT, "- interval '5 hours'", "- interval '1 hour'"), MIDNIGHT, "- interval '5 hours'");
+        visit(null, NOW, "");
+
+        assertThat(isOpen(old)).isFalse();
+        assertThat(isIncomplete(old)).isTrue();
     }
 
     private Long shift(String base, String start, String end) {
