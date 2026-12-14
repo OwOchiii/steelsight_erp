@@ -488,6 +488,8 @@ class SrsTicketRulesTest extends PageTestSupport {
     @Test
     void msg45_leaveEarlyIsRefusedOnADayThatAlreadyHasADayOff() {
         Long shift = currentShift(worker);
+        // Starts now, so its day is today also just after midnight; a day off can't start yesterday.
+        jdbc.update("UPDATE shift SET start_at = now() WHERE id = ?", shift);
         LocalDate day = siteCalendar.dateOf(time(shift, "start_at"));
         tickets.create(worker, dayOff(day, day));
 
