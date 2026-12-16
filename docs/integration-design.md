@@ -27,14 +27,14 @@ through `AccessPolicy`. A route a role may not use answers 403 and shows the err
 | 13 | GET | `/timetable` | Everyone with shifts | Own shifts |
 | 14 | GET | `/attendance/mine` | Everyone | Own visits and their status |
 | 15 | GET | `/attendance/team` | Team Leader, Admin | The team's visits |
-| 16 | GET, POST | `/attendance`, `/attendance/new`, `/attendance/{id}/edit`, `/attendance/{id}` | Admin; HSE Officer only `/attendance` | The attendance list (read-only for HSE). The Admin records or corrects a visit, with a reason; the history is kept |
+| 16 | GET, POST | `/attendance`, `/attendance/new`, `/attendance/{id}/edit`, `/attendance/{id}` | Admin | The attendance list; record or correct a visit, with a reason; the history is kept |
 | 17 | GET, POST | `/overtime`, `/overtime/cancel` | Admin | Pending overtime |
 | 18 | GET, POST | `/violations`, `/violations/{id}`, `/violations/{id}/photo`, `/violations/{id}/dispute` | The person concerned | Own violations, the evidence photo, and an appeal within the appeal period |
 | 19 | GET, POST | `/violations/review`, `/violations/all`, `/violations/{id}/take`, `/violations/{id}/confirm`, `/violations/{id}/dismiss` | HSE Officer, Admin | The Review Queue and the violation list |
 | 20 | POST | `/violations/{id}/decision` | Admin | Decide an appeal, with the HSE facts |
 | 21 | GET | `/safety/shifts` | HSE Officer, Admin | Unsafe time slots |
-| 22 | GET, POST | `/tickets`, `/tickets/new`, `/tickets/{id}`, `/tickets/{id}/comments`, `/tickets/{id}/cancel`, `/tickets/{id}/photo` | Everyone | Own tickets; a team leader also reads and comments on the team's; an HSE Officer who was asked reads and comments |
-| 23 | GET, POST | `/tickets/queue`, `/tickets/{id}/take`, `/tickets/{id}/assignee`, `/tickets/{id}/ask`, `/tickets/{id}/decide`, `/tickets/{id}/resolve` | Admin | The ticket queue; an Admin can't handle a ticket they opened |
+| 22 | GET, POST | `/tickets`, `/tickets/new`, `/tickets/{id}`, `/tickets/{id}/cancel`, `/tickets/{id}/photo` | Everyone | Own tickets; a team leader also reads the team's |
+| 23 | GET, POST | `/tickets/queue`, `/tickets/{id}/ask`, `/tickets/{id}/facts`, `/tickets/{id}/decide`, `/tickets/{id}/resolve` | Admin; `/facts` also the HSE Officer who was asked | The ticket queue, the HSE facts of a PPE appeal and the decision; an Admin can't handle a ticket they opened |
 | 24 | POST | `/tickets/{id}/facts` | HSE Officer who was asked | The facts of the shift |
 | 25 | GET | `/reports`, `/team/report` | Team Leader, Admin | Monthly report: leader for their own team, Admin for any team or the site |
 | 26 | GET, POST | `/notifications`, `/notifications/{id}/read`, `/notifications/read-all` | Everyone | Own notices |

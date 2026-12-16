@@ -366,8 +366,9 @@ from the HSE officer.
    appeal ticket, and click **Go to the decision**.
 4. To hear the HSE officer, on the ticket choose them under **Ask an HSE Officer for the facts** and
    click **Ask**. The officer on duty when the violation was detected is listed first, marked "(on duty
-   at that time)", and already chosen. They are told and may comment on the ticket; the Admin writes what
-   they said in **What the HSE Officer of that shift said**.
+   at that time)", and already chosen. They are told, open the ticket, write what they saw under **What did
+   you see?** and click **Send to the Admin**. If they answer in person, the Admin writes it in **What the
+   HSE Officer of that shift said** instead.
 5. On the violation, under **Decide this appeal**, fill in **What the HSE Officer of that shift said**,
    the **Note to the employee (10 to 500 characters)**, and, if it was someone else, **If overturned,
    the right person**. Choose **Uphold: the violation stands** or **Overturn: the detection was wrong**
@@ -402,7 +403,7 @@ from the HSE officer.
    **Direction** ("IN: check-in missing or wrong" or "OUT: check-out missing or wrong"), the **Time at
    the gate**, and attach a **Photo** of the gate screen (required). Type a **Subject** and **Details**,
    then click **Send ticket**: "Your ticket was sent."
-3. The Admin opens the ticket in the **Ticket queue** and clicks **Take**, then compares the photo with
+3. The Admin opens the ticket in the **Ticket queue** and compares the photo with
    the gate log and the CAM-02 records (SRS 1.2.9 step 7). No HSE Officer is asked: **Ask an HSE Officer
    for the facts** is only on a PPE appeal. Then write the **Note to the employee** and click **Approve**. The
    **Attendance** form opens with the change; "This change answers ticket #…; saving it approves the
@@ -477,7 +478,7 @@ from the HSE officer.
 
 ## 12. Day off request (WF 1.2.12)
 
-**Who:** the employee asks; their team leader can comment; the Admin decides.
+**Who:** the employee asks; their team leader can read it; the Admin decides.
 
 **A day off (one or several days, BR-68)**
 1. Open **My attendance** and click **Day off** on a coming shift (or **Tickets** → **New ticket** with
@@ -485,8 +486,8 @@ from the HSE officer.
 2. Pick the **First day off** and the **Last day off** (at most 31 days), **Paid time off** or **Unpaid
    time off**, a **Subject** and **Details**, and click **Send ticket**. My attendance shows **Request
    sent** on every shift of those days.
-3. The team leader sees it under **My team's tickets** and can **Post comment**, but can't decide.
-4. The Admin opens it, clicks **Take**, then **Approve** or **Reject** with a **Note to the employee**.
+3. The team leader sees it under **My team's tickets** and can read it, but can't decide.
+4. The Admin opens it and clicks **Approve** or **Reject** with a **Note to the employee**.
    Approved, every regular shift on those days shows **Paid time off** or **Unpaid time off**, not
    **Absent**, including shifts planned after the approval.
 
@@ -505,7 +506,7 @@ from the HSE officer.
 
 ## 13. Leave early request (WF 1.2.13)
 
-**Who:** the employee asks; their team leader can comment; the Admin decides.
+**Who:** the employee asks; their team leader can read it; the Admin decides.
 
 **Leaving early today (BR-77)**
 1. On today's shift, click **Leave early** on **My attendance**. Choose paid or unpaid and write the reason.
@@ -602,7 +603,6 @@ site.
 | Attendance reason | 10 to 500 characters | "The reason must have 10 to 500 characters" |
 | Dismiss reason Other | 10 to 500 characters | "Choose the reason. For Other, write the reason (10 to 500 characters)." |
 | Ticket subject / details | 5 to 100 / 10 to 2,000 characters | "A subject must have 5 to 100 characters" / "The details must have 10 to 2000 characters" |
-| Comment | at most 1,000 characters | "A comment can be at most 1000 characters" |
 | HSE facts | 10 to 1,000 characters; required to decide an appeal (appeals only) | "Write what the HSE Officer of that shift said (10 to 1,000 characters)" |
 | Decision note | 10 to 500 characters | "Write a note for the employee (10 to 500 characters)." |
 | Zone name | 2 to 50 characters, unique | "A zone name has 2 to 50 characters" / "A zone with this name already exists." |

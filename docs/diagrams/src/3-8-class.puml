@@ -53,9 +53,6 @@ class "TicketController" as TicketController <<Controller>> {
   +newTicket(user, category, shiftId, checkInId, model): String
   +create(user, form, binding, photo, model, response, redirect): String
   +detail(user, id, model): String
-  +comment(user, id, body, redirect): String
-  +take(user, id, redirect): String
-  +assign(user, id, assigneeId, redirect): String
   +askHse(user, id, officerId, redirect): String
   +facts(user, id, hseFacts, redirect): String
   +decide(user, id, outcome, note, redirect): String
@@ -66,8 +63,6 @@ class "TicketController" as TicketController <<Controller>> {
 class "TicketService" as TicketService <<Service>> {
   +create(actorId, details): Ticket
   +openDispute(actorId, violationId, subject, description): Ticket
-  +addComment(actorId, ticketId, body): TicketComment
-  +assign(actorId, ticketId, assigneeId): Ticket
   +askHse(actorId, ticketId, officerId): void
   +saveHseFacts(actorId, ticketId, facts): Ticket
   +decide(actorId, ticketId, outcome, note): Ticket
@@ -82,7 +77,6 @@ class "TicketService" as TicketService <<Service>> {
 class "AccessPolicy" as AccessPolicy <<Service>> {
   +requireCanReadTicket(actorId, ticketId): void
   +requireCanUpdateTicket(actorId, ticketId): void
-  +requireCanCommentTicket(actorId, ticketId): void
 }
 
 class "CheckInService" as CheckInService <<Service>> {
@@ -126,13 +120,6 @@ class "TicketCategory" as TicketCategory <<Entity>> {
   -active: boolean
 }
 
-class "TicketComment" as TicketComment <<Entity>> {
-  -ticket: Ticket
-  -author: AppUser
-  -body: String
-  -createdAt: OffsetDateTime
-}
-
 class "TicketParticipant" as TicketParticipant <<Entity>> {
   -ticket, user (PK)
   -askedBy: AppUser
@@ -143,6 +130,5 @@ TicketController --> TicketService
 TicketService --> AccessPolicy
 TicketService ..> CheckInService : attendance error\napproved by correcting
 TicketCategory "1" -- "0..*" Ticket
-Ticket "1" -- "0..*" TicketComment
 Ticket "1" -- "0..*" TicketParticipant : HSE asked for facts
 @enduml

@@ -263,26 +263,22 @@ class PagesIntegrationTest extends PageTestSupport {
     }
 
     @Test
-    void youCanCommentOnYourOwnTicketButNotSomeoneElses() throws Exception {
+    void youSeeYourOwnTicketButNotSomeoneElsesAndThereAreNoComments() throws Exception {
         Long ticket = ticket(worker, "Mine");
 
-        mvc.perform(post("/tickets/" + ticket + "/comments")
-                        .param("body", "Any news?").with(as(worker)).with(csrf()))
-                .andExpect(header().string("Location", "/tickets/" + ticket));
         mvc.perform(get("/tickets/" + ticket).with(as(worker)))
-                .andExpect(content().string(containsString("Any news?")));
-
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("omment"))));
+        mvc.perform(post("/tickets/" + ticket + "/comments").param("body", "Any news?").with(as(worker)).with(csrf()))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/tickets/" + ticket).with(as(otherWorker))).andExpect(status().isForbidden());
-        mvc.perform(post("/tickets/" + ticket + "/comments")
-                        .param("body", "Sneaky").with(as(otherWorker)).with(csrf()))
-                .andExpect(status().isForbidden());
     }
 
     @Test
     void formsWithoutACsrfTokenAreRefused() throws Exception {
         Long ticket = ticket(worker, "Mine");
 
-        mvc.perform(post("/tickets/" + ticket + "/comments").param("body", "x").with(as(worker)))
+        mvc.perform(post("/tickets/" + ticket + "/cancel").with(as(worker)))
                 .andExpect(status().isForbidden());
     }
 

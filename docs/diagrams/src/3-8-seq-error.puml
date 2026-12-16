@@ -35,7 +35,7 @@ alt no photo / shift over 2 days ago / open ticket for this shift
 else
   T -> DB : INSERT ticket OPEN (+ TICKET_CREATED to the Admins)
 end
-Admin -> C : POST /tickets/{id}/take, then Approve
+Admin -> C : POST /tickets/{id}/decide (APPROVED, note)
 C -> T : prepareAttendanceApproval(actorId, id, note)
 C --> Admin : Attendance form with the visit and "answers ticket #id"
 Admin -> AC : POST /attendance/{visit} (corrected time, reason, ticketId)

@@ -4,7 +4,7 @@
 - **Previous:** `Report3_Software_Requirement_Specification DRAFT.docx` (saved 14/12/2026 23:56)
 - **Compared on:** 15/12/2026
 
-## DRAFT 3 (16/12/2026): only the Admin corrects attendance
+## DRAFT 3 (16/12/2026): only the Admin corrects attendance; tickets without comments, Take or Assign
 
 `Report3_Software_Requirement_Specification DRAFT 3.docx` is DRAFT 2 plus these edits. "Page" is the page printed in DRAFT 3.
 
@@ -12,19 +12,50 @@
 | --- | --- | --- | --- |
 | 1 | 11 | Record of changes | New row 16/12/2026 |
 | 2 | 16-17 | 1.1.5, Table 2, HSE Officer | "Manual attendance entries and corrections." deleted |
-| 3 | 65 | 2.1, Table 20, HSE Officer | "Enters or corrects attendance by hand." is "Sees the attendance list (read-only)." |
+| 3 | 65 | 2.1, Table 20, HSE Officer | "Enters or corrects attendance by hand." deleted |
 | 4 | 67 | 2.2.1.4, Figure 30 | UC-15 removed from the HSE Officer |
 | 5 | 69 | 2.2.2, Table 21, UC-15 | Actor "HSE Officer, Admin" is "Admin" |
 | 6 | 75 | UC-07, EX-03 | CAM-01 offline: the employee reports the error and the Admin records it, not the HSE Officer |
 | 7 | 79 | UC-15 | Primary actor, trigger and pre-condition: the Admin only |
 | 8 | 84 | UC-24, step 2 | "For appeals and attendance errors" is "For appeals" |
-| 9 | 87 | 3.1.1.1, Figure 33 | "Attendance Form" is "Attendance Form (Admin only)" |
-| 10 | 90 | 3.1.3, Table 47 | HSE Officer on Attendance List, Attendance Form: "X" is "(list, read only)" |
-| 11 | 91 | 3.1.5 | Migration V37 is V38 (two places) |
-| 12 | 120 | 3.2.14, trigger and description | The Admin only; the HSE Officer can open the list but cannot add or correct |
+| 9 | 87 | 3.1.1.1, Figure 33 | "(Admin only)" added to Attendance List and Attendance Form |
+| 10 | 90 | 3.1.3, Table 47 | HSE Officer on Attendance List, Attendance Form: "X" removed |
+| 11 | 91 | 3.1.5 | Migration V37 is V40 (two places) |
+| 12 | 120 | 3.2.14, trigger and description | The Admin only |
 | 13 | 121 | 3.2.14, Table 65, rows 1 and 12 | "Add a check-in" and "Correct" are for the Admin only |
 | 14 | 134 | 3.2.22, Ticket Detail, row 9 | HSE facts: "PPE appeal and Attendance error" is "PPE appeal only" |
 | 15 | 176 | 5.1.5, BR-39 | First sentence added: "Only the Admin adds or corrects attendance by hand." |
+| 16 | 88 | 3.1.2, Home | Today's roster: "Manager, HSE Officer and Admin" is "Manager and Admin" |
+| 17 | 106 | 3.2.3, On site now | "Manager (own team), HSE Officer and Admin" is "Manager (own team) and Admin" |
+
+Tickets without comments, Take or Assign (V40):
+
+| # | Page | Where | Change |
+| --- | --- | --- | --- |
+| 18 | 11 | Record of changes | The 16/12/2026 row also names the ticket change |
+| 19 | 16 | 1.1.4 | Team leader: "may only add a comment on a ticket" is "can only read the tickets of his team" |
+| 20 | 17 | 1.1.5, Table 2, Manager | "Comments on tickets of the team." deleted |
+| 21 | 38, 39 | 1.2.7, Figure 11 and step 6 | "Take ticket, ask HSE" is "Ask HSE Officer" |
+| 22 | 39 | 1.2.7, steps 5 and 7 | Step 5: the team leader reads the ticket. Step 7: the HSE Officer writes the facts on the ticket |
+| 23 | 41 | 1.2.8, step 7 | "takes the ticket" is "opens the ticket" |
+| 24 | 43 | 1.2.9, steps 4 to 6 | Comment of the team leader removed; the Admin asks the team leader if needed |
+| 25 | 49, 50 | 1.2.11, queue and approve steps | The same: the team leader reads, the Admin asks if needed |
+| 26 | 65 | 2.1, Table 20 | Manager no longer comments. HSE Officer "deals with PPE violations only" |
+| 27 | 67 | 2.2.1.3, Figure 29 | "UC-24: Comment on team tickets" is "UC-24: View team tickets" |
+| 28 | 80, 81 | UC-16, UC-18 | Manager "(may comment)" is "(can read the ticket)" |
+| 29 | 84 | UC-24 | No take or comment step; In progress starts when the Admin starts to handle the ticket |
+| 30 | 88, 89 | 3.1.2, Ticket Detail and Ticket Queue | Comment, Take and assignee removed; Ask HSE Officer added |
+| 31 | 90, 91 | 3.1.3, Table 47 and the text under it | Ticket Detail: Manager "read"; HSE Officer "PPE appeal when asked: read, write the facts" |
+| 32 | 91, 100 to 102 | 3.1.5 | Migration V40; ticket_comment only keeps old comments; ticket_participant writes the facts |
+| 33 | 108 | 3.2.4, kinds of notice | "ticket comment" is "facts asked (HSE Officer), facts given (Admin)" |
+| 34 | 120 | 3.2.13, Team attendance | The Manager opens a ticket and reads it |
+| 35 | 130, 131 | 3.2.20, 3.2.21 | The team leader can only read the tickets of his team |
+| 36 | 132 | 3.2.22, Figure 64 and Table 74 | "Assigned to" removed; rows numbered again |
+| 37 | 133, 134 | 3.2.22, Figure 65 and Table 75 | Take, Assign to, Assign, Add a comment and Post comment removed; rows numbered again; who writes the HSE facts is added |
+| 38 | 170, 178, 179 | BR-08, BR-61, BR-62 | Read only for the team leader; no comments, Take or Assign; when In progress starts |
+| 39 | 181 | 5.2, CM-03 | "comments 1,000" is "HSE facts 1,000" |
+| 40 | 184 | 5.3, MSG45 | "Open it to add more details." deleted in English and Vietnamese |
+| 41 | 188 | 5.5, CR-09 | Team leader may only read |
 
 ## What to fix in Report 3
 

@@ -53,7 +53,7 @@
         </div>
     </section>
 
-    <section class="panel mb-4">
+    <section class="panel mb-4" th:if="${upcoming != null}">
         <div class="panel-head"><h2 th:text="#{workers.upcoming}">Upcoming shifts</h2></div>
         <p class="empty" th:if="${upcoming.isEmpty()}" th:text="#{workers.noShifts}">No shifts planned.</p>
         <div class="table-wrap" th:unless="${upcoming.isEmpty()}">
@@ -70,7 +70,7 @@
         </div>
     </section>
 
-    <section class="panel">
+    <section class="panel" th:if="${visits != null}">
         <div class="panel-head"><h2 th:text="#{workers.visits}">Latest check-ins</h2></div>
         <p class="empty" th:if="${visits.isEmpty()}" th:text="#{workers.noVisits}">No check-ins yet.</p>
         <th:block th:unless="${visits.isEmpty()}"><div th:replace="~{fragments/lists :: visits(${visits}, false)}"></div></th:block>

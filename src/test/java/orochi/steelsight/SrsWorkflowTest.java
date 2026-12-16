@@ -146,7 +146,7 @@ class SrsWorkflowTest extends PageTestSupport {
         mvc.perform(get("/notifications").with(as(worker))).andExpect(content().string(containsString("Violation confirmed")));
     }
 
-    /** 1.2.8: the worker appeals; the Admin asks the HSE Officer, writes the facts and overturns. */
+    /** 1.2.8: the worker appeals; the Admin asks the HSE Officer, who writes the facts, and overturns. */
     @Test
     void workflow128_anAppealIsDecidedByTheAdminWithTheHseFacts() throws Exception {
         Long violation = violation(worker, workCamera, "NO_VEST");
@@ -157,8 +157,8 @@ class SrsWorkflowTest extends PageTestSupport {
         Long ticket = jdbc.queryForObject("SELECT id FROM ticket WHERE violation_id = ?", Long.class, violation);
 
         mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", hse.toString()).with(as(admin)).with(csrf()));
-        mvc.perform(post("/tickets/" + ticket + "/comments").param("body", "The vest was under the jacket").with(as(hse)).with(csrf()))
-                .andExpect(flash().attribute("success", "Your comment was added."));
+        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", "The vest was under the jacket").with(as(hse)).with(csrf()))
+                .andExpect(flash().attribute("success", "Saved successfully."));
         mvc.perform(post("/violations/" + violation + "/decision").param("decision", "OVERTURNED")
                         .param("hseFacts", "The officer says the vest was under the jacket.")
                         .param("note", "Overturned: your points are back.").with(as(admin)).with(csrf()))

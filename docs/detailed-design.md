@@ -34,7 +34,7 @@ The detection app's own TDS are in its repository, `steelsight-demo/03_implement
 | 3.5 | Attendance and pending overtime | Web App, database | check_in, check_in_correction, pending_overtime | ATT |
 | 3.6 | Violation review and appeal | Web App, database | violation | PPE |
 | 3.7 | Safety score and bonus level | Web App, database | violation, safety_policy, monthly_score | PPE, RPT |
-| 3.8 | Tickets | Web App | ticket, ticket_category, ticket_comment, ticket_participant | TKT |
+| 3.8 | Tickets | Web App | ticket, ticket_category, ticket_participant | TKT |
 | 3.9 | Notifications and the Zalo bot | Web App, database | notification, notification_delivery | NTF |
 | 3.10 | Scheduled jobs and month closing | Web App | job_run, month_lock, monthly_score | PLT |
 | 3.11 | Home page and monthly report | Web App | all of the above, report_export | RPT |
@@ -72,7 +72,7 @@ embeddings (trigger), unlinks Zalo and cancels its future shifts (BR-07).
 | --- | --- | --- |
 | `TeamController` (`/team/*`), `WorkerController` | Controller | Account list and form, role, team, group, password reset, deactivate, delete, face photos by pose, Zalo code |
 | `UserService` | Service | `create`, `updateProfile`, `changeRole`, `assignTeam`, `changeGroup`, `changeFacePhoto`, `changeFaceAngle`, `removeFaceAngle`, `resetPassword`, `setActive`, `softDelete`, `changeOwnPassword`, `faceEnrolment` |
-| `AccessPolicy` | Service | `has`, `require`, `canUpdateUser`, `canAssignShift`, `canReadTicket`, `canUpdateTicket`, `canCommentTicket`: every record-level check, mostly through the database `can_*()` functions |
+| `AccessPolicy` | Service | `has`, `require`, `canUpdateUser`, `canAssignShift`, `canReadTicket`, `canUpdateTicket`: every record-level check, mostly through the database `can_*()` functions |
 | `ZaloController`, `ZaloLinks`, `ZaloStore` | Controller, Service | `newCode`, `currentCode`, `handle` (a code sent to the bot), `unlink`; 6-digit codes valid for 24 hours, used once (BR-13) |
 | `PhotoStorage` | Interface | See 3.12 |
 | `AppUser`, `FaceEmbedding` | Entity | See [database-design.md](database-design.md) 2.1.4 and 2.3.1 |
@@ -184,8 +184,8 @@ Anyone can open a ticket in one of six categories: PPE appeal, attendance error,
 day off request, leave early request and other (BR-60). A day off covers every regular shift of the
 person from one day to another (BR-68); a leave early request has no clock times and counts from the
 real check-out to the shift end (BR-77). Every ticket goes to the Admin (BR-61), and an Admin can't handle a
-ticket they opened. The team leader of the author can read and comment. For a PPE appeal (and only
-then), the Admin can ask the HSE Officer of that shift for the facts, who can then read and comment; the
+ticket they opened. The team leader of the author can read it. For a PPE appeal (and only
+then), the Admin can ask the HSE Officer of that shift for the facts, who can then read the ticket and writes the facts on it; the
 officer on duty at that time (the detection time) is listed first and already
 chosen. The author can cancel an open ticket.
 The Admin decides: APPROVED or REJECTED, or UPHELD or OVERTURNED for an appeal. Approving an attendance
@@ -193,9 +193,9 @@ error or a missing check-out corrects the visit, and the correction names the ti
 
 | Class | Stereotype | Main operations |
 | --- | --- | --- |
-| `TicketController` | Controller | My tickets, the queue, new ticket, detail, comment, take, assign, ask HSE, HSE facts, decide, resolve, cancel, photo |
-| `TicketService` | Service | `create`, `openDispute`, `addComment`, `assign`, `askHse`, `saveHseFacts`, `decide`, `decideAppeal`, `prepareAttendanceApproval`, `approveAttendanceError`, `resolve`, `cancel`, `listOwn`, `listQueue`, `listTeam`, `listCategoriesForNewTicket` |
-| `Ticket`, `TicketCategory`, `TicketComment` | Entity | See [database-design.md](database-design.md) 2.5 |
+| `TicketController` | Controller | My tickets, the queue, new ticket, detail, ask HSE, HSE facts, decide, resolve, cancel, photo |
+| `TicketService` | Service | `create`, `openDispute`, `askHse`, `saveHseFacts`, `decide`, `decideAppeal`, `prepareAttendanceApproval`, `approveAttendanceError`, `resolve`, `cancel`, `listOwn`, `listQueue`, `listTeam`, `listCategoriesForNewTicket` |
+| `Ticket`, `TicketCategory` | Entity | See [database-design.md](database-design.md) 2.5 |
 
 Diagrams: TKT §5 and §6 show routing to HSE and the older categories; the rules above are current.
 

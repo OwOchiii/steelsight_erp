@@ -129,7 +129,7 @@ would remove most of the arrows back to `web`.
 | 05 | `scheduling` | `Team`, `Zone`, `ZoneKind`, `Shift`, `ShiftKind`, `ShiftStatus`; `TeamService`, `ZoneService`, `ShiftService` |
 | 06 | `attendance` | `CheckIn`, `CheckInCorrection`, `FaceEmbedding`, `FacePose`; `CheckInService`, `AttendanceRules` (late and early), `AttendanceCalculator` and `ShiftAttendance` (paid hours), `CheckOutHours`, `PendingOvertimeService` |
 | 07 | `ppe` | `Camera`, `Violation`, `ReviewStatus`, `ViolationType`, `DismissReason`, `DisputeStatus`, `SafetyLevel`; `ViolationService`, `SafetyScoreService` |
-| 08 | `ticketing` | `Ticket`, `TicketCategory`, `CategoryCode`, `TicketComment`, `TicketStatus`, `TicketOutcome`; `TicketService` |
+| 08 | `ticketing` | `Ticket`, `TicketCategory`, `CategoryCode`, `TicketStatus`, `TicketOutcome`; `TicketService` |
 | 09 | `notification` | `Notification`, `NotificationKind`; `NotificationService`, `Notices`, `NoticeText`, `ZaloDispatcher`; the `zalo` sub-package: `ZaloBot`, `ZaloLinks`, `ZaloStore`, `ZaloCommands` |
 | 10 | `reporting` | `MonthlyReportService`: the month's figures for the report and the export log |
 | 11 | `storage` | `PhotoStorage` with `LocalPhotoStorage` (development) and `SupabasePhotoStorage` (production); `PhotoAlbum` keeps faces, tickets and evidence apart |

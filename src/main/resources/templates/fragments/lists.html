@@ -9,7 +9,6 @@
             <th scope="col" class="hidden md:table-cell" th:text="#{field.category}">Category</th>
             <th scope="col" class="hidden lg:table-cell" th:if="${forHandler}" th:text="#{field.from}">From</th>
             <th scope="col" class="hidden xl:table-cell" th:if="${forHandler}" th:text="#{field.team}">Team</th>
-            <th scope="col" class="hidden lg:table-cell" th:if="${forHandler}" th:text="#{field.assignedTo}">Assigned to</th>
             <th scope="col" class="hidden sm:table-cell" th:text="#{field.opened}">Opened</th>
             <th scope="col" th:text="#{field.status}">Status</th>
         </tr>
@@ -24,7 +23,6 @@
             <td class="hidden md:table-cell" th:text="${@display.category(ticket.category.categoryName)}">Category</td>
             <td class="hidden lg:table-cell" th:if="${forHandler}" th:text="${ticket.createdBy.fullName}">Name</td>
             <td class="hidden xl:table-cell" th:if="${forHandler}" th:text="${ticket.createdBy.team != null} ? ${ticket.createdBy.team.name} : #{tickets.office}">Team</td>
-            <td class="hidden lg:table-cell" th:if="${forHandler}" th:text="${ticket.assignee != null} ? ${ticket.assignee.fullName}">Name</td>
             <td class="hidden whitespace-nowrap sm:table-cell" th:text="${@display.date(ticket.createdAt)}">Date</td>
             <td>
                 <span class="badge" th:classappend="${@display.badge(ticket.status)}" th:text="${@display.label(ticket.status)}">Status</span>

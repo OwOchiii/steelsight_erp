@@ -104,7 +104,7 @@ public class AttendanceController extends PageController {
         return "attendance/team";
     }
 
-    /** The Attendance List of HSE and the Admin: a day or a month, a person and a flag (SRS 3.2.14). */
+    /** The Attendance List of the Admin: a day or a month, a person and a flag (SRS 3.2.14). */
     @GetMapping("/attendance")
     public String list(@AuthenticationPrincipal AuthenticatedUser user,
                        @RequestParam(defaultValue = "false") boolean onSite,

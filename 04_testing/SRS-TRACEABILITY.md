@@ -54,7 +54,7 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-36 | Half-day setting | `srs/ShiftAttendanceTest.br36_…` (2) |
 | BR-37 | Pending OT 48 h / 2nd of month | `SrsShiftsAndJobsTest.br37_…`, `srs/ShiftAttendanceTest.br37_…` |
 | BR-38 | Valid OT = overlap | `srs/ShiftAttendanceTest.br38_…` |
-| BR-39 | Manual entry by the Admin only (V38): reason 10–500, history | `ServiceIntegrationTest.aCorrectionKeeps…`, `HsePagesIntegrationTest.theAdminCanAddAndCorrectACheckIn`, `anOfficerSeesTheAttendanceListButCannotChangeIt` |
+| BR-39 | Manual entry by the Admin only (V38): reason 10–500, history | `ServiceIntegrationTest.aCorrectionKeeps…`, `HsePagesIntegrationTest.theAdminCanAddAndCorrectACheckIn`, `anOfficerCannotSeeOrChangeAttendance` |
 | BR-40–BR-45 | PPE detection, timers, cooldown, combined type | *Desktop*: `steelsight-demo` `test_safety.py`, `test_erp_mapping.py`; web app accepts `NO_HARD_HAT_AND_VEST` (`SrsViolationReviewTest`) |
 | BR-46 | Gate suggestion ±30 s | `SrsViolationReviewTest.br46_…` (3) |
 | BR-47 | Zone suggestion is never a decision | `SrsViolationReviewTest.br47_…` |
@@ -69,7 +69,7 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-56–BR-58 | Score 100 − 5N, Site group, levels 0–3 | `SafetyScoreTest` |
 | BR-59 | Score notice, worse level said | `SrsViolationReviewTest.br59_…`, `WorkerAccessPagesTest.aWorkerWhoseLevelGetsWorse…` |
 | BR-60 | Six categories | `TeamsTicketsAndReportTest.theSixSrsCategories…`, `PagesIntegrationTest.newTicketForm…` |
-| BR-61 | Admin handles all; no self-decision; leader comments | `SrsTicketRulesTest.br61_…`, `HsePagesIntegrationTest` |
+| BR-61 | Admin handles all; no self-decision; leader reads only, no comments (V40) | `SrsTicketRulesTest.br61_…`, `HsePagesIntegrationTest` |
 | BR-62 | Status, cancel, decision notice | `SrsTicketRulesTest.br62_…` (2) |
 | BR-63 | Working days Mon–Sat | `SrsTicketRulesTest.br69_…` |
 | BR-64 | Appeal conditions; a team leader appeals their own violation too (3.1.3, V27) | `SrsTicketRulesTest.br64_…`, `msg38_…`, `msg39_…`, `WorkerAccessPagesTest.aTeamLeaderSeesAndAppealsTheirOwnViolationsButNoOneElses` |

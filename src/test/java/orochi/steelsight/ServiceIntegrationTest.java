@@ -410,8 +410,6 @@ class ServiceIntegrationTest {
 
         assertThat(ticketService.canHandle(admin, ticket.getId())).isFalse();
         assertThatThrownBy(() -> ticketService.resolve(admin, ticket.getId())).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> ticketService.assign(otherAdmin, ticket.getId(), admin))
-                .isInstanceOf(BusinessRuleException.class);
         assertThat(ticketService.resolve(otherAdmin, ticket.getId()).getStatus()).isEqualTo(TicketStatus.RESOLVED);
     }
 
@@ -429,7 +427,7 @@ class ServiceIntegrationTest {
     }
 
     @Test
-    void theTeamLeaderListsAndCommentsOnTeamTicketsButCannotDecide() {
+    void theTeamLeaderListsTeamTicketsButCannotDecide() {
         Ticket ticket = ticketService.create(worker, category("Other"), "Friday off", "Family wedding on Friday");
         em.flush();
 
@@ -437,43 +435,7 @@ class ServiceIntegrationTest {
         assertThat(ticketService.listTeam(otherManager, PageRequest.of(0, 20)).getContent()).isEmpty();
         assertThatThrownBy(() -> ticketService.listTeam(worker, PageRequest.of(0, 20))).isInstanceOf(AccessDeniedException.class);
 
-        ticketService.addComment(manager, ticket.getId(), "He asked me last week");
-        assertThatThrownBy(() -> ticketService.addComment(otherManager, ticket.getId(), "Hi"))
-                .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> ticketService.resolve(manager, ticket.getId())).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> ticketService.assign(manager, ticket.getId(), manager)).isInstanceOf(AccessDeniedException.class);
-    }
-
-    @Test
-    void assigneeMustBeAbleToHandleTheTicket() {
-        Ticket ticket = ticketService.create(worker, category("Other"), "Oil spill", "Oil on the floor near the gate");
-
-        assertThatThrownBy(() -> ticketService.assign(admin, ticket.getId(), hse))
-                .isInstanceOf(BusinessRuleException.class);
-        assertThatThrownBy(() -> ticketService.assign(admin, ticket.getId(), manager))
-                .isInstanceOf(BusinessRuleException.class);
-
-        Ticket assigned = ticketService.assign(admin, ticket.getId(), otherAdmin);
-        assertThat(assigned.getAssignee().getId()).isEqualTo(otherAdmin);
-        assertThat(assigned.getStatus()).isEqualTo(TicketStatus.IN_PROGRESS);
-    }
-
-    @Test
-    void commentsComeFromTheCreatorTheLeaderOrTheAdminAndStopWhenResolved() {
-        Ticket ticket = ticketService.create(worker, category("Other"), "Oil spill", "Oil on the floor near the gate");
-        ticketService.addComment(worker, ticket.getId(), "Still there");
-        ticketService.addComment(admin, ticket.getId(), "Sending someone");
-        em.flush();
-
-        assertThat(ticketService.listComments(admin, ticket.getId())).hasSize(2);
-        assertThatThrownBy(() -> ticketService.addComment(otherWorker, ticket.getId(), "Hello"))
-                .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> ticketService.addComment(hse, ticket.getId(), "Hello"))
-                .isInstanceOf(AccessDeniedException.class);
-
-        ticketService.resolve(admin, ticket.getId());
-        assertThatThrownBy(() -> ticketService.addComment(worker, ticket.getId(), "Thanks"))
-                .isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
@@ -509,7 +471,6 @@ class ServiceIntegrationTest {
         assertThat(ticket.getStatus()).isEqualTo(TicketStatus.RESOLVED);
         assertThat(ticket.getOutcome()).isEqualTo(TicketOutcome.OVERTURNED);
         assertThat(ticket.getResolver().getId()).isEqualTo(admin);
-        assertThat(ticketService.listComments(worker, ticket.getId())).hasSize(1);
     }
 
     @Test
@@ -602,7 +563,8 @@ class ServiceIntegrationTest {
         CheckIn visit = checkInService.recordManual(admin, details);
 
         assertThat(visit.getRecordedBy().getId()).isEqualTo(admin);
-        assertThat(checkInService.listOnSite(hse)).containsExactly(visit);
+        assertThat(checkInService.listOnSite(admin)).containsExactly(visit);
+        assertThatThrownBy(() -> checkInService.listOnSite(hse)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> checkInService.recordManual(manager, details)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> checkInService.recordManual(hse, details)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> checkInService.correct(hse, visit.getId(), details.checkInAt(), null, "Typed wrong time", visit.getVersion()))

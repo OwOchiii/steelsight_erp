@@ -274,7 +274,7 @@ def fig_1_2_8():
     f.step("n4", "4. Show refusal", 1, 3.2, dx=105, w=140)
     f.end("e4", 1, 4.2, dx=105)
     f.step("n5", "5. Open appeal ticket", 1, 4.5, dx=-75)
-    f.step("n6", "6. Take ticket, ask HSE", 2, 5.7)
+    f.step("n6", "6. Ask HSE Officer", 2, 5.7)
     f.step("n7", "7. Give the facts", 3, 6.9)
     f.dec("n8", "8. Violation correct?", 2, 8.1)
     f.step("n9", "9. Uphold", 1, 9.3, dx=-75)

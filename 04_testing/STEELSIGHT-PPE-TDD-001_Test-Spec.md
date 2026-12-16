@@ -232,9 +232,9 @@ class SafetyNewCasesTest {
 **Test Steps:**
 1. W001 disputes their violation with a reason
 2. H001 decides OVERTURNED with a note
-3. Read violation, ticket, comments
+3. Read violation and ticket
 
-**Expected Result (PASS):** violation `OVERTURNED`, `reviewed_by = H001`, `reviewed_at` set; ticket `RESOLVED`, `resolver = H001`; note saved as a comment; page shows the reason before deciding
+**Expected Result (PASS):** violation `OVERTURNED`, `reviewed_by = H001`, `reviewed_at` set; ticket `RESOLVED`, `resolver = H001`; note saved as the decision note; page shows the reason before deciding
 **Expected Result (FAIL):** violation decided but ticket open (or the reverse)
 **Current Status:** 🟢L
 
