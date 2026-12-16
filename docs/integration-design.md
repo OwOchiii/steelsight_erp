@@ -27,7 +27,7 @@ through `AccessPolicy`. A route a role may not use answers 403 and shows the err
 | 13 | GET | `/timetable` | Everyone with shifts | Own shifts |
 | 14 | GET | `/attendance/mine` | Everyone | Own visits and their status |
 | 15 | GET | `/attendance/team` | Team Leader, Admin | The team's visits |
-| 16 | GET, POST | `/attendance`, `/attendance/new`, `/attendance/{id}/edit`, `/attendance/{id}` | HSE Officer, Admin | Record or correct a visit, with a reason; the history is kept |
+| 16 | GET, POST | `/attendance`, `/attendance/new`, `/attendance/{id}/edit`, `/attendance/{id}` | Admin; HSE Officer only `/attendance` | The attendance list (read-only for HSE). The Admin records or corrects a visit, with a reason; the history is kept |
 | 17 | GET, POST | `/overtime`, `/overtime/cancel` | Admin | Pending overtime |
 | 18 | GET, POST | `/violations`, `/violations/{id}`, `/violations/{id}/photo`, `/violations/{id}/dispute` | The person concerned | Own violations, the evidence photo, and an appeal within the appeal period |
 | 19 | GET, POST | `/violations/review`, `/violations/all`, `/violations/{id}/take`, `/violations/{id}/confirm`, `/violations/{id}/dismiss` | HSE Officer, Admin | The Review Queue and the violation list |

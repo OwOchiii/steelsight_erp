@@ -176,7 +176,7 @@ class ZaloNoticesTest extends PageTestSupport {
     @Test
     void br15_aNoticeIsSavedInTheWebAppEvenWithoutZalo() {
         OffsetDateTime in = LocalDateTime.of(2026, 11, 20, 7, 55).atZone(SITE).toOffsetDateTime();
-        checkIns.recordManual(hse, new CheckInService.ManualCheckIn(worker, null, null, in, null, "Gate camera was down"));
+        checkIns.recordManual(admin, new CheckInService.ManualCheckIn(worker, null, null, in, null, "Gate camera was down"));
 
         assertThat(jdbc.queryForObject("SELECT kind FROM notification WHERE user_id = ?", String.class, worker)).isEqualTo("VISIT_RECORDED");
         assertThat(jdbc.queryForObject("""
@@ -191,11 +191,11 @@ class ZaloNoticesTest extends PageTestSupport {
     void aLinkedPersonGetsTheNoticeOnZaloInVietnamese() {
         link(worker, CHAT);
         OffsetDateTime in = LocalDateTime.of(2026, 11, 20, 7, 55).atZone(SITE).toOffsetDateTime();
-        checkIns.recordManual(hse, new CheckInService.ManualCheckIn(worker, null, null, in, null, "Gate camera was down"));
+        checkIns.recordManual(admin, new CheckInService.ManualCheckIn(worker, null, null, in, null, "Gate camera was down"));
 
         assertThat(dispatcher.sendDue()).isEqualTo(1);
 
-        verify(bot).sendNow(eq(CHAT), contains("Hà Hse đã ghi chấm công cho bạn: vào 20/11/2026 07:55"));
+        verify(bot).sendNow(eq(CHAT), contains("An Admin đã ghi chấm công cho bạn: vào 20/11/2026 07:55"));
         assertThat(delivery(worker)).isEqualTo("SENT");
     }
 
@@ -204,7 +204,7 @@ class ZaloNoticesTest extends PageTestSupport {
     void br16_aFailedMessageIsRetriedThreeTimesThenFailed() {
         link(worker, CHAT);
         when(bot.sendNow(anyString(), anyString())).thenReturn(Optional.of("Zalo is down"));
-        checkIns.recordManual(hse, new CheckInService.ManualCheckIn(worker, null, null, OffsetDateTime.now(), null, "Gate camera was down"));
+        checkIns.recordManual(admin, new CheckInService.ManualCheckIn(worker, null, null, OffsetDateTime.now(), null, "Gate camera was down"));
 
         dispatcher.sendDue();
         assertThat(delivery(worker)).isEqualTo("PENDING");

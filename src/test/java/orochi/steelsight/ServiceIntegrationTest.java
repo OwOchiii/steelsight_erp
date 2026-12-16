@@ -596,15 +596,18 @@ class ServiceIntegrationTest {
     // --- check-ins -------------------------------------------------------------------------
 
     @Test
-    void hseRecordsManualCheckInsAndManagersCannot() {
+    void onlyTheAdminRecordsManualCheckIns() {
         ManualCheckIn details = new ManualCheckIn(worker, null, zone, OffsetDateTime.now(), null, "Camera was down");
 
-        CheckIn visit = checkInService.recordManual(hse, details);
+        CheckIn visit = checkInService.recordManual(admin, details);
 
-        assertThat(visit.getRecordedBy().getId()).isEqualTo(hse);
+        assertThat(visit.getRecordedBy().getId()).isEqualTo(admin);
         assertThat(checkInService.listOnSite(hse)).containsExactly(visit);
         assertThatThrownBy(() -> checkInService.recordManual(manager, details)).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> checkInService.recordManual(hse, details)).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> checkInService.recordManual(hse, details)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> checkInService.correct(hse, visit.getId(), details.checkInAt(), null, "Typed wrong time", visit.getVersion()))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> checkInService.recordManual(admin, details)).isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
@@ -612,20 +615,20 @@ class ServiceIntegrationTest {
         Shift theirs = shiftService.create(otherManager, morning(otherWorker));
         OffsetDateTime now = OffsetDateTime.now();
 
-        assertThatThrownBy(() -> checkInService.recordManual(hse, new ManualCheckIn(worker, theirs.getId(), null, now, null, null)))
+        assertThatThrownBy(() -> checkInService.recordManual(admin, new ManualCheckIn(worker, theirs.getId(), null, now, null, null)))
                 .isInstanceOf(BusinessRuleException.class);
-        assertThatThrownBy(() -> checkInService.recordManual(hse, new ManualCheckIn(worker, null, null, now, now.minusHours(1), null)))
+        assertThatThrownBy(() -> checkInService.recordManual(admin, new ManualCheckIn(worker, null, null, now, now.minusHours(1), null)))
                 .isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
     void correctionClosesAnAutoClosedVisitProperly() {
         OffsetDateTime in = OffsetDateTime.now().minusHours(9);
-        CheckIn visit = checkInService.recordManual(hse, new ManualCheckIn(worker, null, null, in, in.plusHours(1), "Gate camera was down"));
+        CheckIn visit = checkInService.recordManual(admin, new ManualCheckIn(worker, null, null, in, in.plusHours(1), "Gate camera was down"));
         visit.setAutoClosed(true);
         em.flush();
 
-        CheckIn fixed = checkInService.correct(hse, visit.getId(), in, in.plusHours(8), "Left at 17:00 by the side gate", visit.getVersion());
+        CheckIn fixed = checkInService.correct(admin, visit.getId(), in, in.plusHours(8), "Left at 17:00 by the side gate", visit.getVersion());
 
         assertThat(fixed.isAutoClosed()).isFalse();
         assertThat(fixed.getNote()).isEqualTo("Left at 17:00 by the side gate");
@@ -634,18 +637,18 @@ class ServiceIntegrationTest {
     @Test
     void aCorrectionKeepsTheOldValuesAndWhoChangedThem() {
         OffsetDateTime in = OffsetDateTime.now().minusHours(9).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-        CheckIn visit = checkInService.recordManual(hse, new ManualCheckIn(worker, null, null, in, in.plusHours(1), "Typed wrong time"));
+        CheckIn visit = checkInService.recordManual(admin, new ManualCheckIn(worker, null, null, in, in.plusHours(1), "Typed wrong time"));
         em.flush();
 
-        checkInService.correct(hse, visit.getId(), in, in.plusHours(8), "Left at 17:00 by the side gate", visit.getVersion());
+        checkInService.correct(admin, visit.getId(), in, in.plusHours(8), "Left at 17:00 by the side gate", visit.getVersion());
         em.flush();
 
         Object kept = em.createNativeQuery("""
                         SELECT count(*) FROM check_in_correction
-                        WHERE check_in_id = :visit AND corrected_by = :hse AND old_recorded_by = :hse
+                        WHERE check_in_id = :visit AND corrected_by = :admin AND old_recorded_by = :admin
                           AND old_check_in_at = :in AND old_check_out_at = :oldOut AND new_check_out_at = :newOut
                           AND old_note = 'Typed wrong time' AND new_note = 'Left at 17:00 by the side gate' AND NOT old_auto_closed""")
-                .setParameter("visit", visit.getId()).setParameter("hse", hse).setParameter("in", in)
+                .setParameter("visit", visit.getId()).setParameter("admin", admin).setParameter("in", in)
                 .setParameter("oldOut", in.plusHours(1)).setParameter("newOut", in.plusHours(8))
                 .getSingleResult();
         assertThat(((Number) kept).intValue()).isEqualTo(1);
@@ -654,19 +657,19 @@ class ServiceIntegrationTest {
     @Test
     void aStaleCorrectionFailsEvenIfOnlyPlainSqlChangedTheVisit() {
         OffsetDateTime in = OffsetDateTime.now().minusHours(9);
-        CheckIn visit = checkInService.recordManual(hse, new ManualCheckIn(worker, null, null, in, null, "Gate camera was down"));
+        CheckIn visit = checkInService.recordManual(admin, new ManualCheckIn(worker, null, null, in, null, "Gate camera was down"));
         long versionInForm = visit.getVersion();
         // What the detection service does when a worker checks out
         em.createNativeQuery("UPDATE check_in SET check_out_at = now() WHERE id = :id").setParameter("id", visit.getId()).executeUpdate();
         em.clear();
 
-        assertThatThrownBy(() -> checkInService.correct(hse, visit.getId(), in, in.plusHours(1), "Typed the wrong time", versionInForm))
+        assertThatThrownBy(() -> checkInService.correct(admin, visit.getId(), in, in.plusHours(1), "Typed the wrong time", versionInForm))
                 .isInstanceOf(StaleEditException.class);
     }
 
     @Test
     void checkInReadsFollowPermissions() {
-        CheckIn visit = checkInService.recordManual(hse, new ManualCheckIn(worker, null, null, OffsetDateTime.now(), null, "Gate camera was down"));
+        CheckIn visit = checkInService.recordManual(admin, new ManualCheckIn(worker, null, null, OffsetDateTime.now(), null, "Gate camera was down"));
         em.flush();
 
         assertThat(checkInService.listOwn(worker)).containsExactly(visit);

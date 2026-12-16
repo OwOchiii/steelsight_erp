@@ -13,11 +13,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.zip.ZipFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -208,6 +214,23 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
         }
     }
 
+    /** The width of column A, which the reader library doesn't give. */
+    private double firstColumnWidth(byte[] file, int sheet) throws Exception {
+        Path saved = Files.createTempFile("report", ".xlsx");
+        try {
+            Files.write(saved, file);
+            try (ZipFile zip = new ZipFile(saved.toFile())) {
+                String xml = new String(zip.getInputStream(zip.getEntry("xl/worksheets/sheet" + sheet + ".xml")).readAllBytes(),
+                        StandardCharsets.UTF_8);
+                Matcher width = Pattern.compile("<col min=\"1\" max=\"1\" width=\"([0-9.]+)\"").matcher(xml);
+                assertThat(width.find()).as("column A has a width").isTrue();
+                return Double.parseDouble(width.group(1));
+            }
+        } finally {
+            Files.delete(saved);
+        }
+    }
+
     private Row rowFor(List<Row> rows, String code) {
         return rows.stream().filter(r -> code.equals(r.getCellText(0)) || code.equals(r.getCellText(4)) || code.equals(r.getCellText(2)))
                 .findFirst().orElseThrow();
@@ -230,6 +253,9 @@ class TeamsTicketsAndReportTest extends PageTestSupport {
 
         Map<String, List<Row>> sheets = sheets(response.getContentAsByteArray());
         assertThat(sheets.keySet()).containsExactlyInAnyOrder("Site summary", "Office summary", "Violations", "Attendance", "Absences");
+
+        assertThat(firstColumnWidth(response.getContentAsByteArray(), 1)).as("Site summary: not as wide as the note").isBetween(20.0, 30.0);
+        assertThat(firstColumnWidth(response.getContentAsByteArray(), 2)).as("Office summary: not as wide as the note").isBetween(20.0, 30.0);
 
         List<Row> site = sheets.get("Site summary");
         assertThat(site.stream().map(r -> r.getCellText(0))).contains("Team: Team R").doesNotContain("TTR-W2");

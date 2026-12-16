@@ -139,7 +139,7 @@ FROM shift s JOIN app_user u ON u.id = s.user_id WHERE u.employee_code LIKE 'RPT
 -- 4. What was not an ordinary day. Everyone else arrives a little early and leaves a little after 16:00.
 --    LATE / EARLY minutes; ABSENT; PAID_DAY / UNPAID_DAY / PAID_PM (from 12:00) approved time off;
 --    OT approved overtime, OT_CANCELLED not approved in time (minutes); NO_OUT forgot to check out;
---    MANUAL entered by HSE
+--    MANUAL entered by the Admin
 -- ---------------------------------------------------------------------------------------------------
 CREATE TEMP TABLE event ON COMMIT DROP AS
 SELECT * FROM (VALUES
@@ -173,7 +173,7 @@ INSERT INTO check_in (user_id, shift_id, zone_id, camera_id, method, recorded_by
 SELECT d.user_id, d.shift_id, p.gate_zone,
        CASE WHEN e.what = 'MANUAL' THEN NULL ELSE p.gate_cam END,
        CASE WHEN e.what = 'MANUAL' THEN 'MANUAL' ELSE 'FACE' END,
-       CASE WHEN e.what = 'MANUAL' THEN pg_temp.person('RPT-HSE01') END,
+       CASE WHEN e.what = 'MANUAL' THEN pg_temp.person('ADMIN') END,
        CASE WHEN e.what = 'MANUAL' THEN 'Camera cổng mất kết nối buổi sáng' END,
        CASE WHEN e.what IS DISTINCT FROM 'MANUAL' THEN pg_temp.pick(s.seed || 'face', 7200, 9600) / 100.0 END,
        CASE WHEN e.what = 'LATE' THEN d.start_at + make_interval(mins => e.minutes, secs => pg_temp.pick(s.seed || 'is', 0, 59))

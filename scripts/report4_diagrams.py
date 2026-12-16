@@ -389,7 +389,7 @@ cloud "Render (Starter web service)" as render {
   node "Docker: web app\nJava 17 JRE, non-root" as erpc {
     rectangle "Spring Boot 4\nSpring MVC + Security\nThymeleaf + htmx\nTailwind CSS" as web
     rectangle "Services and\nscheduled jobs\n(JobScheduler)" as services
-    rectangle "Spring Data JPA\nFlyway V1-V37" as data
+    rectangle "Spring Data JPA\nFlyway V1-V38" as data
   }
 }
 cloud "Supabase" as supa {
@@ -1044,7 +1044,7 @@ J -> J : every minute: CheckOutHours.fill()\n(paid hours into CHECK_OUT notices)
 J -> Z : sendDue() -> Zalo message
 '''), "3.5")
 add("3-5-seq-correct", "Sequence diagram for Correct a visit", "sequence", seq("Record or correct a visit by hand", r'''
-actor "HSE officer" as H
+actor "Admin" as H
 participant AttendanceController as C
 participant CheckInService as S
 participant MonthLocks as L
@@ -1061,7 +1061,7 @@ else overlaps another visit of the person
   S --> C : "This person already has a visit at that time."
 else valid
   S -> DB : INSERT check_in_correction (old and new values, who, when)
-  S -> DB : UPDATE check_in (recorded_by = HSE, version + 1)
+  S -> DB : UPDATE check_in (recorded_by = Admin, version + 1)
   S -> N : visitCorrected(visit) -> notice VISIT_CORRECTED
   opt the form answers an attendance error ticket
     S -> DB : ticket RESOLVED, APPROVED (approveAttendanceError)
@@ -1084,15 +1084,15 @@ S -> DB : today's PENDING_REVIEW violations -> OVERDUE (BR-53)
 J -> DB : job_run finished
 '''), "3.5")
 add("3-5-state-visit", "Visit lifecycle", "state", state("Visit (check_in) lifecycle", r'''
-[*] --> OnSite : gate check-in (FACE)\nor HSE records it (MANUAL)
-OnSite --> CheckedOut : gate check-out\nor HSE enters the check-out
+[*] --> OnSite : gate check-in (FACE)\nor the Admin records it (MANUAL)
+OnSite --> CheckedOut : gate check-out\nor the Admin enters the check-out
 OnSite --> Incomplete : no check-out 20 min\nafter the shift end
 OnSite --> ClosedNoShift : no shift: closed\nafter midnight, not flagged
 Incomplete --> ClosedBySystem : 4 h after the shift end,\nor the next day's check-in
 Incomplete --> CheckedOut : real check-out arrives
 ClosedBySystem --> Explained : missing check-out ticket\napproved (time corrected)
 ClosedBySystem --> Unexplained : no explanation within\n3 working days
-CheckedOut --> CheckedOut : HSE corrects it\n(history kept)
+CheckedOut --> CheckedOut : the Admin corrects it\n(history kept)
 Unexplained : half of the shift\nis paid (BR-36)
 ClosedNoShift --> [*]
 CheckedOut --> [*]
@@ -1605,8 +1605,8 @@ actor "HSE officer" as HSE
 actor Admin
 rectangle "Own: timetable, attendance,\nviolations and score, tickets,\nnotifications, Zalo link" as own
 rectangle "Team: shift grid (regular),\nteam attendance, team tickets\n(read, comment), team report" as team
-rectangle "Safety: review queue, violation\nlist, time slots, record and\ncorrect visits, facts when asked" as safety
-rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, overtime, site report" as admin
+rectangle "Safety: review queue, violation\nlist, time slots, attendance list\n(read-only), facts when asked" as safety
+rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, correct visits,\novertime, site report" as admin
 Worker --> own
 TL --> own
 TL --> team

@@ -8,7 +8,7 @@ How to use the Steelsight web app, for each role. The labels below are the Engli
 |---|---|
 | **Admin** | Creates and changes every account and team, handles every ticket, decides PPE disputes, can plan any shift, and exports the monthly report for every worker |
 | **Team leader** (Manager) | Plans shifts for their own team, sees their team's attendance, reads and comments on their team's tickets, exports their team's monthly report for accounting, and, like a worker, sees their own violations and safety score and can appeal |
-| **HSE officer** | Reviews PPE violations, names the worker on unidentified ones, gives the admin the facts of a shift when asked, records check-ins by hand, and watches safety by shift |
+| **HSE officer** | Reviews PPE violations, names the worker on unidentified ones, gives the admin the facts of a shift when asked, sees who is on site, and watches safety by shift |
 | **Worker** | Sees their timetable, violations and safety score, disputes a wrong violation, and opens tickets such as day off and leave early requests |
 
 Everyone signs in with an **employee code** and a password. The sidebar only shows what your role can use.

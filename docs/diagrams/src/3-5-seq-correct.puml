@@ -21,7 +21,7 @@ skinparam sequence {
 skinparam responseMessageBelowArrow true
 autonumber
 title Record or correct a visit by hand
-actor "HSE officer" as H
+actor "Admin" as H
 participant AttendanceController as C
 participant CheckInService as S
 participant MonthLocks as L
@@ -38,7 +38,7 @@ else overlaps another visit of the person
   S --> C : "This person already has a visit at that time."
 else valid
   S -> DB : INSERT check_in_correction (old and new values, who, when)
-  S -> DB : UPDATE check_in (recorded_by = HSE, version + 1)
+  S -> DB : UPDATE check_in (recorded_by = Admin, version + 1)
   S -> N : visitCorrected(visit) -> notice VISIT_CORRECTED
   opt the form answers an attendance error ticket
     S -> DB : ticket RESOLVED, APPROVED (approveAttendanceError)

@@ -236,7 +236,7 @@ WHERE s.start_at IN (pg_temp.at(-2, '08:00'), pg_temp.at(-3, '08:00'), pg_temp.a
   AND NOT (s.user_id = pg_temp.person('WRK05') AND s.start_at = pg_temp.at(-2, '08:00'));
 
 INSERT INTO check_in (user_id, shift_id, zone_id, method, recorded_by, check_in_at, check_out_at, note)
-SELECT pg_temp.person('WRK05'), pg_temp.shift_of('WRK05', -2), p.gate, 'MANUAL', pg_temp.person('HSE01'),
+SELECT pg_temp.person('WRK05'), pg_temp.shift_of('WRK05', -2), p.gate, 'MANUAL', pg_temp.person('ADMIN'),
        pg_temp.at(-2, '08:05'), pg_temp.at(-2, '17:05'), 'Gate camera was offline in the morning'
 FROM place p;
 
