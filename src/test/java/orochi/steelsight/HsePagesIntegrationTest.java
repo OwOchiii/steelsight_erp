@@ -322,38 +322,62 @@ class HsePagesIntegrationTest extends PageTestSupport {
                 .andExpect(flash().attribute("error", "Resolve a PPE dispute by deciding its violation"));
     }
 
+    /** BR-39, V38: an HSE Officer sees the attendance list but can't add or correct a visit. */
     @Test
-    void anOfficerCanAddAndCorrectACheckIn() throws Exception {
-        mvc.perform(get("/attendance").param("onSite", "true").with(as(hse)))
+    void anOfficerSeesTheAttendanceListButCannotChangeIt() throws Exception {
+        Long id = jdbc.queryForObject("""
+                INSERT INTO check_in (user_id, check_in_at, check_out_at, method, recorded_by, note)
+                VALUES (?, '2026-11-04 01:00+00', '2026-11-04 02:00+00', 'MANUAL', ?, 'Scanner was down') RETURNING id""",
+                Long.class, worker, admin);
+
+        mvc.perform(get("/attendance").param("day", "2026-11-04").with(as(hse)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Wanda Worker (HSE-W)")))
+                .andExpect(content().string(not(containsString("/attendance/new"))))
+                .andExpect(content().string(not(containsString("/attendance/" + id + "/edit"))));
+        mvc.perform(get("/attendance/new").with(as(hse))).andExpect(status().isForbidden());
+        mvc.perform(get("/attendance/" + id + "/edit").with(as(hse))).andExpect(status().isForbidden());
+        mvc.perform(post("/attendance").param("workerId", worker.toString()).param("checkInAt", "2026-11-05T08:00")
+                        .param("note", "Scanner was down").with(as(hse)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/attendance/" + id).param("checkInAt", "2026-11-04T08:00").param("checkOutAt", "2026-11-04T16:00")
+                        .param("note", "Left by the side gate").param("version", "0").with(as(hse)).with(csrf()))
+                .andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM check_in WHERE user_id = ?", Integer.class, worker)).isEqualTo(1);
+    }
+
+    @Test
+    void theAdminCanAddAndCorrectACheckIn() throws Exception {
+        mvc.perform(get("/attendance").param("onSite", "true").with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Nobody is checked in")));
         mvc.perform(post("/attendance")
                         .param("workerId", worker.toString()).param("zoneId", zone.toString())
                         .param("checkInAt", "2026-11-04T08:00").param("note", "Scanner was down")
-                        .with(as(hse)).with(csrf()))
+                        .with(as(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection());
 
         Long id = jdbc.queryForObject("SELECT id FROM check_in WHERE user_id = ?", Long.class, worker);
         assertThat(textColumn("SELECT check_in_at AT TIME ZONE 'Asia/Ho_Chi_Minh' FROM check_in WHERE id = ?", id))
                 .startsWith("2026-11-04 08:00");
-        mvc.perform(get("/attendance").param("day", "2026-11-04").with(as(hse)))
+        mvc.perform(get("/attendance").param("day", "2026-11-04").with(as(admin)))
                 .andExpect(content().string(containsString("Scanner was down")))
                 .andExpect(content().string(containsString("Wanda Worker (HSE-W)")));
 
-        mvc.perform(get("/attendance/" + id + "/edit").with(as(hse)))
+        mvc.perform(get("/attendance/" + id + "/edit").with(as(admin)))
                 .andExpect(content().string(containsString("Correct: Wanda Worker")));
         mvc.perform(post("/attendance/" + id).param("checkInAt", "2026-11-04T08:00").param("checkOutAt", "2026-11-04T07:00").param("note", "Left by the side gate").param("version", "0")
-                        .with(as(hse)).with(csrf()))
+                        .with(as(admin)).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("Check-out must be after check-in")));
         mvc.perform(post("/attendance/" + id).param("checkInAt", "2026-11-04T08:00").param("checkOutAt", "2026-11-04T16:00").param("note", "Left by the side gate").param("version", "0")
-                        .with(as(hse)).with(csrf()))
+                        .with(as(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection());
         assertThat(jdbc.queryForObject("SELECT check_out_at IS NOT NULL FROM check_in WHERE id = ?", Boolean.class, id)).isTrue();
 
         // The same form again is now out of date
         mvc.perform(post("/attendance/" + id).param("checkInAt", "2026-11-04T09:00").param("note", "Came in by the side gate").param("version", "0")
-                        .with(as(hse)).with(csrf()))
+                        .with(as(admin)).with(csrf()))
                 .andExpect(status().isConflict());
     }
 
@@ -362,19 +386,19 @@ class HsePagesIntegrationTest extends PageTestSupport {
         Long id = jdbc.queryForObject("""
                 INSERT INTO check_in (user_id, check_in_at, check_out_at, method, recorded_by, note)
                 VALUES (?, '2026-11-04 01:00+00', '2026-11-04 02:00+00', 'MANUAL', ?, 'Typed wrong') RETURNING id""",
-                Long.class, worker, hse);
-        String corrector = jdbc.queryForObject("SELECT full_name FROM app_user WHERE id = ?", String.class, hse);
+                Long.class, worker, admin);
+        String corrector = jdbc.queryForObject("SELECT full_name FROM app_user WHERE id = ?", String.class, admin);
 
-        mvc.perform(get("/attendance/" + id + "/edit").with(as(hse)))
+        mvc.perform(get("/attendance/" + id + "/edit").with(as(admin)))
                 .andExpect(content().string(containsString("This visit hasn&#39;t been corrected.")));
 
         mvc.perform(post("/attendance/" + id).param("checkInAt", "2026-11-04T08:00").param("checkOutAt", "2026-11-04T16:00")
                         .param("note", "<b>Left late</b>").param("version", "0")
-                        .with(as(hse)).with(csrf()))
+                        .with(as(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection());
         flush();
 
-        mvc.perform(get("/attendance/" + id + "/edit").with(as(hse)))
+        mvc.perform(get("/attendance/" + id + "/edit").with(as(admin)))
                 .andExpect(content().string(containsString("Change history")))
                 .andExpect(content().string(containsString(corrector)))
                 .andExpect(content().string(containsString("Typed wrong → &lt;b&gt;Left late&lt;/b&gt;")))
@@ -384,13 +408,13 @@ class HsePagesIntegrationTest extends PageTestSupport {
 
     @Test
     void aManualCheckInNeedsAWorkerAndATime() throws Exception {
-        mvc.perform(post("/attendance").param("checkInAt", "2026-11-04T08:00").with(as(hse)).with(csrf()))
+        mvc.perform(post("/attendance").param("checkInAt", "2026-11-04T08:00").with(as(admin)).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("Choose a worker")));
-        mvc.perform(post("/attendance").param("workerId", worker.toString()).with(as(hse)).with(csrf()))
+        mvc.perform(post("/attendance").param("workerId", worker.toString()).with(as(admin)).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("A check-in time is required")));
-        mvc.perform(post("/attendance").param("workerId", worker.toString()).param("checkInAt", "not a date").with(as(hse)).with(csrf()))
+        mvc.perform(post("/attendance").param("workerId", worker.toString()).param("checkInAt", "not a date").with(as(admin)).with(csrf()))
                 .andExpect(status().isBadRequest());
     }
 

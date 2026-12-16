@@ -123,7 +123,7 @@ ATT bao gồm các layer:
 | TC-COND-003 | Seconds ignored; still on site; estimated check-out; no/cancelled shift | `assess` | ATT-TC-010…013 |
 | TC-COND-004 | Auto-close by day | `close_stale_check_ins` | ATT-TC-020…024 |
 | TC-COND-005 | One open visit; manual needs recorder; same-worker shift/vest | DB constraints/trigger | ATT-TC-025…028 |
-| TC-COND-006 | Manual add/correct by HSE only; validation | `CheckInService`, `AttendanceController` | ATT-TC-029, 030, 032, 033 |
+| TC-COND-006 | Manual add/correct by the Admin only; validation | `CheckInService`, `AttendanceController` | ATT-TC-029, 030, 032, 033 |
 | TC-COND-007 | Stale correction, incl. plain-SQL change | `bump_check_in_version` | ATT-TC-031 |
 | TC-COND-008 | Visibility own/team/all | `CheckInService.list*` | ATT-TC-034, 035 |
 | TC-COND-009 | Enrolment queue resets on new photo; erased on delete | `queueForEnrolment`, trigger | ATT-TC-036…038 |
@@ -252,7 +252,7 @@ class AttendanceRulesTest {
 **Oracle Source:** `ADR-006` (bump trigger), `BR-ATT-007`
 
 **Test Steps:**
-1. HSE records a manual visit; keep its version (form)
+1. The Admin records a manual visit; keep its version (form)
 2. Native `UPDATE check_in SET check_out_at = now()` (what detection does)
 3. `correct(…, versionInForm)`
 
@@ -283,16 +283,16 @@ class AttendanceRulesTest {
 
 ---
 
-### ATT-TC-033 — Managers can't record or correct visits
+### ATT-TC-033 — Managers and HSE Officers can't record or correct visits
 
 **Severity:** `HIGH`
 **OWASP:** `A01:2021 — Broken Access Control`
 **CWE:** `CWE-285`
 **Feature Under Test:** `CheckInService.recordManual/correct` (`CHECKIN_EDIT`)
-**Test File:** `ServiceIntegrationTest.java` — `hseRecordsManualCheckInsAndManagersCannot`; `ManagerPagesIntegrationTest.java` — `attendanceShowsYourTeamReadOnly`
+**Test File:** `ServiceIntegrationTest.java` — `onlyTheAdminRecordsManualCheckIns`; `ManagerPagesIntegrationTest.java` — `attendanceShowsYourTeamReadOnly`; `HsePagesIntegrationTest.java` — `anOfficerSeesTheAttendanceListButCannotChangeIt`
 **TDD Phase:** 🟢 GREEN
 
-**Expected Result (PASS):** manager → `AccessDeniedException` / 403; manager's list shows only own team, no edit links
+**Expected Result (PASS):** manager or HSE Officer → `AccessDeniedException` / 403; manager's list shows only own team, no edit links
 **Expected Result (FAIL):** a leader edits their team's hours (pay fraud risk)
 **Current Status:** 🟢L
 
@@ -338,11 +338,11 @@ class AttendanceRulesTest {
 
 ---
 
-### ATT-TC-INT-001 — HSE adds and corrects a check-in through the pages
+### ATT-TC-INT-001 — The Admin adds and corrects a check-in through the pages
 
 **Severity:** `HIGH`
 **Feature Under Test:** Full flow: `GET /attendance/new` → `POST /attendance` → `GET /attendance/{id}/edit` → `POST /attendance/{id}`
-**Test File:** `HsePagesIntegrationTest.java` — `anOfficerCanAddAndCorrectACheckIn`, `aManualCheckInNeedsAWorkerAndATime`
+**Test File:** `HsePagesIntegrationTest.java` — `theAdminCanAddAndCorrectACheckIn`, `aManualCheckInNeedsAWorkerAndATime`
 **TDD Phase:** 🟢 GREEN
 **Condition Ref:** `TC-COND-006`
 
@@ -353,7 +353,7 @@ class AttendanceRulesTest {
 2. Opens edit, changes check-out, posts with the form's version
 3. Posts a form with no worker / no time
 
-**Expected Result (PASS):** row `method='MANUAL'`, `recorded_by = HSE`; correction saved; missing fields → 400 with "Choose a worker" / "A check-in time is required"
+**Expected Result (PASS):** row `method='MANUAL'`, `recorded_by = Admin`; correction saved; missing fields → 400 with "Choose a worker" / "A check-in time is required"
 
 **DB Assertion:**
 ```java

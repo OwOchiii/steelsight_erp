@@ -31,6 +31,8 @@ public class MonthlyReportWorkbook {
 
     private static final String DATE_TIME = "dd/mm/yyyy hh:mm";
     private static final int HEADER_ROW = 4;
+    /** Fits an employee code (up to 20 characters) and a safety level. */
+    private static final int FIRST_COLUMN_WIDTH = 24;
 
     private final MessageSource messages;
     private final Display display;
@@ -67,6 +69,8 @@ public class MonthlyReportWorkbook {
     private void summary(Worksheet sheet, Report report, List<EmployeeRow> rows, boolean site) {
         title(sheet, report);
         sheet.value(3, 0, text("report.note"));
+        // Without a width, the column would be as wide as the note; the note runs over the empty cells beside it.
+        sheet.width(0, FIRST_COLUMN_WIDTH);
         if (site) {
             header(sheet, "report.col.code", "report.col.name", "report.col.team", "report.col.shiftsScheduled",
                     "report.col.shiftsWorked", "report.col.absences", "report.col.paidHours", "report.col.validOvertime",

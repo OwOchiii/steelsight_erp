@@ -37,7 +37,8 @@ permissions after V36.
 | Plan anyone, overtime shifts, pending overtime | - | - | - | Yes | SHIFT_READ_ALL, SHIFT_UPDATE_ALL |
 | View own attendance | Yes | Yes | Yes | Yes | CHECKIN_READ_OWN |
 | View team attendance | - | Own team | - | Yes | CHECKIN_READ_TEAM |
-| View all attendance, record or correct a visit | - | - | Yes | Yes | CHECKIN_READ_ALL, CHECKIN_EDIT |
+| View all attendance | - | - | Yes | Yes | CHECKIN_READ_ALL |
+| Record or correct a visit by hand | - | - | - | Yes | CHECKIN_EDIT (V38) |
 | View own violations and safety score, appeal | Yes | Yes | - | Yes | VIOLATION_READ_OWN |
 | Review violations, view all, unsafe time slots | - | - | Yes | Yes | VIOLATION_REVIEW, VIOLATION_READ_ALL |
 | Create a ticket, view own tickets | Yes | Yes | Yes | Yes | TICKET_CREATE, TICKET_READ_OWN |

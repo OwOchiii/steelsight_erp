@@ -28,21 +28,22 @@ Open <http://localhost:8080> and sign in. Every account below uses the same pass
 | Employee code | Role | What to try with it |
 | --- | --- | --- |
 | `ADMIN` | Admin | Accounts (with **Generate**), teams, zones, the ticket queue, appeals, pending overtime, the monthly report. The only Admin account (V31): no other account can be made an Admin, and the Admin opens no tickets |
-| `HSE01` | HSE officer, on duty 07:00 to 17:00 | The Review Queue (2 pending, 1 overdue), confirming and dismissing, the HSE facts asked on an appeal, recording and correcting visits, the violation alerts on the bell |
+| `HSE01` | HSE officer, on duty 07:00 to 17:00 | The Review Queue (2 pending, 1 overdue), confirming and dismissing, the HSE facts asked on an appeal, the attendance list (read-only), the violation alerts on the bell |
 | `HSE02` | HSE officer, no shifts | The same pages; gets alerts only when nobody is on duty |
 | `MGR01` | Team leader of Team A (Area A) | The shift grid, Team attendance, the team's day off request with a comment, their own violations and score, the team report |
 | `MGR02` | Team leader of Team B (Area B) | Team attendance of Team B, including WRK05's late check-out |
-| `WRK01` | Worker, Team A | A day off request waiting; on site today |
+| `WRK01` | Worker, Team A | A two-day day off request waiting; overtime tonight, 18:00 to 22:00 |
 | `WRK02` | Worker, Team A | Late yesterday; score 90 with an appeal waiting; an attendance error ticket |
-| `WRK03` | Worker, Team A | Left early yesterday; four confirmed violations: score 80, bonus level 1 |
+| `WRK03` | Worker, Team A | Left early yesterday, with a leave early request waiting; late this morning; four confirmed violations: score 80, bonus level 1 |
 | `WRK04` | Worker, Team B | Incomplete attendance yesterday, with its explanation ticket |
-| `WRK05` | Worker, Team B | Pending overtime yesterday; a visit typed in by HSE two days ago; an approved request |
+| `WRK05` | Worker, Team B | Pending overtime yesterday; a visit typed in by the Admin two days ago; an approved request |
 | `WRK06` | Worker, deactivated | Can't sign in: "The employee code or password is wrong." |
 | `WRK07` | New joiner | Sent to **Change password** at first sign-in; no face photo yet |
 | `OFC01` | Office worker | A violation saved as a reminder; no safety score |
 
 The site matches the tutorial's practice site: zones GATE-IN, GATE-PPE, AREA-A (Team A) and AREA-B
-(Team B), cameras CAM-01 to CAM-04, shifts from three days ago to four days ahead. Dates count from
+(Team B), cameras CAM-01 to CAM-04, shifts from three days ago to four days ahead. A working day has two shifts,
+07:00 to 11:30 and 13:30 to 17:30, with a check-out for lunch. Dates count from
 the day you load the data, so it always looks current.
 
 ## 3. Everyday commands
@@ -86,7 +87,7 @@ To see real check-ins and violations from a camera or webcam in the local web ap
    STEELSIGHT_DB_URL=postgresql://steelsight_detection:detect-local@localhost:55434/steelsight_local?sslmode=disable
    ```
 
-3. In the app's **Cài đặt**, tick **Bật đồng bộ web app**, give the attendance camera the code `CAM-01`, and
+3. In the app's **Cài đặt**, tick **Bật đồng bộ ERP**, give the attendance camera the code `CAM-01`, and
    upload a face photo for an account in the web app (**Team** → the person → **Edit**). The app enrolls it,
    and a scan at CAM-01 shows up on that person's **My attendance**.
 

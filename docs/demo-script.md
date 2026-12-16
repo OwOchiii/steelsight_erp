@@ -182,7 +182,7 @@ only a person can make: who broke the rule, and appeals."
 
 | Problem | What to do |
 | --- | --- |
-| Face not recognised after 10 s | Step closer to point X, take off cap or mask, face the light. Second fail: say "this is workflow 1.2.9, the worker reports it in a ticket" and continue with an HSE manual visit (**Attendance** → **Add a check-in**) |
+| Face not recognised after 10 s | Step closer to point X, take off cap or mask, face the light. Second fail: say "this is workflow 1.2.9, the worker reports it in a ticket" and continue with a manual visit by the Admin (**Attendance** → **Add a check-in**) |
 | No Zalo message | Show the bell / notification in the web app instead: "every notice is also saved in the web app" (WF 1.2.15) |
 | PPE alert does not appear | Check the person is fully in view and big enough (40 px). Second fail: continue in **PPE review** with a violation recorded during preparation |
 | Internet down | Say "the desktop app keeps working with a local queue" (WF 1.2.15), show the gate screen still working, switch to hotspot |

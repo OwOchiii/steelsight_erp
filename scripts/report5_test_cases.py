@@ -177,6 +177,7 @@ DET_MODULE = {
 DET_NAMES = {
     "DET-VIS": "Vision: cameras, detector, tracker", "DET-IDG": "Identity and gate", "DET-SAF": "PPE rules and voice",
     "DET-SYN": "Outbox and sync", "DET-REC": "Local records and reports", "DET-WEB": "Desktop pages",
+    "DET-DPL": "Platform, camera setup and console",
 }
 
 

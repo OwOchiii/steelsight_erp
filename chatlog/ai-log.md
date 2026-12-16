@@ -1,11 +1,11 @@
 # AI usage log
 
-How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md), [2 December](../transcript/2-12-2026.md), [8 December](../transcript/8-12-2026.md), [10 December](../transcript/10-12-2026.md) and [11 December](../transcript/11-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
+How AI was used on the Steelsight ERP. The full conversations are in the transcripts for [4 November](../transcript/4-11-2026.md), [5 November, including the session that ran past midnight](../transcript/5-11-2026.md) [6 November](../transcript/6-11-2026.md), [9 November](../transcript/9-11-2026.md), [16 November](../transcript/16-11-2026.md), [17 November](../transcript/17-11-2026.md), [21 November](../transcript/21-11-2026.md), [23 November](../transcript/23-11-2026.md), [24 November](../transcript/24-11-2026.md), [25 November](../transcript/25-11-2026.md), [30 November](../transcript/30-11-2026.md), [1 December](../transcript/1-12-2026.md), [2 December](../transcript/2-12-2026.md), [8 December](../transcript/8-12-2026.md), [10 December](../transcript/10-12-2026.md), [11 December](../transcript/11-12-2026.md), [14 December](../transcript/14-12-2026.md) and [15 December](../transcript/15-12-2026.md). The 17 November session was opened in the detection app's folder, and the 21 and 23 November sessions in the ERP's; all three changed both programs, as did the first 30 November session and the second 1 December session. Only their ERP work is logged here, and the detection work is in that repository's `chatlog/detection-ai-log.md`.
 
 | | |
 |---|---|
 | Tool | Claude Code (Opus 5.5) |
-| Dates | 2026-11-04 to 2026-12-11 (two sessions ran past midnight) |
+| Dates | 2026-11-04 to 2026-12-15 (three sessions ran past midnight) |
 | Branch | `feature/erp-backend` |
 
 ## Summary by request
@@ -320,6 +320,33 @@ The developer committed the 10 December work and the first two requests together
 | 20:40 | Update the root drawio file too | `steelsight-architecture-slide.drawio` made the same as the fixed copy | Not committed |
 | 20:42 | Write today's transcript and log | `transcript/11-12-2026.md` and this update | Not committed |
 
+### 2026-12-14
+
+The session ran past midnight, to about 00:15 on 15 December. The developer committed the work at 00:03 (`9a9712f`) and the test fixes at 00:08 (`483161f`), and merged both to `master` at 00:14 (PR #27).
+
+| Time | What the developer asked for | What was produced | Commit |
+|---|---|---|---|
+| 23:37 | Why Zalo sent "Chấm công thiếu" on the 14th for a check-in at 10:38 on the 13th, when only an incomplete shift should cause it | V37: a visit with no shift, or whose shift was cancelled, is closed but no longer flagged Incomplete, and rows flagged wrongly before are cleared except in locked months; `SiteJobs` skips them too; three tests; `docs/database-design.md` and `SRS-TRACEABILITY.md` | `9a9712f` |
+| 23:41 | Run the full test suite with Docker on | 459 of 459; V1 to V37 applied to an empty PostgreSQL 17. Claude reported that five old SRS files had been deleted during the run | None |
+| 23:45 | Check the code against Report 3 and Report 4 | A list: Report 4 was back on its V27 text; the desktop app broke BR-45 and BR-29; small corrections for Report 3 | None |
+| 23:50 | Say "Quét mặt vào công trường" instead of "Chấm công vào" when there is no shift, keep "(không có ca)", and do the same for the check-out | `notice.CHECK_IN.noShift` and `notice.CHECK_OUT.noShift` in both languages; `ZaloNoticesTest` updated | `9a9712f` |
+| 23:54 | Keep two violations and change Report 3 instead, as a draft, with the table of changes | `Report3_Software_Requirement_Specification DRAFT.docx`: BR-45 and every place that repeats it, spoken reminders on all PPE cameras, no flag without a shift, one Admin who opens no tickets, GitHub only, V37; three 14/12 Record of Changes rows, one of them for the workflow merge that had no entry | `9a9712f` |
+| 23:57 | Do Report 4 | `Report4_Software_Design_Document DRAFT.docx`: the 11 December version plus the new data set study (4.2.4), at V37, with two violations and the new Report 3 workflow numbers; Figures 3, 82, 83 and 86 rendered again from fixed sources; two 14/12 Record of Changes rows | `9a9712f` |
+| 00:05 | (Pasted the log of a failed CI run) | Two tests that fail just after midnight fixed: `SrsWorkflowTest.workflow124` and `SrsTicketRulesTest.msg45` | `483161f` |
+| 00:14 | Write today's transcript and log | `transcript/14-12-2026.md` and this update | Not committed |
+
+### 2026-12-15
+
+One session in the afternoon, from 13:59 to 14:23, about the defense slides and Report 5. No application code changed. These logs were written in a new session at 17:38.
+
+| Time | What the developer asked for | What was produced | Commit |
+|---|---|---|---|
+| 13:59 | Whether the defense slides (`SteelSight_G7_Defense2.pdf`, 69 pages) are good enough or need changes | A review against the Report 3 and 4 drafts: ten slides or groups of slides with a wrong or out-of-date claim, what to cut to reach about 30–35 main slides, and what to add (screenshots, a demo slide, violation review and appeal, a conclusion) | None |
+| 14:07 | Make the slides the same as the reference deck, `10260_APHL_SEP490_G8_APHL_Slide.pdf` | `SteelSight_G7_Defense3 DRAFT.pptx`: 62 editable slides in the reference's order and layout plus a Hardware & AI section, with the diagrams of the report drafts, the 11 December test numbers, and most of the workflow detail in speaker notes | Not committed |
+| 14:21 | Add the missing DET-DPL row to Report 5 | `Report5_Test_Documentation DRAFT.docx` and `Report5_Test_Documentation.md`: the row (12 cases) in 5.4, DET-DPL in Table 1, and a 15/12 Record of Changes row | Not committed |
+| 14:22 | Add DET-DPL to the script as well | One line in `DET_NAMES` in `scripts/report5_test_cases.py` | Not committed |
+| 17:38 | Write the afternoon's transcript and log | `transcript/15-12-2026.md` and this update | Not committed |
+
 ## Decisions made by the developer
 
 ### 2026-11-04
@@ -456,6 +483,17 @@ The developer committed the 10 December work and the first two requests together
 - GitHub is the only home of the code and CI/CD: every GitLab mention goes, including the planned move.
 - Report 4's Figure 3 uses the developer's icon-style draw.io diagram.
 
+### 2026-12-14
+
+- "Chấm công thiếu" is only for a shift that ended with no check-out, never for a visit with no shift.
+- A face scan with no shift is called "Quét mặt vào/ra công trường", not "Chấm công"; "(không có ca)" stays in the message for debugging.
+- A missing hard hat and a missing vest stay two violations (up to 10 points), and Report 3 changes to match. Claude had recommended one violation.
+- The reports become single files with no version number, and the old SRS copies and the Report 4 markdown are deleted.
+
+### 2026-12-15
+
+- The defense deck follows the G8 reference deck, not the shorter 30–35 slide version Claude had suggested.
+
 ## Decisions suggested by Claude and accepted by the developer
 
 ### 2026-11-04
@@ -546,6 +584,15 @@ From the deployment plan the developer approved on 6 November:
 ### 2026-12-11
 
 - Removing all GitLab mentions: the option recommended first in the question.
+
+### 2026-12-14
+
+- Rebuild Report 4 from the committed 11 December version and add only the data set study, instead of correcting the older text.
+- Save both reports as DRAFT copies and leave the developer's files untouched.
+
+### 2026-12-15
+
+- Add DET-DPL to the module names in `scripts/report5_test_cases.py`, so the row doesn't go missing again.
 
 ## Decisions made by Claude and reported to the developer
 
@@ -740,6 +787,25 @@ These came from the request to check every user error, and the developer hasn't 
 - `steelsight-architecture-slide.drawio` labels changed to match the code: "Site laptop", "Render (Starter web service)", "web app", "GitHub Actions" (GitLab text and logo removed), "Flyway V1-V36".
 - A diagram with a `.drawio` source is rendered from it and its `.puml` skipped, so a future render keeps the icon-style Figure 3.
 
+### 2026-12-14
+
+- Wrongly flagged visits are cleared by V37, except in locked months. Zalo messages already sent stay.
+- The English text of the two no-shift notices changed with the Vietnamese.
+- The type `NO_HARD_HAT_AND_VEST` stays in the code and both reports for older records only.
+- MSG46 ("You cannot decide your own request") stays in Report 3 as a safeguard, since the code still has it.
+- Figure 83 (visit lifecycle) also corrected: an unexplained missing check-out pays half the shift; it still showed the company setting removed in V36.
+- The two CI failures were fixed in the tests, not the app: the shifts they create fall on the day before when the suite runs just after midnight.
+
+### 2026-12-15
+
+- The new deck keeps the project's blue instead of the reference's green, and adds one section the reference doesn't have, Hardware & AI. Hardware went from 14 slides to 3 and AI from 8 to 4.
+- Test numbers in the deck are Report 5's, from the 11 December run (456 web app tests, 199 detection tests), not the 459 of 14 December.
+- On the risk slide, Claude wrote the "How we reduce it" column and added the Internet risk. The first four risks are the developer's.
+- The camera pole photo was left out, because its stamp says Bac Ninh and the site is in Ninh Binh.
+- Plan details that aren't in the repository (start and end dates, weeks 12–14, the communication plan) are marked in yellow, and presenter names are placeholders.
+- The deck and the Report 5 Word file are new DRAFT files; the originals weren't touched. The Report 5 markdown was edited directly.
+- DET-DPL was also added to Report 5's Table 1, which left it out too.
+
 ## How the work was checked
 
 ### 2026-11-04
@@ -889,6 +955,21 @@ These came from the request to check every user error, and the developer hasn't 
 - Report 5: web app suite 456 of 456 (unit 84, integration 363, system 9), coverage from JaCoCo; detection 197/199 then 199/199; integration check 22/22 on a throwaway Docker database; the Word document exported to an 18-page PDF and pages 14, 17 and 18 viewed; tool versions confirmed unchanged.
 - Figure 3: the rendered drawio viewed whole and the GitHub Actions box cropped after the GitLab logo was removed; page 11 of a PDF export viewed (still 188 pages, figures in order); the image inside the installed docx is byte-for-byte `docs/diagrams/png/1-1-architecture.png`. The Report 4 markdown changed only in the Figure 3 source link.
 - Not checked: the pages in a browser, V36 on Supabase, and `scripts/render-diagrams.sh` run end to end with the new draw.io step.
+
+### 2026-12-14
+
+- V37: the bug was reproduced on a temporary PostgreSQL at V36, then V37 fixed both the existing and the new rows. Full suite: 459 of 459 at 23:43, and again after the new wording.
+- Report 3 draft: every changed paragraph compared with the original text; only `word/document.xml` differs. Opened and exported by Word (168 pages); pages 9, 82 and 157 viewed.
+- Report 4 draft: 119 figure and 124 table captions in order; opened and exported by Word (193 pages); pages 7, 89, 90, 92, 98 and 150 viewed. Rendering all 62 diagrams again changed only the four intended pictures, so `scripts/render-diagrams.sh` and its draw.io step work end to end.
+- CI fix: the full suite run at 00:06, in the window that broke CI: 459 run, 0 failures, 2 skipped.
+- Not checked: the developer's own 13 December visit on Supabase, the CI run and deploy after the merge, a real Zalo message with the new wording, and the pages in a browser.
+
+### 2026-12-15
+
+- Deck review: all 69 pages viewed, the main claims compared with the Report 3 and 4 drafts, and the claim about Intenseye and viAct checked with two web searches.
+- New deck: passed the file validation, opened and exported by PowerPoint (62 slides), every slide viewed in overview sheets, and nine slides viewed again after the last layout fixes.
+- Report 5: the 12 DET-DPL tests and both of their rounds read from `04_testing/Report5_Test_Report.xlsx`. The draft was opened and exported by Word (19 pages), and the three changed pages (3, 5 and 15) viewed.
+- Not checked: `scripts/report5_test_cases.py` was only checked for syntax, not run, because it needs both apps' result files and overwrites the two workbooks. No tests were run on 15 December.
 
 ## Problems during the work
 
@@ -1101,13 +1182,49 @@ These came from the request to check every user error, and the developer hasn't 
 | The permission check refused to run the draw.io Docker container twice | The developer allowed it; the first allowed run crashed and worked with `--shm-size=1g` |
 | The developer's drawio still had GitLab text and a GitLab logo | Both removed before rendering |
 
+### 2026-12-14
+
+| Problem | Outcome |
+|---|---|
+| The permission check refused a read-only query on the production database. The developer approved that exact command later, but the host is IPv6 only and can't be reached from WSL, and no `DB_PASSWORD` was found in `.env` | Not worked around; a query was given for the Supabase SQL editor |
+| No Linux JDK in WSL, and Docker was off at first | Maven run through `cmd.exe`; a temporary PostgreSQL used until Docker was on |
+| Five SRS files disappeared during the test run | Reported with the restore command; the developer was tidying the folder |
+| `ZaloNoticesTest` failed once after the new wording | Two old assertions removed |
+| Word splits text across runs, so some searches in Report 4 failed | Matched on whole paragraphs |
+| The data set pictures lost their XML namespaces when copied into Report 4 | Namespaces added; the file parses and Word opens it |
+| The hidden Word used for the PDF check didn't quit | Only that process was stopped; the developer's own Word stayed open |
+
+### 2026-12-15
+
+| Problem | Outcome |
+|---|---|
+| No PDF tools in WSL (`pdftotext`, `pdftoppm`) | PyMuPDF run through `uv`, outside the project |
+| Report 5's detection table added up to 187, but its total said 199 | The total was right: the script had no name for DET-DPL, so its 12 tests were skipped. Row and script fixed |
+| Off-centre captions and a wrapped table row in the first version of the deck | Fixed before the deck was saved to the project |
+
 ## Open items
 
-- The 11 December work after 17:26 isn't committed: the SRS Figures 34 and 38 fix, Report 4 (Word, markdown, 62 diagrams, Figure 3), the docs, Report 5 and its workbooks, the two scripts, `docs/diagrams/src/1-1-architecture.drawio` and the root drawio. The backups are in `target/srs-split/backup/`, which `mvn clean` deletes.
+- The 15 December work isn't committed: the new deck, the Report 5 draft and markdown, `scripts/report5_test_cases.py`, and the 14 and 15 December transcripts and log.
+- Deck: replace the `[Presenter – Part …]` placeholders and check the name on the AI slides; fill in the yellow text on slides 13, 15 and 17; check the risk answers on slide 18 against Report 2.
+- Deck: slides 54, 58 and 60 show the 16 manual tests as not run. Run them before the defense, then update the slides and Report 5.
+- Deck: decide which slides to hide as backup once the presentation time is known. 62 slides plus a 10–12 minute demo is a lot, and the architecture, class and sequence diagrams are small when projected.
+- Report 5 draft: fill in "In charge" on the 15/12 row, then replace the main Word file.
+- Any detection test file that `scripts/report5_test_cases.py` doesn't recognise is counted as DET-DPL. Add new files to `DET_MODULE`.
+- Check that the CI run on `master` passed and Render deployed `3321e3e`, which runs V37 on Supabase.
+- Confirm in the Supabase SQL editor that the 13 December 10:38 visit had no shift (the query is in the 14 December transcript, 00:08). If it had one, the late message has another cause.
+- Report 3 and Report 4 drafts: fill in "In charge" on the 14/12 rows, update the tables of contents in Word, then replace the two main files.
+- Report 3 says a person turns yellow at the 1.5 s reminder (1.2.5), but UC-08 says red. Decide which.
+- The desktop app doesn't link a check-in more than 5 minutes late to its shift, so that person can check out early with no request (BR-29). Agreed on 14 December, not started.
+- These still say one violation when both items are missing: `docs/database-design.md`, `docs/detailed-design.md`, `docs/detection-app-contract.md`, `docs/workflow-tutorial.md`, `02_design/DETECTION-MODULE-MAP.md` and `03_implement/STEELSIGHT-PPE-IMP-001_TDS.md`.
+- The tutorial, test names and other docs still use the workflow numbers from before the merge in Report 3 (for example 1.2.12 and 1.2.13 for day off and leave early, now 1.2.11).
+- `9a9712f` deleted the Report 4 markdown that `scripts/report4_build.py` builds. Retire the script or restore the file.
+- `9a9712f` also committed a Word lock file, `~$port3_Software_Requirement_Specification.docx`. Remove it from git.
+- `SrsWorkflowTest.workflow124` can still fail in the first hours of a month, because it opens My Attendance on the current month.
+- ~~The 11 December work after 17:26 isn't committed.~~ Committed in `8a24436` on 11 December. The backups are in `target/srs-split/backup/`, which `mvn clean` deletes.
 - Fill in "In charge" in the 11/12 Record of Changes rows of Report 4 and Report 5.
 - Report 5: manual testing (M13) and acceptance (M14) haven't been run; DEF-02, DEF-04 and DEF-08 are open. For DEF-08, make the detection app's two default tests ignore the local `data/settings.json` (a change in that repository).
 - Report 4's Figure 3 is wide, so its text is small at page width; it could go on a landscape page.
-- Run `scripts/render-diagrams.sh` once to check its new draw.io step (it needs Docker and the `rlespinasse/drawio-desktop-headless` image, which is now on this machine).
+- ~~Run `scripts/render-diagrams.sh` once to check its new draw.io step.~~ Done on 14 December.
 - `03_implement/STEELSIGHT-PLT-IMP-001_TDS.md` still mentions GitLab.
 - Delete the old `Report5_Test Documentation.docx` and `Report4_Software Design Document.docx` (with spaces) and `Report5-Testing_Document.pdf` if nobody needs them; and the stale Word lock files `~$port5_Test Documentation.docx` and `04_testing/~$Report5_Unit_Test.xlsx`.
 - The detection repository has an uncommitted `debug.bat` change from before this session.
@@ -1142,7 +1259,7 @@ These came from the request to check every user error, and the developer hasn't 
 - Run the 15 manual system scenarios of `04_testing/Report5_Test_Report.xlsx` (sheet "System manual") on the deployed build with the real cameras and Zalo bot, then the acceptance session; fill in the team's testing roles in Report 5, section 3.1.
 - ~~Give the MANAGER role `VIOLATION_READ_OWN`.~~ Done in V27 on 25 November.
 - Update the TDS diagrams in `03_implement` that the detailed design marks out of date (ATT, SCH, PPE, TKT, NTF, RPT), and the detection TDS and Test-Specs (`STEELSIGHT-DET-*`, now also in this repo), which still describe vest numbers, the Telegram notifier and burst alerts and name deleted files. ADR-105 doesn't mention the face scanner that SRS BR-27 to BR-29 use.
-- Make `SrsWorkflowTest.workflow124` independent of the clock; it fails when the suite runs across midnight.
+- ~~Make `SrsWorkflowTest.workflow124` independent of the clock; it fails when the suite runs across midnight.~~ Fixed in `483161f`, except for the first hours of a month.
 - Note in the SRS (3.2.10) that a shift is completed at check-out or when it ends, with no manual step.
 - Fix Render: set the image URL to `ghcr.io/owochiii/steelsight_erp:latest` and deploy. Don't roll back to an image older than `febb2bf`, since the database is at V21 or later.
 - Set `ZALO_BOT_LINK` to the bot's full `https://` link, then scan the QR again. If the bot token was ever in that variable, regenerate it.

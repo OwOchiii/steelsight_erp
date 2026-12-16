@@ -1,4 +1,4 @@
--- Sample people and work for trying the pages on a local database (V27). Never run this on production.
+-- Sample people and work for trying the pages on a local database (V38). Never run this on production.
 --
 -- Start the app once first, so the tables and the ADMIN account exist. Then, from the project root:
 --   scripts/local.sh seed
@@ -57,8 +57,9 @@ CREATE FUNCTION pg_temp.category(p_code text) RETURNS bigint AS $$
     SELECT id FROM ticket_category WHERE code = p_code;
 $$ LANGUAGE sql STABLE;
 
-CREATE FUNCTION pg_temp.shift_of(p_code text, p_day int) RETURNS bigint AS $$
-    SELECT id FROM shift WHERE user_id = pg_temp.person(p_code) AND start_at = pg_temp.at(p_day, '08:00');
+-- The morning (07:00) or afternoon (13:30) shift of a person on a day
+CREATE FUNCTION pg_temp.shift_of(p_code text, p_day int, p_start text) RETURNS bigint AS $$
+    SELECT id FROM shift WHERE user_id = pg_temp.person(p_code) AND start_at = pg_temp.at(p_day, p_start);
 $$ LANGUAGE sql STABLE;
 
 -- ---------------------------------------------------------------------------------------------------
@@ -106,12 +107,12 @@ INSERT INTO camera (camera_code, zone_id, role) VALUES
     ('CAM-04', pg_temp.place('AREA-B'),   'PPE');
 
 -- ---------------------------------------------------------------------------------------------------
--- Shifts: 08:00 to 17:00 from three days ago to four days ahead; past ones are completed.
--- HSE01 is on duty 07:00 to 17:00 the same days.
+-- Shifts: a morning (07:00 to 11:30) and an afternoon (13:30 to 17:30) shift a day, 8.5 hours, from three
+-- days ago to four days ahead; past ones are completed. HSE01 is on duty 07:00 to 17:00 the same days.
 -- ---------------------------------------------------------------------------------------------------
 INSERT INTO shift (user_id, zone_id, start_at, end_at, status, created_by)
-SELECT pg_temp.person(w.code), pg_temp.place(w.zone), pg_temp.at(d, '08:00'), pg_temp.at(d, '17:00'),
-       CASE WHEN d < 0 THEN 'COMPLETED' ELSE 'SCHEDULED' END, pg_temp.person(w.planner)
+SELECT pg_temp.person(w.code), pg_temp.place(w.zone), pg_temp.at(d, f.starts), pg_temp.at(d, f.ends),
+       CASE WHEN pg_temp.at(d, f.ends) < now() THEN 'COMPLETED' ELSE 'SCHEDULED' END, pg_temp.person(w.planner)
 FROM (VALUES
     ('MGR01', 'AREA-A', 'ADMIN'),
     ('WRK01', 'AREA-A', 'MGR01'),
@@ -121,56 +122,72 @@ FROM (VALUES
     ('WRK05', 'AREA-B', 'MGR02'),
     ('OFC01', 'GATE-IN', 'ADMIN')
 ) AS w(code, zone, planner)
+CROSS JOIN (VALUES ('07:00', '11:30'), ('13:30', '17:30')) AS f(starts, ends)
 CROSS JOIN generate_series(-3, 4) AS d;
 
 INSERT INTO shift (user_id, zone_id, start_at, end_at, status, created_by)
 SELECT pg_temp.person('HSE01'), pg_temp.place('AREA-A'), pg_temp.at(d, '07:00'), pg_temp.at(d, '17:00'),
-       CASE WHEN d < 0 THEN 'COMPLETED' ELSE 'SCHEDULED' END, pg_temp.person('ADMIN')
+       CASE WHEN pg_temp.at(d, '17:00') < now() THEN 'COMPLETED' ELSE 'SCHEDULED' END, pg_temp.person('ADMIN')
 FROM generate_series(-3, 4) AS d;
 
-UPDATE shift SET status = 'CANCELLED'
-WHERE user_id = pg_temp.person('WRK05') AND start_at = pg_temp.at(2, '08:00');
+-- Planned overtime this evening for two people of Team A
+INSERT INTO shift (user_id, zone_id, start_at, end_at, status, created_by, kind, reason)
+SELECT pg_temp.person(c), pg_temp.place('AREA-A'), pg_temp.at(0, '18:00'), pg_temp.at(0, '22:00'),
+       CASE WHEN pg_temp.at(0, '22:00') < now() THEN 'COMPLETED' ELSE 'SCHEDULED' END, pg_temp.person('ADMIN'),
+       'OVERTIME', 'Concrete pour of pier 2 must finish tonight'
+FROM unnest(ARRAY['WRK01', 'WRK02']) AS c;
+
+UPDATE shift SET status = 'CANCELLED' WHERE id = pg_temp.shift_of('WRK05', 2, '13:30');
 
 -- ---------------------------------------------------------------------------------------------------
--- Visits. Yesterday shows one of each attendance result (Team A, Team B and the office).
+-- Visits: people check out for lunch and check in again (BR-78). Yesterday shows one of each result.
 -- ---------------------------------------------------------------------------------------------------
 INSERT INTO check_in (user_id, shift_id, zone_id, camera_id, check_in_at, check_out_at, face_similarity)
-SELECT pg_temp.person(v.code), pg_temp.shift_of(v.code, -1), pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'),
-       pg_temp.at(-1, v.arrived), pg_temp.at(-1, v.left_at), 93.5
+SELECT pg_temp.person(v.code), pg_temp.shift_of(v.code, -1, v.shift), pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'),
+       pg_temp.at(-1, v.arrived), pg_temp.at(-1, v.left_at), v.similarity
 FROM (VALUES
-    ('WRK01', '07:58', '17:02'),   -- on time
-    ('WRK02', '08:20', '17:00'),   -- late 20 min, paid from 08:20 (BR-31)
-    ('WRK03', '08:00', '16:30'),   -- left 30 min early (BR-32)
-    ('WRK05', '07:55', '18:30'),   -- stayed late: pending overtime 17:20 to 18:30 (BR-34)
-    ('MGR01', '07:50', '17:05'),
-    ('OFC01', '08:03', '17:00')
-) AS v(code, arrived, left_at);
+    ('WRK01', '07:00', '06:55', '11:32', 93.5), ('WRK01', '13:30', '13:26', '17:33', 92.8),   -- on time
+    ('WRK02', '07:00', '07:20', '11:31', 90.4), ('WRK02', '13:30', '13:28', '17:31', 91.7),   -- late 20 min, paid from 07:20 (BR-31)
+    ('WRK03', '07:00', '06:58', '11:30', 94.1), ('WRK03', '13:30', '13:30', '17:00', 93.0),   -- left 30 min early (BR-32)
+    ('WRK04', '07:00', '06:59', '11:34', 92.0),
+    ('WRK05', '07:00', '06:52', '11:33', 95.2), ('WRK05', '13:30', '13:25', '18:40', 94.6),   -- stayed late: pending overtime 17:30 to 18:40 (BR-34)
+    ('MGR01', '07:00', '06:50', '11:35', 96.0), ('MGR01', '13:30', '13:20', '17:35', 95.5),
+    ('OFC01', '07:00', '07:03', '11:30', 91.3), ('OFC01', '13:30', '13:29', '17:30', 92.2)
+) AS v(code, shift, arrived, left_at, similarity);
 
--- WRK04 forgot to check out yesterday: Incomplete, closed by the system 4 hours after the shift (BR-35)
+-- WRK04 forgot to check out yesterday afternoon: Incomplete, closed by the system (BR-35)
 INSERT INTO check_in (user_id, shift_id, zone_id, camera_id, check_in_at, check_out_at, face_similarity,
                       auto_closed, incomplete, incomplete_at)
-VALUES (pg_temp.person('WRK04'), pg_temp.shift_of('WRK04', -1), pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'),
-        pg_temp.at(-1, '08:01'), pg_temp.at(-1, '21:00'), 92.0, true, true, pg_temp.at(-1, '23:00'));
+VALUES (pg_temp.person('WRK04'), pg_temp.shift_of('WRK04', -1, '13:30'), pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'),
+        pg_temp.at(-1, '13:31'), pg_temp.at(-1, '17:50'), 92.0, true, true, pg_temp.at(-1, '17:50'));
 
 INSERT INTO pending_overtime (check_in_id, user_id, shift_id, start_at, end_at, expires_at)
-SELECT c.id, c.user_id, c.shift_id, pg_temp.at(-1, '17:20'), pg_temp.at(-1, '18:30'), now() + interval '30 hours'
-FROM check_in c WHERE c.user_id = pg_temp.person('WRK05') AND c.shift_id = pg_temp.shift_of('WRK05', -1);
+SELECT c.id, c.user_id, c.shift_id, pg_temp.at(-1, '17:30'), pg_temp.at(-1, '18:40'), pg_temp.at(1, '18:40')
+FROM check_in c WHERE c.shift_id = pg_temp.shift_of('WRK05', -1, '13:30')
+ON CONFLICT (check_in_id) DO NOTHING;
 
--- Two days ago: everyone on time, and WRK05 entered by hand because the gate camera was down
+-- The two days before: everyone on time, and WRK05 entered by hand because the gate camera was down
 INSERT INTO check_in (user_id, shift_id, zone_id, camera_id, check_in_at, check_out_at, face_similarity)
-SELECT s.user_id, s.id, pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'), pg_temp.at(-2, '07:55'), pg_temp.at(-2, '17:05'), 95
-FROM shift s
-WHERE s.start_at = pg_temp.at(-2, '08:00') AND s.status <> 'CANCELLED' AND s.user_id <> pg_temp.person('WRK05');
+SELECT s.user_id, s.id, pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'), s.start_at - interval '5 minutes', s.end_at + interval '3 minutes', 95
+FROM shift s JOIN app_user u ON u.id = s.user_id
+WHERE s.start_at >= pg_temp.at(-3, '00:00') AND s.start_at < pg_temp.at(-1, '00:00') AND u.employee_code <> 'HSE01'
+  AND s.id <> pg_temp.shift_of('WRK05', -2, '07:00');
 
 INSERT INTO check_in (user_id, shift_id, zone_id, method, recorded_by, check_in_at, check_out_at, note)
-VALUES (pg_temp.person('WRK05'), pg_temp.shift_of('WRK05', -2), pg_temp.place('GATE-IN'), 'MANUAL', pg_temp.person('HSE01'),
-        pg_temp.at(-2, '08:05'), pg_temp.at(-2, '17:05'), 'Gate camera was offline in the morning');
+VALUES (pg_temp.person('WRK05'), pg_temp.shift_of('WRK05', -2, '07:00'), pg_temp.place('GATE-IN'), 'MANUAL', pg_temp.person('ADMIN'),
+        pg_temp.at(-2, '07:05'), pg_temp.at(-2, '11:30'), 'Gate camera was offline in the morning');
 
--- On site now: arrived this morning (only those whose arrival time has passed)
-INSERT INTO check_in (user_id, shift_id, zone_id, camera_id, check_in_at, face_similarity)
-SELECT pg_temp.person(v.code), pg_temp.shift_of(v.code, 0), pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'),
-       pg_temp.at(0, v.arrived), 91
-FROM (VALUES ('WRK01', '07:57'), ('WRK02', '08:04'), ('WRK03', '08:12'), ('MGR01', '07:45')) AS v(code, arrived)
+-- Today: only what has already happened. A visit whose check-out is still to come is open (on site now).
+INSERT INTO check_in (user_id, shift_id, zone_id, camera_id, check_in_at, check_out_at, face_similarity)
+SELECT pg_temp.person(v.code), pg_temp.shift_of(v.code, 0, v.shift), pg_temp.place('GATE-IN'), pg_temp.cam('CAM-01'),
+       pg_temp.at(0, v.arrived), CASE WHEN pg_temp.at(0, v.left_at) < now() THEN pg_temp.at(0, v.left_at) END, 91
+FROM (VALUES
+    ('WRK01', '07:00', '06:57', '11:31'), ('WRK01', '13:30', '13:27', '17:32'), ('WRK01', '18:00', '17:56', '22:02'),
+    ('WRK02', '07:00', '07:04', '11:32'), ('WRK02', '13:30', '13:30', '17:31'), ('WRK02', '18:00', '17:58', '22:01'),
+    ('WRK03', '07:00', '07:12', '11:30'), ('WRK03', '13:30', '13:29', '17:33'),
+    ('WRK05', '07:00', '06:54', '11:33'), ('WRK05', '13:30', '13:24', '17:34'),
+    ('MGR01', '07:00', '06:45', '11:35'), ('MGR01', '13:30', '13:22', '17:36')
+) AS v(code, shift, arrived, left_at)
 WHERE pg_temp.at(0, v.arrived) < now();
 
 -- ---------------------------------------------------------------------------------------------------
@@ -181,7 +198,7 @@ INSERT INTO violation (camera_id, violation_type, detected_at, confidence, snaps
 VALUES
     (pg_temp.cam('CAM-03'), 'NO_HARD_HAT',          pg_temp.recent(1),  91.2, 'sample/v01.jpg', pg_temp.person('WRK01'), 0.871, gen_random_uuid()),
     (pg_temp.cam('CAM-02'), 'NO_VEST',              pg_temp.recent(2),  88.0, 'sample/v02.jpg', NULL,                    NULL,  gen_random_uuid()),
-    (pg_temp.cam('CAM-04'), 'NO_HARD_HAT_AND_VEST', pg_temp.recent(26), 84.5, 'sample/v03.jpg', pg_temp.person('WRK04'), 0.702, gen_random_uuid()),
+    (pg_temp.cam('CAM-04'), 'NO_HARD_HAT',          pg_temp.recent(26), 84.5, 'sample/v03.jpg', pg_temp.person('WRK04'), 0.702, gen_random_uuid()),
     (pg_temp.cam('CAM-03'), 'NO_HARD_HAT',          pg_temp.recent(27), 96.8, 'sample/v04.jpg', pg_temp.person('WRK02'), 0.912, gen_random_uuid()),
     (pg_temp.cam('CAM-03'), 'NO_VEST',              pg_temp.recent(50), 93.1, 'sample/v05.jpg', pg_temp.person('WRK02'), 0.884, gen_random_uuid()),
     (pg_temp.cam('CAM-04'), 'NO_VEST',              pg_temp.recent(51), 61.0, 'sample/v06.jpg', NULL,                    NULL,  gen_random_uuid()),
@@ -228,22 +245,28 @@ SELECT t.id, pg_temp.person('HSE01'), pg_temp.person('ADMIN') FROM ticket t WHER
 
 -- WRK02 says yesterday's check-in was earlier than recorded
 INSERT INTO ticket (category_id, subject, description, created_by, shift_id, direction, gate_time)
-VALUES (pg_temp.category('ATTENDANCE_ERROR'), 'Check-in recorded late', 'I was at the gate at 08:00 but the camera only saw me later.',
-        pg_temp.person('WRK02'), pg_temp.shift_of('WRK02', -1), 'IN', pg_temp.at(-1, '08:00'));
+VALUES (pg_temp.category('ATTENDANCE_ERROR'), 'Check-in recorded late', 'I was at the gate at 07:00 but the camera only saw me later.',
+        pg_temp.person('WRK02'), pg_temp.shift_of('WRK02', -1, '07:00'), 'IN', pg_temp.at(-1, '07:00'));
 
 -- WRK04 explains yesterday's missing check-out
 INSERT INTO ticket (category_id, subject, description, created_by, shift_id, check_in_id)
-SELECT pg_temp.category('MISSING_CHECK_OUT'), 'Forgot to check out', 'I left at 17:00 by the side gate because the main gate was busy.',
+SELECT pg_temp.category('MISSING_CHECK_OUT'), 'Forgot to check out', 'I left at 17:30 by the side gate because the main gate was busy.',
        pg_temp.person('WRK04'), c.shift_id, c.id
 FROM check_in c WHERE c.user_id = pg_temp.person('WRK04') AND c.incomplete;
 
--- WRK01 asks for the afternoon of the day after tomorrow off; their team leader has commented
-INSERT INTO ticket (category_id, subject, description, created_by, shift_id, leave_type, leave_from, leave_to)
-VALUES (pg_temp.category('LEAVE'), 'Afternoon off for a family matter', 'I need to take my child to the hospital in the afternoon.',
-        pg_temp.person('WRK01'), pg_temp.shift_of('WRK01', 2), 'PAID', pg_temp.at(2, '13:00'), pg_temp.at(2, '17:00'));
+-- WRK01 asks for two days off from the day after tomorrow (BR-68); the team leader has commented
+INSERT INTO ticket (category_id, subject, description, created_by, leave_type, day_from, day_to)
+VALUES (pg_temp.category('LEAVE'), 'Two days off for a family matter', 'I need to take my child to the hospital in Hanoi.',
+        pg_temp.person('WRK01'), 'PAID', (pg_temp.at(2, '12:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
+        (pg_temp.at(3, '12:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date);
 INSERT INTO ticket_comment (ticket_id, author_id, body)
-SELECT t.id, pg_temp.person('MGR01'), 'Confirmed with me; the team can cover the afternoon.'
-FROM ticket t WHERE t.subject = 'Afternoon off for a family matter';
+SELECT t.id, pg_temp.person('MGR01'), 'Confirmed with me; the team can cover these two days.'
+FROM ticket t WHERE t.subject = 'Two days off for a family matter';
+
+-- WRK03 asked yesterday to leave the afternoon shift early (BR-77); sent before leaving at 17:00
+INSERT INTO ticket (category_id, subject, description, created_by, shift_id, leave_type, created_at)
+VALUES (pg_temp.category('LEAVE_EARLY'), 'Leave early to see a doctor', 'I have a fever and the clinic closes at 18:00.',
+        pg_temp.person('WRK03'), pg_temp.shift_of('WRK03', -1, '13:30'), 'UNPAID', pg_temp.at(-1, '16:45'));
 
 -- An "other" request the Admin already approved
 INSERT INTO ticket (category_id, subject, description, created_by, status, outcome, decision_note,

@@ -242,7 +242,7 @@ overtime.
    check-out, the shift becomes Completed, and Zalo says "Check-out at 17:05, finishing shift …, hours
    worked 8.00."
 
-**Fixing a visit by hand (HSE officer or Admin)**
+**Fixing a visit by hand (Admin only)**
 
 7. Open **Attendance**, click **Add a check-in**. Choose the **Worker**, the **Zone** (optional), type
    **Checked in** and **Checked out** (leave empty if still on site), and the **Reason (10 to 500

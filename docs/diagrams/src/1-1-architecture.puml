@@ -32,7 +32,7 @@ cloud "Render (Starter web service)" as render {
   node "Docker: web app\nJava 17 JRE, non-root" as erpc {
     rectangle "Spring Boot 4\nSpring MVC + Security\nThymeleaf + htmx\nTailwind CSS" as web
     rectangle "Services and\nscheduled jobs\n(JobScheduler)" as services
-    rectangle "Spring Data JPA\nFlyway V1-V37" as data
+    rectangle "Spring Data JPA\nFlyway V1-V38" as data
   }
 }
 cloud "Supabase" as supa {

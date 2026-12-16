@@ -304,7 +304,7 @@ person that aren't cancelled (BR-22).
 
 Enrolment runs through `face_embedding`: the web app queues a photo, and the detection app computes the
 vector. A `check_in` row is one site visit, written by the detection app when a face is matched at the
-gate, or entered by hand by an HSE Officer. A hand correction keeps what the visit said before in
+gate, or entered by hand by the Admin. A hand correction keeps what the visit said before in
 `check_in_correction`, because visits feed the monthly report. Time worked after a shift without an
 overtime shift waits in `pending_overtime` for the Admin.
 

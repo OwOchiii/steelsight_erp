@@ -54,7 +54,7 @@ repo can't test them; see `docs/detection-app-contract.md`.
 | BR-36 | Half-day setting | `srs/ShiftAttendanceTest.br36_…` (2) |
 | BR-37 | Pending OT 48 h / 2nd of month | `SrsShiftsAndJobsTest.br37_…`, `srs/ShiftAttendanceTest.br37_…` |
 | BR-38 | Valid OT = overlap | `srs/ShiftAttendanceTest.br38_…` |
-| BR-39 | Manual entry: reason 10–500, history | `ServiceIntegrationTest.aCorrectionKeeps…`, `HsePagesIntegrationTest.anOfficerCanAddAndCorrectACheckIn` |
+| BR-39 | Manual entry by the Admin only (V38): reason 10–500, history | `ServiceIntegrationTest.aCorrectionKeeps…`, `HsePagesIntegrationTest.theAdminCanAddAndCorrectACheckIn`, `anOfficerSeesTheAttendanceListButCannotChangeIt` |
 | BR-40–BR-45 | PPE detection, timers, cooldown, combined type | *Desktop*: `steelsight-demo` `test_safety.py`, `test_erp_mapping.py`; web app accepts `NO_HARD_HAT_AND_VEST` (`SrsViolationReviewTest`) |
 | BR-46 | Gate suggestion ±30 s | `SrsViolationReviewTest.br46_…` (3) |
 | BR-47 | Zone suggestion is never a decision | `SrsViolationReviewTest.br47_…` |

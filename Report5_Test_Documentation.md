@@ -14,6 +14,7 @@ two rounds of the detection app's pytest suite. The test case sheets are generat
 | 25/11/2026 | A | Claude Code (AI-assisted) | Create the report from the Report 5 template: scope, strategy, plan, the test case sheets generated from the real test results, and the test report of the runs of 25/11/2026. |
 | 25/11/2026 | M | Claude Code (AI-assisted) | DEF-01 fixed by V27 (team leaders see and appeal their own violations); the web app suite re-run after the fix, 402 of 402; the case sheets rebuilt from that run. |
 | 11/12/2026 | M | Claude Code (AI-assisted) | Report 3 workflow 1.2.12 split into 1.2.12 Day Off Request and 1.2.13 Leave Early Request; month close is now 1.2.14 and the offline queue 1.2.15. The automated month-lock row renumbered; a manual scenario for leave early added to sheet "System manual" (16 scenarios, not run yet). Re-run on 11/12/2026 after V36: every figure, the case sheets and the defect report (DEF-08) updated; 456 of 456 web app cases, detection 197 then 199 of 199. GitLab removed: the code and the tests are on GitHub and GitHub Actions; no Render sleeping (Starter plan). |
+| 15/12/2026 | M | Claude Code (AI-assisted) | Added the missing DET-DPL row (12 cases, all passed in both rounds) to the detection app results in 5.4, so the module rows add up to the total of 199, and DET-DPL to the scope table. No test was re-run and no total changed. |
 
 \*A - Added M - Modified D - Deleted
 
@@ -44,7 +45,7 @@ The functional scope is the SRS (Report 3, version 6 draft of 11/12/2026): 15 wo
 | MF07 | Reports and Month Closing (RPT) | UC-20; BR-70, BR-71; month lock, monthly .xlsx report, export log |
 | MF08 | Photo Storage (STO) | Face, ticket and evidence photos in private storage; type and size checks |
 | MF09 | Platform (PLT) | Error pages, logging, health check, translations, database rules, scheduled jobs |
-| DET-VIS, DET-IDG, DET-SAF, DET-SYN, DET-REC, DET-WEB | Detection app | UC-07 to UC-09, UC-23; BR-27 to BR-29, BR-40 to BR-45, BR-72 to BR-76; cameras and detector, gate and identity, PPE rules and voice, outbox and sync, local records, desktop pages |
+| DET-VIS, DET-IDG, DET-SAF, DET-SYN, DET-REC, DET-WEB, DET-DPL | Detection app | UC-07 to UC-09, UC-23; BR-27 to BR-29, BR-40 to BR-45, BR-72 to BR-76; cameras and detector, gate and identity, PPE rules and voice, outbox and sync, local records, desktop pages, platform and console |
 
 ### 1.2 Features in Scope
 
@@ -306,6 +307,7 @@ The detection app's pytest suite ran twice on 11/12/2026, on Windows in the app'
 | DET-SYN - Outbox and sync | 48 | 48 | 48 | 100% |
 | DET-REC - Local records and reports | 9 | 9 | 9 | 100% |
 | DET-WEB - Desktop pages | 9 | 9 | 9 | 100% |
+| DET-DPL - Platform, camera setup and console | 12 | 12 | 12 | 100% |
 | **TOTAL** | **199** | **197** | **199** | **100%** |
 
 The two round 1 failures are test defects, not product defects: both tests read the machine's own data/settings.json, where the desktop settings screen had set a 5-second early warning and a 120-second rescan window, instead of the defaults they check (DEF-08). Round 2, without that file, passed 199 of 199. The flaky vest-number OCR test (DEF-04) passed in both rounds.
