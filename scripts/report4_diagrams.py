@@ -1166,7 +1166,7 @@ else neither person nor stranger
 else
   V -> DB : user, subject EMPLOYEE, CONFIRMED (SITE)\nor REMINDER (OFFICE); reviewed_by, reviewed_at
   V -> DB : safety_scores(): new score and level
-  V -> N : VIOLATION_CONFIRMED (score, level, appeal deadline)\nor REMINDER; LEVEL_WORSE if the level dropped
+  V -> N : VIOLATION_CONFIRMED (score, level, appeal deadline)\nor REMINDER; LEVEL_WORSE if the level dropped,\nand REPEATED_VIOLATIONS to the Admin
 end
 '''), "3.6")
 add("3-6-seq-appeal", "Sequence diagram for Appeal and decision", "sequence", seq("Appeal a violation and the Admin's decision", r'''

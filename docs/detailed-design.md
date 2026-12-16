@@ -167,7 +167,9 @@ flow, and the database rules are in [database-design.md](database-design.md) sec
 Each active SITE employee with the role WORKER or MANAGER starts the month on 100 and loses 5 points for
 each confirmed violation that isn't overturned (BR-56, BR-57). The score gives a bonus level: 0 above 80,
 then 1, 2 and 3 at 80, 70 and 60 and below, which reduce the monthly safety bonus by 2%, 4% and 6%
-(BR-58). The score is worked out by `safety_scores()` in the database; a locked month reads its frozen
+(BR-58). When a confirmation brings a person to a worse level (the 4th, 6th and 8th violation with the
+default policy), the person is told and the Admin gets one REPEATED_VIOLATIONS notice, for information
+only. The score is worked out by `safety_scores()` in the database; a locked month reads its frozen
 `monthly_score` rows.
 
 | Class | Stereotype | Main operations |

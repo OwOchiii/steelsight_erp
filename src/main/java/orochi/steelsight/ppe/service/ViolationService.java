@@ -359,7 +359,16 @@ public class ViolationService {
         if (before != null && after != null && after.level().compareTo(before.level()) > 0) {
             notifications.notify(person.getId(), NotificationKind.LEVEL_WORSE,
                     Map.of("level", after.level().number(), "reduction", after.level().reductionPercent()), "/violations");
+            notifications.notifyAll(activeAdmins(), NotificationKind.REPEATED_VIOLATIONS,
+                    Map.of("name", person.getFullName(), "code", person.getEmployeeCode(),
+                            "count", after.violations(), "level", after.level().number()), "/workers/" + person.getId());
         }
+    }
+
+    private List<Long> activeAdmins() {
+        return jdbc.queryForList("""
+                SELECT u.id FROM app_user u JOIN role r ON r.id = u.role_id
+                WHERE r.role_name = 'ADMIN' AND u.is_active AND u.deleted_at IS NULL ORDER BY u.id""", Long.class);
     }
 
     // --- appeals -------------------------------------------------------------------------------------

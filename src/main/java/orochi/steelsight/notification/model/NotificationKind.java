@@ -22,6 +22,8 @@ public enum NotificationKind {
     VIOLATION_ALERT("type", "zone", "detectedAt", "suggested", "suggestedCode"),
     VIOLATION_CONFIRMED("type", "zone", "detectedAt", "score", "level", "appealUntil"),
     LEVEL_WORSE("level", "reduction"),
+    /** To the Admin, for information only: a worker's confirmed violations reached a worse bonus level. */
+    REPEATED_VIOLATIONS("name", "code", "count", "level"),
     REMINDER("type", "zone", "detectedAt"),
     APPEAL_DECIDED("outcome", "note"),
     TICKET_CREATED("subject", "creator"),

@@ -28,7 +28,7 @@ SELECT id FROM ticket WHERE violation_id IS NOT NULL;
 
 -- Notices about violations, and notices about the appeal tickets. Deliveries go with them (ON DELETE CASCADE).
 DELETE FROM notification
-WHERE kind IN ('VIOLATION_ALERT', 'VIOLATION_CONFIRMED', 'REMINDER', 'LEVEL_WORSE', 'APPEAL_DECIDED',
+WHERE kind IN ('VIOLATION_ALERT', 'VIOLATION_CONFIRMED', 'REMINDER', 'LEVEL_WORSE', 'REPEATED_VIOLATIONS', 'APPEAL_DECIDED',
                'OVERDUE_VIOLATIONS', 'LEGACY_ALERT', 'LEGACY_SCORE')
    OR link LIKE '/violations/%'
    OR link IN (SELECT '/tickets/' || id FROM appeal);

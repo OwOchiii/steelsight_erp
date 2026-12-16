@@ -42,6 +42,6 @@ else neither person nor stranger
 else
   V -> DB : user, subject EMPLOYEE, CONFIRMED (SITE)\nor REMINDER (OFFICE); reviewed_by, reviewed_at
   V -> DB : safety_scores(): new score and level
-  V -> N : VIOLATION_CONFIRMED (score, level, appeal deadline)\nor REMINDER; LEVEL_WORSE if the level dropped
+  V -> N : VIOLATION_CONFIRMED (score, level, appeal deadline)\nor REMINDER; LEVEL_WORSE if the level dropped,\nand REPEATED_VIOLATIONS to the Admin
 end
 @enduml
