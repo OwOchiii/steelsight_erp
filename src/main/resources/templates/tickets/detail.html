@@ -50,7 +50,7 @@
                 <!-- SRS 1.2.8: the HSE Officer of that shift gives the facts of a PPE appeal; an attendance error asks nobody (1.2.9) -->
                 <th:block th:if="${ticket.appeal}">
                 <form method="post" th:action="@{/tickets/{id}/ask(id=${ticket.id})}">
-                    <label class="mt-0!" for="officerId" th:text="#{tickets.askHse}">Ask an HSE Officer</label>
+                    <label for="officerId" th:text="#{tickets.askHse}">Ask an HSE Officer</label>
                     <select id="officerId" name="officerId" required>
                         <option value="" th:text="#{tickets.choosePerson}">Choose a person</option>
                         <option th:each="choice, i : ${hseToAsk}" th:value="${choice.officer.id}"
@@ -71,8 +71,8 @@
                     <p class="quiet" th:text="#{tickets.handleDisputeHint}">Deciding the violation resolves this ticket.</p>
                     <div class="actions"><a class="btn" th:href="@{/violations/{id}(id=${ticket.violation.id})}" th:text="#{tickets.goToDecision}">Go to the decision</a></div>
                 </div>
-                <form class="divider" method="post" th:unless="${ticket.dispute}" th:action="@{/tickets/{id}/decide(id=${ticket.id})}">
-                    <label class="mt-0!" for="note" th:text="#{tickets.decisionNote}">Note to the employee</label>
+                <form method="post" th:unless="${ticket.dispute}" th:action="@{/tickets/{id}/decide(id=${ticket.id})}">
+                    <label for="note" th:text="#{tickets.decisionNote}">Note to the employee</label>
                     <textarea id="note" name="note" rows="3" minlength="10" maxlength="500" required th:text="${ticket.decisionNote}"></textarea>
                     <p class="hint" th:if="${ticket.category.code != null and ticket.category.code.name() == 'ATTENDANCE_ERROR'}" th:text="#{tickets.approveErrorHint}">Approve opens the Attendance Form; the ticket is resolved when it is saved.</p>
                     <div class="actions">
