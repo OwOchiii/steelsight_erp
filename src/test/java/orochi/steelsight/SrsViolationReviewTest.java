@@ -183,6 +183,29 @@ class SrsViolationReviewTest extends PageTestSupport {
                 String.class, teamWorker)).isNotBlank();
     }
 
+    /** The Admin gets one notice when a worker's violations reach a worse bonus level, not one per violation. */
+    @Test
+    void theAdminIsToldOnceWhenAWorkerReachesAWorseLevel() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            confirm(detect(workCamera, null), teamWorker);
+        }
+        assertThat(repeatedNotices(admin)).isZero();
+
+        confirm(detect(workCamera, null), teamWorker);   // the 4th: 80 points, level 1
+        confirm(detect(workCamera, null), teamWorker);   // the 5th: still level 1
+
+        assertThat(repeatedNotices(admin)).isEqualTo(1);
+        assertThat(repeatedNotices(hse)).isZero();
+        assertThat(jdbc.queryForObject("SELECT link FROM notification WHERE user_id = ? AND kind = 'REPEATED_VIOLATIONS'", String.class, admin))
+                .isEqualTo("/workers/" + teamWorker);
+        mvc.perform(get("/notifications").with(as(admin))).andExpect(content().string(
+                containsString("Tam Teamworker (SV-W1) has 4 confirmed PPE violations this month. Level 1: bonus -2%.")));
+    }
+
+    private int repeatedNotices(Long userId) {
+        return jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'REPEATED_VIOLATIONS'", Integer.class, userId);
+    }
+
     /** BR-51: an office employee's violation is a reminder with no score. */
     @Test
     void br51_anOfficeEmployeeGetsAReminderAndNoScore() throws Exception {
