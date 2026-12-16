@@ -616,9 +616,9 @@ a later change can't alter it (BR-58, BR-70). An open month is worked out live b
 ### 2.5 Tickets
 
 Every ticket goes to the Admin (BR-61): each category's handler role is ADMIN, and an Admin can't
-handle a ticket they opened. The team leader of the person who opened a ticket can read it and comment,
+handle a ticket they opened. The team leader of the person who opened a ticket can read it,
 but not decide it. For a PPE appeal (and only then), the Admin can ask the HSE Officer of that
-shift for the facts, who can then read and comment on that ticket (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
+shift for the facts, who can then read that ticket and writes the facts on it (SRS 3.2.22). A PPE appeal links to one confirmed violation, and deciding it
 decides the appeal in the same transaction.
 
 ```mermaid
@@ -715,7 +715,7 @@ One request to the Admin. Which of the extra columns are filled depends on the c
 | 3 | subject | text | Variable |  | No | No | Short title |
 | 4 | description | text | Variable |  | No | No | Full details |
 | 5 | created_by | bigint | 8 bytes | FK → app_user(id) | No | No | Who opened the ticket |
-| 6 | assignee_id | bigint | 8 bytes | FK → app_user(id) | Yes | No | The Admin working on it |
+| 6 | assignee_id | bigint | 8 bytes | FK → app_user(id) | Yes | No | The Admin who started handling it; set by the web app, nobody is assigned by hand |
 | 7 | resolver_id | bigint | 8 bytes | FK → app_user(id) | Yes | No | Who decided it; set exactly when RESOLVED |
 | 8 | status | text | Variable |  | No | No | OPEN (default), IN_PROGRESS, RESOLVED or CANCELLED |
 | 9 | outcome | text | Variable |  | Yes | No | APPROVED or REJECTED, or UPHELD or OVERTURNED for an appeal; only when RESOLVED |
@@ -742,7 +742,8 @@ One request to the Admin. Which of the extra columns are filled depends on the c
 
 #### 2.5.3 ticket_comment
 
-A message on a ticket.
+The comments written on tickets before 16/12/2026. Tickets have no comments any more (V40), so nothing reads
+or adds rows; the table is kept for the old ones.
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -754,7 +755,7 @@ A message on a ticket.
 
 #### 2.5.4 ticket_participant
 
-An HSE Officer the Admin asked for the facts of a ticket; they may read it and comment (SRS 3.1.3).
+An HSE Officer the Admin asked for the facts of a PPE appeal; they may read it and write the facts (SRS 3.1.3).
 
 | No. | Field Name | Data Type | Field Size | P/F Key | Nullable | Unique | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |

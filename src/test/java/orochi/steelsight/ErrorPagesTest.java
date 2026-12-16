@@ -78,37 +78,37 @@ class ErrorPagesTest extends PageTestSupport {
         Long ticket = ticket(category("Safety concern"), worker, "Back to me");
         String page = "/tickets/" + ticket;
 
-        mvc.perform(post(page + "/assignee").param("assigneeId", "abc")
+        mvc.perform(post(page + "/ask").param("officerId", "abc")
                         .header("Referer", "http://localhost" + page)
                         .with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl(page))
                 .andExpect(flash().attribute("error", "One of the values isn't valid. Check the form and try again."));
 
         // Without a page to go back to, the error page says the same
-        mvc.perform(post(page + "/assignee").param("assigneeId", "abc").with(as(admin)).with(csrf()))
+        mvc.perform(post(page + "/ask").param("officerId", "abc").with(as(admin)).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("One of the values isn&#39;t valid")));
 
         // A bad id in the address is still a page that doesn't exist
-        mvc.perform(post("/tickets/abc/comments").param("body", "x").with(as(admin)).with(csrf()))
+        mvc.perform(post("/tickets/abc/ask").param("officerId", "1").with(as(admin)).with(csrf()))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void goingBackNeverLeavesTheSite() throws Exception {
-        String assign = "/tickets/" + ticket(category("Safety concern"), worker, "Stay here") + "/assignee";
+        String assign = "/tickets/" + ticket(category("Safety concern"), worker, "Stay here") + "/ask";
 
         // Only the path is kept, never the host
-        mvc.perform(post(assign).param("assigneeId", "abc").header("Referer", "https://evil.example/tickets?x={y}")
+        mvc.perform(post(assign).param("officerId", "abc").header("Referer", "https://evil.example/tickets?x={y}")
                         .with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl("/tickets?x=%7By%7D"));
         // The URL parser folds a doubled slash, so this lands on this site's /x
-        mvc.perform(post(assign).param("assigneeId", "abc").header("Referer", "https://evil.example//x")
+        mvc.perform(post(assign).param("officerId", "abc").header("Referer", "https://evil.example//x")
                         .with(as(admin)).with(csrf()))
                 .andExpect(redirectedUrl("/x"));
         // Paths a browser would read as another site get the error page instead
         for (String referer : new String[]{"https://evil.example/\\x", "javascript:alert(1)"}) {
-            mvc.perform(post(assign).param("assigneeId", "abc").header("Referer", referer).with(as(admin)).with(csrf()))
+            mvc.perform(post(assign).param("officerId", "abc").header("Referer", referer).with(as(admin)).with(csrf()))
                     .andExpect(status().isBadRequest())
                     .andExpect(header().doesNotExist("Location"));
         }
@@ -127,7 +127,7 @@ class ErrorPagesTest extends PageTestSupport {
 
     @Test
     void aFormWithoutItsSecurityTokenIsRefusedWithTheReasonKept() throws Exception {
-        mvc.perform(post("/tickets/1/comments").param("body", "x").with(as(worker)))
+        mvc.perform(post("/tickets/1/cancel").with(as(worker)))
                 .andExpect(status().isForbidden())
                 .andExpect(request().attribute(WebAttributes.ACCESS_DENIED_403, instanceOf(CsrfException.class)));
     }

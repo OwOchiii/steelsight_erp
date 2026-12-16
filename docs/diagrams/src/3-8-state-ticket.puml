@@ -17,16 +17,15 @@ skinparam state {
 title Ticket lifecycle
 hide empty description
 [*] --> OPEN : employee sends it\n(PPE appeal from the violation)
-OPEN --> IN_PROGRESS : an Admin takes it\nor it is assigned
+OPEN --> IN_PROGRESS : the Admin asks an HSE officer, writes\nthe facts or opens the attendance form
 OPEN --> CANCELLED : the author cancels it
-IN_PROGRESS --> CANCELLED : the author cancels it
 OPEN --> RESOLVED : decided
 IN_PROGRESS --> RESOLVED : Admin decides:\nAPPROVED / REJECTED,\nor UPHELD / OVERTURNED for an appeal
 RESOLVED --> [*]
 CANCELLED --> [*]
 note right of IN_PROGRESS
-  The team leader reads and comments;
-  an HSE officer who was asked adds facts;
+  The team leader only reads;
+  an HSE officer who was asked writes the facts;
   an Admin can't decide their own ticket
 end note
 @enduml

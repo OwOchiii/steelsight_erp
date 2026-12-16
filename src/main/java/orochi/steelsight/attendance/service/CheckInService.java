@@ -96,10 +96,10 @@ public class CheckInService {
         return visits.map(rules::assess);
     }
 
-    /** One worker's latest visits, for anyone who can look at every worker. */
+    /** One worker's latest visits, for team leaders and the Admin; not for HSE (V39). */
     @Transactional(readOnly = true)
     public Page<VisitStatus> listRecentOf(Long actorId, Long workerId, Pageable page) {
-        access.require(actorId, Permissions.USER_READ_ALL);
+        access.requireAny(actorId, Permissions.CHECKIN_READ_TEAM, Permissions.CHECKIN_READ_ALL);
         return checkIns.findAllByUserIdOrderByCheckInAtDescIdDesc(workerId, page).map(rules::assess);
     }
 
@@ -116,7 +116,7 @@ public class CheckInService {
         return visits.stream().map(rules::assess).toList();
     }
 
-    /** SRS 3.2.14: visits of a day or month, for HSE and the Admin, with an optional name or code. */
+    /** SRS 3.2.14: visits of a day or month, for the Admin, with an optional name or code. */
     @Transactional(readOnly = true)
     public List<VisitStatus> listBetween(Long actorId, OffsetDateTime from, OffsetDateTime to, String person) {
         access.require(actorId, Permissions.CHECKIN_READ_ALL);

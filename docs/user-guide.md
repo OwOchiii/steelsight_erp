@@ -7,8 +7,8 @@ How to use the Steelsight web app, for each role. The labels below are the Engli
 | Role | What they do in Steelsight |
 |---|---|
 | **Admin** | Creates and changes every account and team, handles every ticket, decides PPE disputes, can plan any shift, and exports the monthly report for every worker |
-| **Team leader** (Manager) | Plans shifts for their own team, sees their team's attendance, reads and comments on their team's tickets, exports their team's monthly report for accounting, and, like a worker, sees their own violations and safety score and can appeal |
-| **HSE officer** | Reviews PPE violations, names the worker on unidentified ones, gives the admin the facts of a shift when asked, sees who is on site, and watches safety by shift |
+| **Team leader** (Manager) | Plans shifts for their own team, sees their team's attendance, reads their team's tickets, exports their team's monthly report for accounting, and, like a worker, sees their own violations and safety score and can appeal |
+| **HSE officer** | Reviews PPE violations, names the worker on unidentified ones, gives the admin the facts of a shift when asked, and watches safety by shift |
 | **Worker** | Sees their timetable, violations and safety score, disputes a wrong violation, and opens tickets such as day off and leave early requests |
 
 Everyone signs in with an **employee code** and a password. The sidebar only shows what your role can use.
@@ -109,19 +109,17 @@ On your own account, the role, status and delete sections are hidden, so you can
 ### 3.4 Handle tickets
 1. Open **Ticket queue**. Every ticket comes here, whatever its category, including PPE disputes and safety concerns.
 2. Use **To handle** and **Resolved** to switch between open and closed tickets.
-3. Open a ticket. Under **Handle this ticket**, you can:
-   - choose a person under **Assign to** and click **Assign**
-   - write **What was done?** and click **Resolve ticket**
-   - post a comment the person can read
+3. Open a ticket. Under **Decision**, write the **Note to the employee** and click **Approve** or **Reject**.
+   The person gets your decision and the note.
 
 You can't handle a ticket you opened yourself. Another admin handles it.
 
-**Decide a PPE dispute:** a dispute ticket has **Go to the decision**, which opens the violation. Before deciding, ask the HSE officer who was on duty that shift what they saw. Then:
+**Decide a PPE dispute:** a dispute ticket has **Go to the decision**, which opens the violation. Before deciding, choose the HSE officer who was on duty that shift under **Ask an HSE Officer for the facts** and click **Ask**. They write what they saw on the ticket, or you write it for them. Then:
 1. Read **The worker's reason**.
 2. Optionally write a **Note to the worker**.
 3. Click **Uphold: the violation stands** or **Overturn: the detection was wrong**. Overturning gives the worker their points back. Either way, the dispute ticket is resolved.
 
-**Decide a day off request:** check the work plan and the team leader's comment, then approve or reject it within 3 working days, and before the first day if you can. Approving covers every shift of that person on those days, also shifts you plan later: each counts as paid or unpaid time off, not absent. Don't cancel the shifts. If the person comes in anyway, the time on site is paid as usual.
+**Decide a day off request:** check the work plan, ask the team leader if you need to, then approve or reject it within 3 working days, and before the first day if you can. Approving covers every shift of that person on those days, also shifts you plan later: each counts as paid or unpaid time off, not absent. Don't cancel the shifts. If the person comes in anyway, the time on site is paid as usual.
 
 **Decide a leave early request:** the person sends it before leaving today's shift, so they may already have left when you read it. Approving makes the time from their real check-out to the shift end paid or unpaid time off instead of **Left early, not approved**. Rejecting leaves it as **Left early, not approved**. The gate scanner only checks someone out before the shift ends if they have a leave early request on that shift (or a day off on that day) that is waiting or approved. So someone who leaves without one gets no check-out, and later sends a **Missing check-out** explanation. Approving that sets the check-out to the shift end, so reject it if they really left early. If they had sent a leave early request for that shift, approving sets the check-out to the time they sent it instead. A shift can have only one leave early request: after you reject one, the person can't send another for the same shift.
 
@@ -186,7 +184,7 @@ confirmed against you, your score and your bonus level, and appeal a wrong one, 
 see other people's violations or the review pages.
 
 ### 4.8 Tickets
-Team leaders don't decide tickets. Under **My tickets**, **My team's tickets** lists the tickets your team has opened. You can open them and add a comment, for example to confirm a day off or leave early request ("agreed, the team can finish without them"); the admin decides. You can still open your own tickets, as in 6.4.
+Team leaders don't decide tickets. Under **My tickets**, **My team's tickets** lists the tickets your team has opened. You can open and read them; the admin decides. If you have something to add, such as whether the team can finish without that person, tell the admin. You can still open your own tickets, as in 6.4.
 
 ## 5. HSE officer
 
@@ -239,7 +237,7 @@ are: every violation waits for an HSE officer to confirm the person, mark a stra
 
 ### 6.4 Tickets, such as days off
 1. Open **Tickets** and click **New ticket**.
-2. Choose a category. Every ticket goes to the Admin; your team leader can read it and comment.
+2. Choose a category. Every ticket goes to the Admin; your team leader can read it.
    - **Attendance error**: the gate camera missed a scan. Add the day, shift, IN or OUT, the time you
      were at the gate, and a photo of the gate screen. Send it within 48 hours after the shift ends.
    - **Missing check-out**: explain a visit flagged *Incomplete attendance*, within 3 working days.

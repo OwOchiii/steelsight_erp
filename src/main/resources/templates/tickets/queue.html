@@ -30,7 +30,6 @@
                 <th scope="col" class="hidden md:table-cell" th:text="#{field.category}">Category</th>
                 <th scope="col" class="hidden lg:table-cell" th:text="#{field.from}">Creator</th>
                 <th scope="col" class="hidden lg:table-cell" th:text="#{field.team}">Team</th>
-                <th scope="col" class="hidden md:table-cell" th:text="#{field.assignedTo}">Assignee</th>
                 <th scope="col" th:text="#{queue.age}">Age</th>
                 <th scope="col" th:text="#{field.status}">Status</th>
             </tr>
@@ -44,7 +43,6 @@
                 <td class="hidden md:table-cell" th:text="${@display.category(ticket.category.categoryName)}">Category</td>
                 <td class="hidden lg:table-cell" th:text="|${ticket.createdBy.fullName} (${ticket.createdBy.employeeCode})|">Name</td>
                 <td class="hidden lg:table-cell" th:text="${ticket.createdBy.team != null} ? ${ticket.createdBy.team.name} : #{tickets.office}">Team</td>
-                <td class="hidden md:table-cell" th:text="${ticket.assignee != null} ? ${ticket.assignee.fullName}">Name</td>
                 <td th:classappend="${ticket.unresolved and age > 3} ? 'overdue-text'" th:text="#{queue.days(${age})}">0 d</td>
                 <td>
                     <span class="badge" th:classappend="${@display.badge(ticket.status)}" th:text="${@display.label(ticket.status)}">Status</span>

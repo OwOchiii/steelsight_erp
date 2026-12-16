@@ -342,7 +342,7 @@ mvc.perform(get("/").with(as(hse))).andExpect(content().string(not(containsStrin
 **Condition Ref:** `TC-COND-009`
 **Oracle Source:** `ADR-025 §Decision 5`
 
-**Test Steps:** as HSE, POST `/tickets/{id}/assignee` with `assigneeId=abc` (1) with `Referer: http://localhost/tickets/{id}`, (2) without a Referer; (3) POST `/tickets/abc/comments`
+**Test Steps:** as the Admin, POST `/tickets/{id}/ask` with `officerId=abc` (1) with `Referer: http://localhost/tickets/{id}`, (2) without a Referer; (3) POST `/tickets/abc/ask`
 **Expected Result (PASS):** (1) redirect to `/tickets/{id}` with flash `error = "One of the values isn't valid. Check the form and try again."`; (2) 400 error page with the same message; (3) 404
 **Expected Result (FAIL):** 404 for (1) or (2), or a redirect anywhere else
 **Current Status:** 🟢V

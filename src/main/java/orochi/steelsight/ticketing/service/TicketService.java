@@ -36,11 +36,9 @@ import orochi.steelsight.ticketing.model.Direction;
 import orochi.steelsight.ticketing.model.LeaveType;
 import orochi.steelsight.ticketing.model.Ticket;
 import orochi.steelsight.ticketing.model.TicketCategory;
-import orochi.steelsight.ticketing.model.TicketComment;
 import orochi.steelsight.ticketing.model.TicketOutcome;
 import orochi.steelsight.ticketing.model.TicketStatus;
 import orochi.steelsight.ticketing.repository.TicketCategoryRepository;
-import orochi.steelsight.ticketing.repository.TicketCommentRepository;
 import orochi.steelsight.ticketing.repository.TicketRepository;
 import orochi.steelsight.validation.Text;
 
@@ -51,7 +49,6 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,8 +56,8 @@ import java.util.Set;
 
 /**
  * Tickets (SRS UC-12 to UC-18, UC-24, BR-60 to BR-69). Every ticket goes to the Admin queue; an Admin
- * never decides their own. The team leader of the creator can read and comment; an HSE Officer can when
- * the Admin asks for the facts. Each category has its own rules when it is created and when it is decided.
+ * never decides their own. The team leader of the creator can read it. An HSE Officer reads a PPE appeal
+ * only when the Admin asks, and writes the facts. Each category has its own rules when it is created and when it is decided.
  */
 @Service
 @Transactional
@@ -74,7 +71,6 @@ public class TicketService {
     private final AccessPolicy access;
     private final TicketRepository tickets;
     private final TicketCategoryRepository categories;
-    private final TicketCommentRepository comments;
     private final ViolationRepository violations;
     private final ViolationService violationService;
     private final ShiftRepository shifts;
@@ -221,7 +217,7 @@ public class TicketService {
                   AND (t.status IN ('OPEN', 'IN_PROGRESS') OR (t.status = 'RESOLVED' AND t.outcome = 'APPROVED'))
                   AND t.day_from <= ? AND t.day_to >= ?""", Integer.class, actorId, to, from);
         if (overlapping != null && overlapping > 0) {
-            throw new BusinessRuleException("You already have an open request for this. Open it to add more details.");
+            throw new BusinessRuleException("You already have an open request for this.");
         }
         ticket.setLeaveType(details.leaveType());
         ticket.setDayFrom(from);
@@ -299,7 +295,7 @@ public class TicketService {
         try {
             saved = tickets.saveAndFlush(ticket);
         } catch (DataIntegrityViolationException e) {
-            throw new BusinessRuleException("You already have an open request for this. Open it to add more details.");
+            throw new BusinessRuleException("You already have an open request for this.");
         }
         List<Long> admins = activeAdmins();
         admins.remove(saved.getCreatedBy().getId());
@@ -388,7 +384,7 @@ public class TicketService {
         return tickets.findAll(spec, PageRequest.of(page.getPageNumber(), page.getPageSize(), Sort.by("createdAt", "id").descending()));
     }
 
-    /** Tickets opened by the team the actor leads, which they may read and comment on (SRS BR-61). */
+    /** Tickets opened by the team the actor leads, which they may read (SRS BR-61). */
     @Transactional(readOnly = true)
     public Page<Ticket> listTeam(Long actorId, Pageable page) {
         access.require(actorId, Permissions.TICKET_READ_TEAM);
@@ -461,18 +457,12 @@ public class TicketService {
         return access.canUpdateTicket(actorId, ticketId);
     }
 
+    /** The HSE Officer the Admin asked about this appeal writes the facts while it is open (SRS 3.2.22 #4). */
     @Transactional(readOnly = true)
-    public boolean canComment(Long actorId, Long ticketId) {
-        return access.canCommentTicket(actorId, ticketId);
-    }
-
-    /** Active Admins who can work on this ticket: never its creator (SRS UC-24 EX-01). */
-    @Transactional(readOnly = true)
-    public List<AppUser> listPossibleAssignees(Long actorId, Long ticketId) {
-        access.requireCanUpdateTicket(actorId, ticketId);
-        return users.findActiveByRole(tickets.require(ticketId).getCategory().getHandlerRole().getId()).stream()
-                .filter(candidate -> access.canUpdateTicket(candidate.getId(), ticketId))
-                .toList();
+    public boolean canGiveFacts(Long actorId, Long ticketId) {
+        Ticket ticket = tickets.require(ticketId);
+        return asksHse(ticket) && ticket.isUnresolved() && Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM ticket_participant WHERE ticket_id = ? AND user_id = ?)", Boolean.class, ticketId, actorId));
     }
 
     /** An HSE Officer the Admin may ask, and why they come first. */
@@ -516,26 +506,9 @@ public class TicketService {
                 "SELECT user_id FROM ticket_participant WHERE ticket_id = ? ORDER BY asked_at", Long.class, ticketId));
     }
 
-    @Transactional(readOnly = true)
-    public List<TicketComment> listComments(Long actorId, Long ticketId) {
-        access.requireCanReadTicket(actorId, ticketId);
-        return comments.findAllByTicketIdOrderByCreatedAtAsc(ticketId);
-    }
-
     // --- handling ------------------------------------------------------------------------------------
 
-    /** "Take": IN_PROGRESS with this Admin, or another Admin who can handle it. */
-    public Ticket assign(Long actorId, Long ticketId, Long assigneeId) {
-        access.requireCanUpdateTicket(actorId, ticketId);
-        if (assigneeId == null || !access.canUpdateTicket(assigneeId, ticketId)) {
-            throw new BusinessRuleException("That user cannot handle this ticket");
-        }
-        Ticket ticket = open(ticketId);
-        ticket.assignTo(users.require(assigneeId));
-        return tickets.saveAndFlush(ticket);
-    }
-
-    /** SRS 3.2.22 #4: the asked HSE Officer receives a notice and may comment. */
+    /** SRS 3.2.22 #4: the asked HSE Officer receives a notice and writes the facts on the ticket. */
     public void askHse(Long actorId, Long ticketId, Long officerId) {
         access.requireCanUpdateTicket(actorId, ticketId);
         Ticket ticket = open(ticketId);
@@ -547,16 +520,33 @@ public class TicketService {
         jdbc.update("""
                 INSERT INTO ticket_participant (ticket_id, user_id, asked_by) VALUES (?, ?, ?)
                 ON CONFLICT (ticket_id, user_id) DO NOTHING""", ticketId, officerId, actorId);
+        ticket.assignTo(users.require(actorId));
+        tickets.saveAndFlush(ticket);
         notifications.notify(officerId, NotificationKind.ASKED_FOR_FACTS, Map.of("subject", ticket.getSubject()), link(ticket));
     }
 
-    /** What the HSE Officer of that shift said, written by the Admin (10 to 1,000 characters). */
+    /**
+     * What the HSE Officer of that shift says about a PPE appeal (10 to 1,000 characters): written by the asked
+     * officer, and then the Admin is told, or by the Admin after talking to them.
+     */
     public Ticket saveHseFacts(Long actorId, Long ticketId, String facts) {
-        access.requireCanUpdateTicket(actorId, ticketId);
+        boolean asked = canGiveFacts(actorId, ticketId);
+        if (!asked) {
+            access.requireCanUpdateTicket(actorId, ticketId);
+        }
         Ticket ticket = open(ticketId);
         requireHseFacts(ticket);
         ticket.setHseFacts(Text.sized("The HSE facts", facts, 10, 1000));
-        return tickets.saveAndFlush(ticket);
+        AppUser author = users.require(actorId);
+        if (!asked) {
+            ticket.assignTo(author);
+        }
+        Ticket saved = tickets.saveAndFlush(ticket);
+        if (asked) {
+            notifications.notifyAll(activeAdmins(), NotificationKind.HSE_FACTS_GIVEN,
+                    Map.of("subject", saved.getSubject(), "author", author.getFullName()), link(saved));
+        }
+        return saved;
     }
 
     /**
@@ -709,32 +699,9 @@ public class TicketService {
         String outcome = Text.optional("A note", note, 500);
         AppUser resolver = users.require(actorId);
         ticket.decide(ticket.getCategory().getCode() == null ? null : TicketOutcome.APPROVED, outcome, resolver, OffsetDateTime.now());
-        if (outcome != null) {
-            comments.save(TicketComment.on(ticket, resolver, outcome));
-        }
         Ticket saved = tickets.saveAndFlush(ticket);
         tellDecided(saved);
         return saved;
-    }
-
-    public TicketComment addComment(Long actorId, Long ticketId, String body) {
-        access.requireCanCommentTicket(actorId, ticketId);
-        Ticket ticket = tickets.require(ticketId);
-        if (!ticket.isUnresolved()) {
-            throw new BusinessRuleException("This ticket is already resolved");
-        }
-        TicketComment comment = comments.save(TicketComment.on(ticket, users.require(actorId),
-                Text.required("A comment", body, 1000)));
-        Set<Long> told = new LinkedHashSet<>();
-        told.add(ticket.getCreatedBy().getId());
-        if (ticket.getAssignee() != null) {
-            told.add(ticket.getAssignee().getId());
-        }
-        told.addAll(jdbc.queryForList("SELECT user_id FROM ticket_participant WHERE ticket_id = ?", Long.class, ticketId));
-        told.remove(actorId);
-        notifications.notifyAll(told, NotificationKind.TICKET_COMMENT,
-                Map.of("subject", ticket.getSubject(), "author", comment.getAuthor().getFullName()), link(ticket));
-        return comment;
     }
 
     public void softDelete(Long actorId, Long ticketId) {
@@ -788,7 +755,6 @@ public class TicketService {
     private Ticket finish(Long actorId, Ticket ticket, TicketOutcome outcome, String note) {
         AppUser admin = users.require(actorId);
         ticket.decide(outcome, note, admin, OffsetDateTime.now());
-        comments.save(TicketComment.on(ticket, admin, note));
         Ticket saved = tickets.saveAndFlush(ticket);
         tellDecided(saved);
         return saved;

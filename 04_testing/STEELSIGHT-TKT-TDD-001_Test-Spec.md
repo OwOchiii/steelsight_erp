@@ -116,10 +116,10 @@ TKT bao gồm các layer:
 | TC-COND-001 | Routing by category handler role | queues, `can_update_ticket` | TKT-TC-001…004 |
 | TC-COND-002 | Create: validation, zone, photo, no dispute category | `create`, `POST /tickets` | TKT-TC-005…009 |
 | TC-COND-003 | Dispute ticket ends only by decision | `resolve`, `softDelete` | TKT-TC-010 |
-| TC-COND-004 | Assign: assignee must handle; OPEN → IN_PROGRESS | `assign` | TKT-TC-011, 012 |
+| TC-COND-004 | No Take or Assign: one Admin handles every ticket (V40) | `/take`, `/assignee` gone | TKT-TC-012 |
 | TC-COND-005 | Privacy: creator + handler + admin only; soft-deleted hidden | `can_read_ticket` | TKT-TC-013…015 |
-| TC-COND-006 | Comments: creator or handler; none after resolved | `addComment` | TKT-TC-016, 017 |
-| TC-COND-007 | Resolve with note → comment; RESOLVED final | `resolve` | TKT-TC-018 |
+| TC-COND-006 | No comments (V40); the asked HSE Officer writes the facts of a PPE appeal | `saveHseFacts` | TKT-TC-016, 017 |
+| TC-COND-007 | Resolve with note; RESOLVED final | `resolve` | TKT-TC-018 |
 | TC-COND-008 | DB invariants | CHECKs, unique index | TKT-TC-019…022 |
 
 ### TDS-04 — Test Techniques / Kỹ thuật Kiểm thử
@@ -129,7 +129,7 @@ TKT bao gồm các layer:
 | Equivalence Partitioning | Categories (HSE vs Admin), actors (creator / other worker / HSE / Admin / leader) | Routing classes |
 | State Transition Testing | OPEN → IN_PROGRESS → RESOLVED; actions after RESOLVED | Final state |
 | Boundary Value Analysis | Subject 200/201, description 4000/4001, photo 5 MB | Limits |
-| Error Guessing | Tampered `categoryId`, non-image file, script in subject, forged assignee | Tampering and XSS |
+| Error Guessing | Tampered `categoryId`, non-image file, script in subject | Tampering and XSS |
 
 ### TDS-05 — Test Data Requirements
 
@@ -226,16 +226,16 @@ class TicketNewCasesTest extends PageTestSupport {
 
 ---
 
-### TKT-TC-016 — Comments come from the creator or handlers, and stop when resolved
+### TKT-TC-016 — The asked HSE Officer reads a PPE appeal and writes the facts
 
 **Severity:** `MEDIUM`
-**Feature Under Test:** `TicketService.addComment`
-**Test File:** `ServiceIntegrationTest.java` — `commentsComeFromTheCreatorOrHandlersAndStopWhenResolved`; `PagesIntegrationTest.java` — `youCanCommentOnYourOwnTicketButNotSomeoneElses`
+**Feature Under Test:** `TicketService.askHse`, `TicketService.saveHseFacts`
+**Test File:** `SrsTicketRulesTest.java` — `anAskedHseOfficerReadsTheAppealAndWritesTheFacts`
 **TDD Phase:** 🟢 GREEN
 **Condition Ref:** `TC-COND-006`
-**Oracle Source:** `BR-TKT-006`
+**Oracle Source:** SRS 1.2.8, 3.2.22
 
-**Expected Result (PASS):** creator and HSE comment (2 comments); another worker → `AccessDeniedException`; after resolve, the creator → `BusinessRuleException`
+**Expected Result (PASS):** the officer gets 403 before being asked; after Ask the ticket is `IN_PROGRESS`, the officer saves the facts and the Admin is told; under 10 characters is refused; another officer and the creator get 403
 **Current Status:** 🟢L
 
 ---
@@ -288,44 +288,31 @@ class TicketNewCasesTest extends PageTestSupport {
 
 ---
 
-### TKT-TC-031 — A forged assignee outside the handler role is refused
-
-**Severity:** `HIGH`
-**CWE:** `CWE-639`
-**Feature Under Test:** `POST /tickets/{id}/assignee`
-**Test File:** `HsePagesIntegrationTest.java` — `aTicketCannotBeAssignedToSomeoneOutsideTheHandlingRole`; `ServiceIntegrationTest.java` — `assigneeMustBeAbleToHandleTheTicket`
-**TDD Phase:** 🟢 GREEN
-
-**Expected Result (PASS):** flash "That user cannot handle this ticket"; assignee unchanged
-**Current Status:** 🟢L
-
----
-
 ### INTEGRATION TEST CASES
 
 ---
 
-### TKT-TC-INT-001 — Assigning and resolving a ticket moves it through the queue
+### TKT-TC-INT-001 — Resolving a ticket moves it through the queue
 
 **Severity:** `HIGH`
-**Feature Under Test:** Full flow: `GET /tickets/queue` → `POST …/assignee` → `POST …/resolve` (note) → `GET /tickets/queue?resolved=true`
-**Test File:** `HsePagesIntegrationTest.java` — `assigningAndResolvingATicketMovesItThroughTheQueue`
+**Feature Under Test:** Full flow: `GET /tickets/queue` → `POST …/resolve` (note) → `GET /tickets/queue?resolved=true`
+**Test File:** `HsePagesIntegrationTest.java` — `theAdminResolvesATicketWithoutTakingOrAssigningIt`
 **TDD Phase:** 🟢 GREEN
 **Condition Ref:** `TC-COND-004`, `TC-COND-007`
 
 **Preconditions:** Testcontainers PostgreSQL; FX-001, FX-002
 
 **Test Steps:**
-1. Safety concern appears in HSE's open queue (oldest first)
-2. HSE assigns themself → `IN_PROGRESS`
-3. HSE resolves with a note
-4. Ticket appears in the resolved queue; the note is a comment
+1. Safety concern appears in the Admin's open queue (oldest first)
+2. The page has no Take, Assign or comment; `/take`, `/assignee` and `/comments` answer 404
+3. The Admin resolves it with a note
+4. Ticket appears in the resolved queue; the creator sees the note
 
 **DB Assertion:**
 ```java
 Map<String, Object> t = jdbc.queryForMap("SELECT status, resolver_id, resolved_at FROM ticket WHERE id = ?", ticket);
 assertThat(t.get("status")).isEqualTo("RESOLVED");
-assertThat(t.get("resolver_id")).isEqualTo(hse);
+assertThat(t.get("resolver_id")).isEqualTo(admin);
 assertThat(t.get("resolved_at")).isNotNull();
 ```
 
@@ -341,11 +328,10 @@ assertThat(t.get("resolved_at")).isNotNull();
 | TKT-TC-004 | `ServiceIntegrationTest` — `adminCanWorkAnyTicket`; `RepositoryIntegrationTest` — `ticketsAreEditedByTheHandlingRoleAndAdmin` | COND-001 | HIGH | 🟢L |
 | TKT-TC-006 | `PagesIntegrationTest` — `newTicketFormOffersZonesAndLeavesOutDisputes` | COND-002 | MEDIUM | 🟢L |
 | TKT-TC-009 | `PagesIntegrationTest` — `aBlankTicketShowsTheFormAgainWithTheProblem`, `aFileThatIsNotAnImageIsRefused` | COND-002 | MEDIUM | 🟢L |
-| TKT-TC-011 | `ServiceIntegrationTest` — `assigneeMustBeAbleToHandleTheTicket` | COND-004 | HIGH | 🟢L |
-| TKT-TC-012 | `HsePagesIntegrationTest` — `assigningAndResolvingATicketMovesItThroughTheQueue` | COND-004 | MEDIUM | 🟢L |
+| TKT-TC-012 | `HsePagesIntegrationTest` — `theAdminResolvesATicketWithoutTakingOrAssigningIt` | COND-004 | MEDIUM | 🟢L |
 | TKT-TC-013 | `ServiceIntegrationTest` — `softDeletedTicketDisappears` | COND-005 | MEDIUM | 🟢L |
 | TKT-TC-015 | `HsePagesIntegrationTest` — `anotherRolesTicketCannotBeHandled` | COND-005 | HIGH | 🟢L |
-| TKT-TC-017 | `PagesIntegrationTest` — `youCanCommentOnYourOwnTicketButNotSomeoneElses` | COND-006 | MEDIUM | 🟢L |
+| TKT-TC-017 | `PagesIntegrationTest` — `youSeeYourOwnTicketButNotSomeoneElsesAndThereAreNoComments` | COND-006 | MEDIUM | 🟢L |
 | TKT-TC-019 | `RepositoryIntegrationTest` — `ticketCannotHalfResolve` | COND-008 | MEDIUM | 🟢L |
 | TKT-TC-020 | `RepositoryIntegrationTest` — `openTicketCannotCarryAResolver` | COND-008 | MEDIUM | 🟢L |
 | TKT-TC-021 | `RepositoryIntegrationTest` — `violationHasOnlyOneLiveDisputeTicket` | COND-008 | HIGH | 🟢L |

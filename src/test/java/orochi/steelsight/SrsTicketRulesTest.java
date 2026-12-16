@@ -406,7 +406,7 @@ class SrsTicketRulesTest extends PageTestSupport {
 
         assertThatThrownBy(() -> tickets.create(worker, dayOff(tomorrow.plusDays(2), tomorrow.plusDays(4))))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("You already have an open request for this. Open it to add more details.");
+                .hasMessage("You already have an open request for this.");
         assertThat(tickets.create(worker, dayOff(tomorrow.plusDays(3), tomorrow.plusDays(4))).getId()).isNotNull();
         assertThat(tickets.create(rightPerson, dayOff(tomorrow, tomorrow)).getId()).as("another person").isNotNull();
     }
@@ -583,7 +583,9 @@ class SrsTicketRulesTest extends PageTestSupport {
         assertThatThrownBy(() -> tickets.cancel(rightPerson, first)).isInstanceOf(AccessDeniedException.class);
         assertThat(tickets.cancel(worker, first).getStatus().name()).isEqualTo("CANCELLED");
 
-        tickets.assign(admin, second, admin);
+        // The Admin has started on it (an attendance error being corrected, or a PPE appeal with the HSE Officer asked)
+        jdbc.update("UPDATE ticket SET status = 'IN_PROGRESS' WHERE id = ?", second);
+        em.clear();
         assertThatThrownBy(() -> tickets.cancel(worker, second))
                 .isInstanceOf(BusinessRuleException.class).hasMessage("Only an open ticket can be cancelled");
     }
@@ -599,18 +601,31 @@ class SrsTicketRulesTest extends PageTestSupport {
                 Integer.class, hse)).isZero();
     }
 
-    /** SRS 3.2.22 #4: an HSE Officer the Admin asks about a PPE appeal may read and comment; another may not. */
+    /** SRS 3.2.22 #4: an HSE Officer the Admin asks about a PPE appeal reads it and writes the facts; another may not. */
     @Test
-    void anAskedHseOfficerReadsAndComments() throws Exception {
+    void anAskedHseOfficerReadsTheAppealAndWritesTheFacts() throws Exception {
         Long ticket = tickets.openDispute(worker, violation(worker, camera, "NO_VEST"), null, "I wore my vest the whole time").getId();
 
         mvc.perform(get("/tickets/" + ticket).with(as(hse))).andExpect(status().isForbidden());
         mvc.perform(post("/tickets/" + ticket + "/ask").param("officerId", hse.toString()).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("success", "The HSE Officer was asked to comment."));
+                .andExpect(flash().attribute("success", "The HSE Officer was asked for the facts."));
 
         mvc.perform(get("/tickets/" + ticket).with(as(hse))).andExpect(status().isOk());
-        mvc.perform(post("/tickets/" + ticket + "/comments").param("body", "I saw him at 07:02").with(as(hse)).with(csrf()))
-                .andExpect(flash().attribute("success", "Your comment was added."));
+        assertThat(textColumn("SELECT status FROM ticket WHERE id = ?", ticket)).isEqualTo("IN_PROGRESS");
+        mvc.perform(get("/tickets/" + ticket).with(as(hse)))
+                .andExpect(content().string(containsString("What did you see?")))
+                .andExpect(content().string(not(containsString("Ask an HSE Officer"))));
+        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", "Too short").with(as(hse)).with(csrf()))
+                .andExpect(flash().attributeExists("error"));
+        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(hse)).with(csrf()))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(textColumn("SELECT hse_facts FROM ticket WHERE id = ?", ticket)).isEqualTo(FACTS);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'HSE_FACTS_GIVEN'", Integer.class, admin))
+                .isEqualTo(1);
+        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(otherHse)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/tickets/" + ticket + "/facts").param("hseFacts", FACTS).with(as(worker)).with(csrf()))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/tickets/" + ticket).with(as(otherHse))).andExpect(status().isForbidden());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notification WHERE user_id = ? AND kind = 'ASKED_FOR_FACTS'", Integer.class, hse))
                 .isEqualTo(1);

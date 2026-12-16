@@ -136,45 +136,22 @@ public class TicketController extends PageController {
         boolean canHandle = tickets.canHandle(user.getUserId(), id);
         boolean own = ticket.getCreatedBy().getId().equals(user.getUserId());
         model.addAttribute("ticket", ticket);
-        model.addAttribute("comments", tickets.listComments(user.getUserId(), id));
         model.addAttribute("participants", tickets.listParticipants(user.getUserId(), id));
         model.addAttribute("canHandle", canHandle && ticket.isUnresolved());
-        model.addAttribute("canComment", tickets.canComment(user.getUserId(), id));
+        model.addAttribute("canGiveFacts", !canHandle && tickets.canGiveFacts(user.getUserId(), id));
         model.addAttribute("ownTicket", own);
         model.addAttribute("canCancel", own && ticket.getStatus() == TicketStatus.OPEN);
         model.addAttribute("ownAsAdmin", own && user.can(Permissions.TICKET_UPDATE_ALL) && ticket.isUnresolved());
         if (canHandle && ticket.isUnresolved()) {
-            model.addAttribute("assignees", tickets.listPossibleAssignees(user.getUserId(), id));
             model.addAttribute("hseToAsk", tickets.listHseToAsk(user.getUserId(), id));   // empty unless a PPE appeal
         }
         return "tickets/detail";
     }
 
-    @PostMapping("/tickets/{id}/comments")
-    public String comment(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
-                          @RequestParam(required = false) String body, RedirectAttributes redirect) {
-        return attempt(redirect, "/tickets/" + id, "Your comment was added.",
-                () -> tickets.addComment(user.getUserId(), id, body));
-    }
-
-    @PostMapping("/tickets/{id}/assignee")
-    public String assign(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
-                         @RequestParam(required = false) Long assigneeId, RedirectAttributes redirect) {
-        return attempt(redirect, "/tickets/" + id, "The ticket was assigned.",
-                () -> tickets.assign(user.getUserId(), id, assigneeId));
-    }
-
-    /** "Take": IN_PROGRESS with this Admin. */
-    @PostMapping("/tickets/{id}/take")
-    public String take(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id, RedirectAttributes redirect) {
-        return attempt(redirect, "/tickets/" + id, "The ticket was assigned.",
-                () -> tickets.assign(user.getUserId(), id, user.getUserId()));
-    }
-
     @PostMapping("/tickets/{id}/ask")
     public String askHse(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                          @RequestParam(required = false) Long officerId, RedirectAttributes redirect) {
-        return attempt(redirect, "/tickets/" + id, "The HSE Officer was asked to comment.",
+        return attempt(redirect, "/tickets/" + id, "The HSE Officer was asked for the facts.",
                 () -> tickets.askHse(user.getUserId(), id, officerId));
     }
 

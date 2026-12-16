@@ -312,13 +312,11 @@ VALUES (pg_temp.category('LEAVE_EARLY'), 'Leave early for a family matter', 'My 
         'RESOLVED', 'APPROVED', 'Approved. The team leader confirmed the team could finish without you.',
         pg_temp.person('ADMIN'), pg_temp.person('ADMIN'), pg_temp.at(-1, '16:00'), pg_temp.at(-1, '11:30'));
 
--- WRK01 asks for two days off from the day after tomorrow (open); the team leader has commented (BR-68)
+-- WRK01 asks for two days off from the day after tomorrow (open, BR-68)
 INSERT INTO ticket (category_id, subject, description, created_by, leave_type, day_from, day_to)
 VALUES (pg_temp.category('LEAVE'), 'Day off for a wedding', 'My sister''s wedding is in my home town.',
         pg_temp.person('WRK01'), 'UNPAID', (pg_temp.at(2, '08:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
         (pg_temp.at(3, '08:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date);
-INSERT INTO ticket_comment (ticket_id, author_id, body)
-SELECT t.id, pg_temp.person('MGR01'), 'Agreed, the team can cover that day.' FROM ticket t WHERE t.subject = 'Day off for a wedding';
 
 -- An "other" request the Admin already approved
 INSERT INTO ticket (category_id, subject, description, created_by, status, outcome, decision_note,

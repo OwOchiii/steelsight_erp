@@ -24,13 +24,13 @@
         </div>
         <button type="submit" class="btn secondary" th:text="#{common.show}">Show</button>
     </form>
-    <p class="quiet" th:if="${team}" th:text="#{tickets.teamHint}">The Admin decides these. You can read them and add a comment.</p>
+    <p class="quiet" th:if="${team}" th:text="#{tickets.teamHint}">The Admin decides these. You can read them.</p>
     <p class="empty panel-less-empty" th:if="${tickets.totalElements == 0}" th:text="${team} ? #{tickets.teamNone} : #{tickets.none}">You haven't opened any tickets.</p>
     <th:block th:unless="${tickets.isEmpty()}"><div th:replace="~{fragments/lists :: tickets(${tickets}, ${team})}"></div></th:block>
     <nav th:replace="~{fragments/lists :: pager(${tickets})}"></nav>
     <section class="mt-6" th:if="${teamTickets != null and !teamTickets.isEmpty()}">
         <h2 th:text="#{tickets.team}">My team's tickets</h2>
-        <p class="quiet" th:text="#{tickets.teamHint}">The Admin decides these. You can read them and add a comment.</p>
+        <p class="quiet" th:text="#{tickets.teamHint}">The Admin decides these. You can read them.</p>
         <div th:replace="~{fragments/lists :: tickets(${teamTickets}, true)}"></div>
     </section>
 </main>

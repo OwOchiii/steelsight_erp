@@ -1,4 +1,4 @@
--- Sample people and work for trying the pages on a local database (V38). Never run this on production.
+-- Sample people and work for trying the pages on a local database (V39). Never run this on production.
 --
 -- Start the app once first, so the tables and the ADMIN account exist. Then, from the project root:
 --   scripts/local.sh seed
@@ -254,14 +254,11 @@ SELECT pg_temp.category('MISSING_CHECK_OUT'), 'Forgot to check out', 'I left at 
        pg_temp.person('WRK04'), c.shift_id, c.id
 FROM check_in c WHERE c.user_id = pg_temp.person('WRK04') AND c.incomplete;
 
--- WRK01 asks for two days off from the day after tomorrow (BR-68); the team leader has commented
+-- WRK01 asks for two days off from the day after tomorrow (BR-68)
 INSERT INTO ticket (category_id, subject, description, created_by, leave_type, day_from, day_to)
 VALUES (pg_temp.category('LEAVE'), 'Two days off for a family matter', 'I need to take my child to the hospital in Hanoi.',
         pg_temp.person('WRK01'), 'PAID', (pg_temp.at(2, '12:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
         (pg_temp.at(3, '12:00') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date);
-INSERT INTO ticket_comment (ticket_id, author_id, body)
-SELECT t.id, pg_temp.person('MGR01'), 'Confirmed with me; the team can cover these two days.'
-FROM ticket t WHERE t.subject = 'Two days off for a family matter';
 
 -- WRK03 asked yesterday to leave the afternoon shift early (BR-77); sent before leaving at 17:00
 INSERT INTO ticket (category_id, subject, description, created_by, shift_id, leave_type, created_at)

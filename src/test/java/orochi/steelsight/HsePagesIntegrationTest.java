@@ -50,7 +50,8 @@ class HsePagesIntegrationTest extends PageTestSupport {
         mvc.perform(get("/").with(as(hse)))
                 .andExpect(content().string(not(containsString("href=\"/tickets/queue\""))))
                 .andExpect(content().string(containsString("href=\"/violations/review\"")))
-                .andExpect(content().string(containsString("href=\"/attendance\"")))
+                .andExpect(content().string(not(containsString("href=\"/attendance\""))))
+                .andExpect(content().string(not(containsString("/attendance?onSite"))))
                 .andExpect(content().string(not(containsString("href=\"/team\""))))
                 .andExpect(content().string(not(containsString("href=\"/shifts\""))));
     }
@@ -187,12 +188,10 @@ class HsePagesIntegrationTest extends PageTestSupport {
 
         mvc.perform(get("/tickets/" + id).with(as(admin)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("Handle this ticket"))));
+                .andExpect(content().string(not(containsString("/decide"))));
         mvc.perform(post("/tickets/" + id + "/resolve").with(as(admin)).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(get("/tickets/" + id).with(as(otherAdmin)))
-                .andExpect(content().string(containsString("Handle this ticket")))
-                .andExpect(content().string(containsString("Abe Admin")))
-                .andExpect(content().string(not(containsString("Ada Admin</option>"))));
+                .andExpect(content().string(containsString("/decide")));
     }
 
     /** BR-48, MSG35, MSG37: HSE confirms the person; then the worker sees it and may appeal. */
@@ -232,16 +231,18 @@ class HsePagesIntegrationTest extends PageTestSupport {
     }
 
     @Test
-    void assigningAndResolvingATicketMovesItThroughTheQueue() throws Exception {
+    void theAdminResolvesATicketWithoutTakingOrAssigningIt() throws Exception {
         Long id = ticket(category("Safety concern"), worker, "Loose guard rail");
 
         mvc.perform(get("/tickets/" + id).with(as(admin)))
-                .andExpect(content().string(containsString("Handle this ticket")))
-                .andExpect(content().string(containsString("Ada Admin")))
-                .andExpect(content().string(not(containsString("Mo Manager"))));
-        mvc.perform(post("/tickets/" + id + "/assignee").param("assigneeId", admin.toString()).with(as(admin)).with(csrf()))
-                .andExpect(flash().attributeExists("success"));
-        assertThat(textColumn("SELECT status FROM ticket WHERE id = ?", id)).isEqualTo("IN_PROGRESS");
+                .andExpect(content().string(containsString("Approve")))
+                .andExpect(content().string(not(containsString("Assign"))))
+                .andExpect(content().string(not(containsString("/take"))))
+                .andExpect(content().string(not(containsString("omment"))));
+        for (String gone : new String[]{"/take", "/assignee", "/comments"}) {
+            mvc.perform(post("/tickets/" + id + gone).with(as(admin)).with(csrf())).andExpect(status().isNotFound());
+        }
+        assertThat(textColumn("SELECT status FROM ticket WHERE id = ?", id)).isEqualTo("OPEN");
 
         mvc.perform(post("/tickets/" + id + "/resolve").param("note", "Rail tightened").with(as(admin)).with(csrf()))
                 .andExpect(flash().attributeExists("success"));
@@ -253,19 +254,7 @@ class HsePagesIntegrationTest extends PageTestSupport {
                 .andExpect(content().string(containsString("Loose guard rail")));
         mvc.perform(get("/tickets/" + id).with(as(worker)))
                 .andExpect(content().string(containsString("Rail tightened")))
-                .andExpect(content().string(not(containsString("Handle this ticket"))));
-    }
-
-    @Test
-    void aTicketCannotBeAssignedToSomeoneWhoIsNotAnAdmin() throws Exception {
-        Long id = ticket(category("Safety concern"), worker, "Loose guard rail");
-
-        mvc.perform(post("/tickets/" + id + "/assignee").param("assigneeId", hse.toString()).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("error", "That user cannot handle this ticket"));
-        mvc.perform(post("/tickets/" + id + "/assignee").param("assigneeId", manager.toString()).with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("error", "That user cannot handle this ticket"));
-        mvc.perform(post("/tickets/" + id + "/assignee").with(as(admin)).with(csrf()))
-                .andExpect(flash().attribute("error", "That user cannot handle this ticket"));
+                .andExpect(content().string(not(containsString("/decide"))));
     }
 
     @Test
@@ -274,13 +263,13 @@ class HsePagesIntegrationTest extends PageTestSupport {
 
         mvc.perform(get("/tickets/" + id).with(as(hse))).andExpect(status().isForbidden());
         mvc.perform(post("/tickets/" + id + "/resolve").with(as(hse)).with(csrf())).andExpect(status().isForbidden());
-        mvc.perform(post("/tickets/" + id + "/comments").param("body", "Hi").with(as(hse)).with(csrf()))
+        mvc.perform(post("/tickets/" + id + "/facts").param("hseFacts", "I was not there at all").with(as(hse)).with(csrf()))
                 .andExpect(status().isForbidden());
     }
 
-    /** SRS BR-61: the team leader of the creator reads and comments, but never decides. */
+    /** SRS BR-61: the team leader of the creator reads the ticket, but never decides. */
     @Test
-    void theTeamLeaderReadsAndCommentsOnTeamTicketsButCannotDecide() throws Exception {
+    void theTeamLeaderReadsTeamTicketsButCannotDecide() throws Exception {
         joinTeam(worker, team("Leader team", manager));
         Long id = ticket(category("Day off request"), worker, "Day off Friday");
 
@@ -289,13 +278,9 @@ class HsePagesIntegrationTest extends PageTestSupport {
                 .andExpect(content().string(containsString("Day off Friday")));
         mvc.perform(get("/tickets/" + id).with(as(manager)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Post comment")))
-                .andExpect(content().string(not(containsString("Handle this ticket"))));
-        mvc.perform(post("/tickets/" + id + "/comments").param("body", "He swapped with Tam").with(as(manager)).with(csrf()))
-                .andExpect(flash().attributeExists("success"));
+                .andExpect(content().string(not(containsString("omment"))))
+                .andExpect(content().string(not(containsString("/decide"))));
         mvc.perform(post("/tickets/" + id + "/resolve").with(as(manager)).with(csrf())).andExpect(status().isForbidden());
-        mvc.perform(get("/tickets/" + id).with(as(worker)))
-                .andExpect(content().string(containsString("He swapped with Tam")));
     }
 
     @Test
@@ -306,8 +291,6 @@ class HsePagesIntegrationTest extends PageTestSupport {
         Long id = ticket(category("Day off request"), worker, "Day off Friday");
 
         mvc.perform(get("/tickets/" + id).with(as(otherLeader))).andExpect(status().isForbidden());
-        mvc.perform(post("/tickets/" + id + "/comments").param("body", "x").with(as(otherLeader)).with(csrf()))
-                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -322,19 +305,26 @@ class HsePagesIntegrationTest extends PageTestSupport {
                 .andExpect(flash().attribute("error", "Resolve a PPE dispute by deciding its violation"));
     }
 
-    /** BR-39, V38: an HSE Officer sees the attendance list but can't add or correct a visit. */
+    /** BR-39, V38, V39: attendance is the Admin's, so an HSE Officer can't see the list, add or correct a visit. */
     @Test
-    void anOfficerSeesTheAttendanceListButCannotChangeIt() throws Exception {
+    void anOfficerCannotSeeOrChangeAttendance() throws Exception {
         Long id = jdbc.queryForObject("""
                 INSERT INTO check_in (user_id, check_in_at, check_out_at, method, recorded_by, note)
                 VALUES (?, '2026-11-04 01:00+00', '2026-11-04 02:00+00', 'MANUAL', ?, 'Scanner was down') RETURNING id""",
                 Long.class, worker, admin);
 
-        mvc.perform(get("/attendance").param("day", "2026-11-04").with(as(hse)))
+        mvc.perform(get("/attendance").with(as(hse))).andExpect(status().isForbidden());
+        mvc.perform(get("/attendance").param("day", "2026-11-04").with(as(hse))).andExpect(status().isForbidden());
+        mvc.perform(get("/attendance").param("onSite", "true").with(as(hse))).andExpect(status().isForbidden());
+        // The worker's page stays open for the violations, without the shifts and the visits
+        mvc.perform(get("/workers/" + worker).with(as(hse)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Wanda Worker (HSE-W)")))
-                .andExpect(content().string(not(containsString("/attendance/new"))))
-                .andExpect(content().string(not(containsString("/attendance/" + id + "/edit"))));
+                .andExpect(content().string(containsString("Wanda Worker")))
+                .andExpect(content().string(not(containsString("Upcoming shifts"))))
+                .andExpect(content().string(not(containsString("Latest check-ins"))));
+        mvc.perform(get("/workers/" + worker).with(as(admin)))
+                .andExpect(content().string(containsString("Upcoming shifts")))
+                .andExpect(content().string(containsString("Latest check-ins")));
         mvc.perform(get("/attendance/new").with(as(hse))).andExpect(status().isForbidden());
         mvc.perform(get("/attendance/" + id + "/edit").with(as(hse))).andExpect(status().isForbidden());
         mvc.perform(post("/attendance").param("workerId", worker.toString()).param("checkInAt", "2026-11-05T08:00")

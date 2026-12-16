@@ -13,8 +13,7 @@
             th:attr="aria-current=${step == ticket.status} ? 'step'" th:text="${@display.label(step)}">Open</li>
     </ol>
 
-    <div class="record">
-        <div class="grid gap-4">
+    <div class="grid gap-4">
             <section class="sheet">
                 <dl class="facts">
                     <dt th:text="#{field.category}">Category</dt><dd th:text="${@display.category(ticket.category.categoryName)}">Category</dd>
@@ -27,7 +26,6 @@
                         <span th:text="${@display.label(ticket.leaveType)}">Paid</span><span th:if="${ticket.dayFrom}" th:text="|, ${@display.date(ticket.dayFrom)} - ${@display.date(ticket.dayTo)}|">, days</span><span th:if="${ticket.leaveFrom}" th:text="|, ${@display.time(ticket.leaveFrom)} - ${@display.time(ticket.leaveTo)}|">, times</span><span th:if="${ticket.category.code != null and ticket.category.code.name() == 'LEAVE_EARLY'}" th:text="#{tickets.leaveEarlyDetail}">, from the check-out to the shift end</span>
                     </dd></th:block>
                     <th:block th:if="${ticket.zone}"><dt th:text="#{field.zone}">Zone</dt><dd th:text="${ticket.zone.name}">Zone</dd></th:block>
-                    <th:block th:if="${ticket.assignee}"><dt th:text="#{field.assignedTo}">Assigned to</dt><dd th:text="${ticket.assignee.fullName}">Name</dd></th:block>
                     <th:block th:if="${ticket.violation}"><dt th:text="#{field.violation}">Violation</dt><dd><a th:href="@{/violations/{id}(id=${ticket.violation.id})}" th:text="#{tickets.viewViolation}">View the violation</a></dd></th:block>
                     <th:block th:unless="${participants.isEmpty()}"><dt th:text="#{tickets.asked}">Asked</dt><dd th:text="${#strings.listJoin(participants.![fullName], ', ')}">HSE</dd></th:block>
                     <th:block th:if="${ticket.hseFacts}"><dt th:text="#{tickets.hseFacts}">HSE facts</dt><dd class="body-text" th:text="${ticket.hseFacts}">Facts</dd></th:block>
@@ -48,22 +46,10 @@
             <p class="notice" th:if="${ownAsAdmin}" th:text="#{tickets.ownTicket}">You cannot decide your own request. Another Admin will handle it.</p>
 
             <section class="sheet" th:if="${canHandle}">
-                <h2 th:text="#{tickets.handle}">Handle this ticket</h2>
-                <form method="post" th:action="@{/tickets/{id}/take(id=${ticket.id})}" th:if="${ticket.assignee == null}">
-                    <div class="actions mt-0!"><button type="submit" class="btn secondary" th:text="#{tickets.take}">Take</button></div>
-                </form>
-                <form method="post" th:action="@{/tickets/{id}/assignee(id=${ticket.id})}">
-                    <label for="assigneeId" th:text="#{tickets.assignTo}">Assign to</label>
-                    <select id="assigneeId" name="assigneeId" required>
-                        <option value="" th:text="#{tickets.choosePerson}">Choose a person</option>
-                        <option th:each="person : ${assignees}" th:value="${person.id}" th:text="${person.fullName}"
-                                th:selected="${ticket.assignee != null and ticket.assignee.id == person.id}">Name</option>
-                    </select>
-                    <div class="actions"><button type="submit" class="btn secondary" th:text="#{tickets.assign}">Assign</button></div>
-                </form>
+                <h2 th:text="#{tickets.decision}">Decision</h2>
                 <!-- SRS 1.2.8: the HSE Officer of that shift gives the facts of a PPE appeal; an attendance error asks nobody (1.2.9) -->
                 <th:block th:if="${ticket.appeal}">
-                <form class="divider" method="post" th:action="@{/tickets/{id}/ask(id=${ticket.id})}">
+                <form method="post" th:action="@{/tickets/{id}/ask(id=${ticket.id})}">
                     <label class="mt-0!" for="officerId" th:text="#{tickets.askHse}">Ask an HSE Officer</label>
                     <select id="officerId" name="officerId" required>
                         <option value="" th:text="#{tickets.choosePerson}">Choose a person</option>
@@ -96,26 +82,14 @@
                     </div>
                 </form>
             </section>
-        </div>
 
-        <aside class="panel" th:attr="aria-label=#{tickets.comments}">
-            <div class="panel-head"><h2 th:text="#{tickets.comments}">Comments</h2></div>
-            <div class="panel-body">
-                <form class="mb-4" method="post" th:if="${canComment and ticket.unresolved}" th:action="@{/tickets/{id}/comments(id=${ticket.id})}">
-                    <label class="mt-0!" for="body" th:text="#{tickets.addComment}">Add a comment</label>
-                    <textarea id="body" name="body" rows="3" maxlength="1000" required></textarea>
-                    <div class="actions mt-2!"><button type="submit" class="btn" th:text="#{tickets.postComment}">Post comment</button></div>
-                </form>
-                <p class="quiet" th:if="${comments.isEmpty()}" th:text="#{tickets.noComments}">No comments yet.</p>
-                <div class="comment" th:each="comment : ${comments}">
-                    <div class="flex items-center gap-2">
-                        <span class="avatar" aria-hidden="true" th:text="${#strings.substring(comment.author.fullName, 0, 1)}">A</span>
-                        <div><strong class="block" th:text="${comment.author.fullName}">Name</strong><span class="quiet small" th:text="${@display.dateTime(comment.createdAt)}">When</span></div>
-                    </div>
-                    <p class="body-text mt-1" th:text="${comment.body}">Comment</p>
-                </div>
-            </div>
-        </aside>
+            <!-- The HSE Officer the Admin asked about a PPE appeal answers here (SRS 3.2.22 #4) -->
+            <form class="sheet" method="post" th:if="${canGiveFacts}" th:action="@{/tickets/{id}/facts(id=${ticket.id})}">
+                <h2 th:text="#{tickets.giveFacts}">What did you see?</h2>
+                <label for="officerFacts" th:text="#{tickets.giveFactsHint}">The Admin decides this appeal with your answer (10 to 1,000 characters).</label>
+                <textarea id="officerFacts" name="hseFacts" rows="4" minlength="10" maxlength="1000" required th:text="${ticket.hseFacts}"></textarea>
+                <div class="actions"><button type="submit" class="btn" th:text="#{tickets.sendFacts}">Send to the Admin</button></div>
+            </form>
     </div>
 </main>
 </html>

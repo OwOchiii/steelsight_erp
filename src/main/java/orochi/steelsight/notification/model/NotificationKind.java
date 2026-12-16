@@ -25,9 +25,11 @@ public enum NotificationKind {
     REMINDER("type", "zone", "detectedAt"),
     APPEAL_DECIDED("outcome", "note"),
     TICKET_CREATED("subject", "creator"),
+    /** Not sent any more; kept for the notices already saved. */
     TICKET_COMMENT("subject", "author"),
     TICKET_DECIDED("subject", "outcome"),
     ASKED_FOR_FACTS("subject"),
+    HSE_FACTS_GIVEN("subject", "author"),
     INCOMPLETE_ATTENDANCE("checkInAt"),
     OVERDUE_VIOLATIONS("count"),
     PENDING_OVERTIME_LIST("count"),

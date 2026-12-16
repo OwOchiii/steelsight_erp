@@ -289,7 +289,7 @@ class AttendanceRulesTest {
 **OWASP:** `A01:2021 — Broken Access Control`
 **CWE:** `CWE-285`
 **Feature Under Test:** `CheckInService.recordManual/correct` (`CHECKIN_EDIT`)
-**Test File:** `ServiceIntegrationTest.java` — `onlyTheAdminRecordsManualCheckIns`; `ManagerPagesIntegrationTest.java` — `attendanceShowsYourTeamReadOnly`; `HsePagesIntegrationTest.java` — `anOfficerSeesTheAttendanceListButCannotChangeIt`
+**Test File:** `ServiceIntegrationTest.java` — `onlyTheAdminRecordsManualCheckIns`; `ManagerPagesIntegrationTest.java` — `attendanceShowsYourTeamReadOnly`; `HsePagesIntegrationTest.java` — `anOfficerCannotSeeOrChangeAttendance`
 **TDD Phase:** 🟢 GREEN
 
 **Expected Result (PASS):** manager or HSE Officer → `AccessDeniedException` / 403; manager's list shows only own team, no edit links

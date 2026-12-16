@@ -191,7 +191,7 @@ public class ShiftService {
 
     @Transactional(readOnly = true)
     public List<Shift> listUpcomingOf(Long actorId, Long workerId, OffsetDateTime now) {
-        access.require(actorId, Permissions.USER_READ_ALL);
+        access.requireAny(actorId, Permissions.SHIFT_READ_TEAM, Permissions.SHIFT_READ_ALL);
         return shifts.findUpcoming(workerId, now);
     }
 

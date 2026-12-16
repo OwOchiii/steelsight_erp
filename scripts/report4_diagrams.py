@@ -389,7 +389,7 @@ cloud "Render (Starter web service)" as render {
   node "Docker: web app\nJava 17 JRE, non-root" as erpc {
     rectangle "Spring Boot 4\nSpring MVC + Security\nThymeleaf + htmx\nTailwind CSS" as web
     rectangle "Services and\nscheduled jobs\n(JobScheduler)" as services
-    rectangle "Spring Data JPA\nFlyway V1-V38" as data
+    rectangle "Spring Data JPA\nFlyway V1-V40" as data
   }
 }
 cloud "Supabase" as supa {
@@ -1272,18 +1272,17 @@ C --> W : list with the score, bonus level and appeal links
 
 # 3.8 Tickets
 add("3-8-class", "Class diagram for Tickets", "class", classdiagram("Tickets", [
-    cls("Controller", "TicketController", "web/TicketController", ["list", "queue", "newTicket", "create", "detail", "comment", "take", "assign", "askHse", "facts", "decide", "cancel", "photo"]),
-    cls("Service", "TicketService", "ticketing/service/TicketService", ["create#2", "openDispute", "addComment", "assign", "askHse", "saveHseFacts", "decide",
+    cls("Controller", "TicketController", "web/TicketController", ["list", "queue", "newTicket", "create", "detail", "askHse", "facts", "decide", "cancel", "photo"]),
+    cls("Service", "TicketService", "ticketing/service/TicketService", ["create#2", "openDispute", "askHse", "saveHseFacts", "decide",
                                                                        "prepareAttendanceApproval", "approveAttendanceError", "cancel", "listOwn#1", "listQueue#1", "listTeam"]),
-    cls("Service", "AccessPolicy", "identity/service/AccessPolicy", ["requireCanReadTicket", "requireCanUpdateTicket", "requireCanCommentTicket"]),
+    cls("Service", "AccessPolicy", "identity/service/AccessPolicy", ["requireCanReadTicket", "requireCanUpdateTicket"]),
     cls("Service", "CheckInService", "attendance/service/CheckInService", ["correct#2"]),
     cls("Entity", "Ticket", "ticketing/model/Ticket", flds="all", ops=["decide", "cancel", "assignTo"]),
     cls("Entity", "TicketCategory", "ticketing/model/TicketCategory", flds="all"),
-    cls("Entity", "TicketComment", "ticketing/model/TicketComment", flds="all"),
     cls("Entity", "TicketParticipant", extra=["-ticket, user (PK)", "-askedBy: AppUser", "-askedAt: OffsetDateTime"]),
 ], [
     "TicketController --> TicketService", "TicketService --> AccessPolicy", "TicketService ..> CheckInService : attendance error\napproved by correcting",
-    "TicketCategory \"1\" -- \"0..*\" Ticket", "Ticket \"1\" -- \"0..*\" TicketComment", "Ticket \"1\" -- \"0..*\" TicketParticipant : HSE asked for facts",
+    "TicketCategory \"1\" -- \"0..*\" Ticket", "Ticket \"1\" -- \"0..*\" TicketParticipant : HSE asked for facts",
 ]), "3.8")
 add("3-8-seq-error", "Sequence diagram for Attendance error report", "sequence", seq("Attendance error: report and approval", r'''
 actor Employee
@@ -1300,7 +1299,7 @@ alt no photo / shift over 2 days ago / open ticket for this shift
 else
   T -> DB : INSERT ticket OPEN (+ TICKET_CREATED to the Admins)
 end
-Admin -> C : POST /tickets/{id}/take, then Approve
+Admin -> C : POST /tickets/{id}/decide (APPROVED, note)
 C -> T : prepareAttendanceApproval(actorId, id, note)
 C --> Admin : Attendance form with the visit and "answers ticket #id"
 Admin -> AC : POST /attendance/{visit} (corrected time, reason, ticketId)
@@ -1311,16 +1310,15 @@ T -> DB : ticket RESOLVED, outcome APPROVED (+ TICKET_DECIDED)
 '''), "3.8")
 add("3-8-state-ticket", "Ticket lifecycle", "state", state("Ticket lifecycle", r'''
 [*] --> OPEN : employee sends it\n(PPE appeal from the violation)
-OPEN --> IN_PROGRESS : an Admin takes it\nor it is assigned
+OPEN --> IN_PROGRESS : the Admin asks an HSE officer, writes\nthe facts or opens the attendance form
 OPEN --> CANCELLED : the author cancels it
-IN_PROGRESS --> CANCELLED : the author cancels it
 OPEN --> RESOLVED : decided
 IN_PROGRESS --> RESOLVED : Admin decides:\nAPPROVED / REJECTED,\nor UPHELD / OVERTURNED for an appeal
 RESOLVED --> [*]
 CANCELLED --> [*]
 note right of IN_PROGRESS
-  The team leader reads and comments;
-  an HSE officer who was asked adds facts;
+  The team leader only reads;
+  an HSE officer who was asked writes the facts;
   an Admin can't decide their own ticket
 end note
 '''), "3.8")
@@ -1604,8 +1602,8 @@ actor "Team leader" as TL
 actor "HSE officer" as HSE
 actor Admin
 rectangle "Own: timetable, attendance,\nviolations and score, tickets,\nnotifications, Zalo link" as own
-rectangle "Team: shift grid (regular),\nteam attendance, team tickets\n(read, comment), team report" as team
-rectangle "Safety: review queue, violation\nlist, time slots, attendance list\n(read-only), facts when asked" as safety
+rectangle "Team: shift grid (regular),\nteam attendance, team tickets\n(read), team report" as team
+rectangle "Safety: review queue, violation\nlist, time slots,\nfacts when asked" as safety
 rectangle "Administration: accounts, teams,\nzones, cameras, ticket queue,\nappeals, correct visits,\novertime, site report" as admin
 Worker --> own
 TL --> own
