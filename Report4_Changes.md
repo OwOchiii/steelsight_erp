@@ -6,6 +6,15 @@
 
 "Page" is the page number printed in the new draft. "Old" is the page in (2) when Word lays it out; "-" means it is new or was not found. Rows that only change "ERP" to "web app", or only its capital letter, are left out.
 
+## Added later on 16/12/2026: notice to the Admin about repeated violations
+
+| Page | Where | Change |
+| --- | --- | --- |
+| 20 | Record of changes, 16/12/2026 | The notice is added; some wording of the row is shorter so that it stays on its page |
+| 217 | 6.2.6, step 2 | The Admin gets one REPEATED_VIOLATIONS notice at a worse bonus level |
+| 219 | Figure 87 | The notice is in step 13 |
+| 221 | 6.2.7 | The notice comes at the 4th, 6th and 8th violation, for information only (BR-59) |
+
 ## Pictures
 
 | Page | Figure | Change |
@@ -32,6 +41,7 @@
 | 241 | Figure 113 | Login line removed |
 | 243 | Figure 115 | "Send now" is "Copy last week"; deadline is Saturday 18:00 |
 | 244 | Figure 116 | One violation for each missing item |
+| 219 | Figure 87 | Step 13: REPEATED_VIOLATIONS to the Admin when the level dropped |
 | 222 | Figure 93 | No comment, take or assign operations and no TicketComment class |
 | 223 | Figure 94 | The Admin approves directly; no Take step |
 | 223 | Figure 95 | In progress starts when the Admin asks an HSE officer, writes the facts or opens the attendance form; only an open ticket can be cancelled; the team leader only reads |

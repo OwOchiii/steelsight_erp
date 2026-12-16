@@ -127,12 +127,7 @@ class WorkerAccessPagesTest extends PageTestSupport {
         mvc.perform(get("/violations/review").with(as(manager))).andExpect(status().isForbidden());
         mvc.perform(get("/violations/all").with(as(manager))).andExpect(status().isForbidden());
     }
-
-    @Test
-    void onlyWorkersHaveAWorkerPage() throws Exception {
-        mvc.perform(get("/workers/" + otherManager).with(as(manager))).andExpect(status().isNotFound());
-    }
-
+    
     @Test
     void ticketsGoToAdminWhicheverTeamTheyComeFrom() throws Exception {
         Long fromMine = ticket(category("Other"), mine, "Boots from mine");

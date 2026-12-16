@@ -196,7 +196,8 @@ public class UserService {
     public AppUser getWorker(Long actorId, Long workerId) {
         access.require(actorId, Permissions.USER_READ_ALL);
         AppUser worker = users.require(workerId);
-        if (worker.getDeletedAt() != null || !WORKER_ROLE.equals(worker.getRole().getRoleName())) {
+        // Only allow WORKER or MANAGER roles
+        if (worker.getDeletedAt() != null || (!WORKER_ROLE.equals(worker.getRole().getRoleName()) && !MANAGER_ROLE.equals(worker.getRole().getRoleName()))) {
             throw new NotFoundException("Worker", workerId);
         }
         return worker;

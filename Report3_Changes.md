@@ -56,6 +56,12 @@ Tickets without comments, Take or Assign (V40):
 | 39 | 181 | 5.2, CM-03 | "comments 1,000" is "HSE facts 1,000" |
 | 40 | 184 | 5.3, MSG45 | "Open it to add more details." deleted in English and Vietnamese |
 | 41 | 188 | 5.5, CR-09 | Team leader may only read |
+| 42 | 11 | Record of changes | The notice to the Admin at a worse bonus level is added to the row of 16/12/2026 |
+| 43 | 36 | 1.2.6, Table 10, step 8 | The Admin also receives one notice when the bonus level becomes worse |
+| 44 | 108 | 3.2.4, kinds of notice | "repeated violations (Admin)" added |
+| 45 | 126 | 3.2.17, Confirm for a Site employee | What the notice to the Admin contains; for information only |
+| 46 | 152 | 3.2.39 | The Admin is told at 4, 6 and 8 confirmed violations |
+| 47 | 178 | BR-59 | The Admin receives one notice when the level becomes worse |
 
 ## What to fix in Report 3
 
